@@ -400,7 +400,7 @@ const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 let T;
 try{try{T=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js')}catch(e){T=await import('https://unpkg.com/three@0.170.0/build/three.module.js')}}catch(e){hosts.forEach(h=>{h.classList.add('pw-three-fallback-only');h.dataset.pwThreeStatus='library-load-failed'});return}
 const {Scene,PerspectiveCamera,WebGLRenderer,Mesh,MeshStandardMaterial,MeshPhysicalMaterial,AmbientLight,HemisphereLight,DirectionalLight,Group,TorusGeometry,SphereGeometry,BoxGeometry,CylinderGeometry,ConeGeometry,LatheGeometry,Vector2,Shape,ExtrudeGeometry,MathUtils,Box3,Vector3}=T;
-let GLTFLoader=null;try{({GLTFLoader}=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js'))}catch(_){}
+let GLTFLoader=null;try{({GLTFLoader}=await import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js'))}catch(_){}
 hosts.forEach(host=>{
  let renderer,ro,io,raf=0;
  try{
@@ -691,15 +691,17 @@ hosts.forEach(host=>{
     const loader=new GLTFLoader();
     const modelUrl='/api/models?asset='+encodeURIComponent(curatedAsset)+'&download=1';
     loader.load(modelUrl,gltf=>{
-      const model=gltf.scene;
-      const bounds=new Box3().setFromObject(model),size=bounds.getSize(new Vector3()),center=bounds.getCenter(new Vector3());
+      const model=gltf.scene,assetRoot=new Group();
+      assetRoot.add(model);
+      const bounds=new Box3().setFromObject(assetRoot),size=bounds.getSize(new Vector3()),center=bounds.getCenter(new Vector3());
       const max=Math.max(size.x,size.y,size.z)||1;
       model.position.sub(center);
-      model.scale.setScalar((journey==='automotive'?3.25:2.25)/max);
-      model.position.set(0,journey==='automotive'?-0.95:-0.9,-3.8);
-      model.rotation.y=journey==='automotive'?Math.PI/2:0;
-      root.add(model);
-      loadedAssetRoot=model;
+      assetRoot.scale.setScalar((journey==='automotive'?3.25:2.25)/max);
+      assetRoot.position.set(0,journey==='automotive'?-0.95:-0.9,-3.8);
+      assetRoot.rotation.y=journey==='automotive'?Math.PI/2:0;
+      assetRoot.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true}});
+      root.add(assetRoot);
+      loadedAssetRoot=assetRoot;
       if(motionRoot)motionRoot.visible=false;
       host.dataset.pwAssetStatus='loaded';
     },undefined,()=>{host.dataset.pwAssetStatus='procedural-fallback'});
