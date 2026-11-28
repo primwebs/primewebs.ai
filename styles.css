@@ -1870,3 +1870,75 @@ input:focus,textarea:focus,select:focus,.ed .prompt-box textarea:focus{
   background:#15141A!important;color:#F6F1F5!important;border-color:#39333D!important;
 }
 @media(max-width:820px){.side,.side.sd-sidebar{background:#18171D!important;border-color:#302C35!important}}
+
+
+/* PrimeWebs global mauve canvas + neon-pink action color.
+   The dashboard's existing light workspace is intentionally preserved. */
+:root,:root[data-theme="dark"]{
+  --bg:#604B59;--sf:#201B22;--ink:#F8F1F6;--mu:#C2B2BD;
+  --ln:#443542;--ac:#F53394;--ai:#FFFFFF;--so:#3B2937;
+  color-scheme:dark;
+}
+html,body{background:#604B59!important;color:#F8F1F6}
+body{
+  background:
+    radial-gradient(ellipse at 82% 0%,rgba(245,51,148,.10),transparent 36%),
+    linear-gradient(135deg,#705866 0%,#604B59 48%,#51404D 100%)!important;
+}
+.shell{background:transparent!important}
+.main{background:transparent!important}
+.side,.side.sd-sidebar{background:#17151B!important;border-color:#443542!important}
+.logo,.sd-brand,.sd-logo,.pw-brand,.brand-name{color:#F53394!important;text-shadow:0 0 18px rgba(245,51,148,.16)}
+.logo::first-letter{color:#F53394!important}
+.nv.on,.nv.kid[aria-current="page"],.sd-side-link.active,.sd-side-link[aria-current="page"]{
+  background:linear-gradient(115deg,#F53394,#C52C83)!important;color:#fff!important;
+}
+.btn,.btn:not(.ghost),button.btn,.pw-fin-actions button,.pw-fin-card button,
+.pw-domain-head button,.pw-domain-add button,.pw-lead-search button,
+.pw-lead-save button,.pw-studio-panel button.primary{
+  background:linear-gradient(115deg,#FF399B,#E51B86)!important;
+  border-color:#FF399B!important;color:#fff!important;
+}
+.btn.ghost{background:transparent!important;color:#F8EAF2!important;border-color:#745366!important}
+.pw-finance-page,.pw-domains-page,.pw-leads-page,.pw-builder-page{
+  background:transparent!important;color:#F8F1F6!important;
+}
+.pw-finance-page .pw-page-head h1,.pw-finance-page .pw-fin-card h2,
+.pw-domain-add h2,.pw-lead-save h2,.pw-lead-results h2,
+.pw-lead-hero h1,.pw-page-head h1{color:#FFF7FB!important}
+.pw-finance-page .pw-page-head p,.pw-finance-page .pw-fin-card>p,
+.pw-lead-hero>p,.pw-domain-add p,.pw-page-head p{color:#D0C0CB!important}
+.pw-fin-card,.pw-finance-page .pw-fin-card,.pw-domain-stats article,
+.pw-domain-list,.pw-domain-add,.pw-lead-save,.pw-lead-results,
+.pw-lead-search,.pw-lead-hero,.pw-review-list>div,
+.pw-studio-panel,.pw-section-editor{
+  background:#211B23!important;border-color:#493846!important;color:#F8F1F6!important;
+  box-shadow:0 10px 28px rgba(20,10,18,.18)!important;
+}
+.pw-lead-hero{background:linear-gradient(135deg,#705866 0%,#604B59 55%,#51404D 100%)!important}
+.pw-lead-hero h1 em,.pw-eyebrow,.pw-lead-hero .pw-live-pill{color:#FF9BCB!important}
+.pw-lead-search,.pw-lead-field,.pw-lead-save-grid,
+.pw-fin-field,.pw-domain-add label{color:#EBDDE6!important}
+.pw-fin-card input,.pw-fin-card textarea,.pw-fin-card select,
+.pw-domain-add input,.pw-domain-add select,.pw-lead-search input,
+.pw-lead-save input,.pw-fin-field input,.pw-fin-field select{
+  background:#17141A!important;color:#FFF7FB!important;border-color:#574252!important;
+}
+.pw-step{color:#D0C0CB!important}
+.pw-step span{background:#3B2937!important;color:#FFB0D5!important}
+.pw-step.active span,.pw-step.done span{background:linear-gradient(115deg,#FF399B,#C52C83)!important;color:#fff!important}
+.pw-step.active,.pw-step.done{color:#FFF7FB!important}
+.pw-domain-row,.pw-domain-list tr,.pw-lead-table-wrap th,.pw-lead-table-wrap td{border-color:#493846!important;color:#F1E5ED!important}
+.pw-info-note,.pw-inline-note,.pw-method,.pw-live-pill{background:#302430!important;border-color:#574252!important;color:#F4DCE9!important}
+
+/* The Dashboard is the one intentionally light workspace. */
+.sd-dashboard{background:#fff!important;color:#263247!important}
+.sd-dashboard .sd-compose,.sd-dashboard .sd-project-card,
+.sd-dashboard .sd-project-library,.sd-dashboard .sd-project-card-foot,
+.sd-dashboard .sd-own-app{background:#fff!important;color:#263247!important}
+.sd-dashboard .sd-welcome h1,.sd-dashboard .sd-library-title h2,
+.sd-dashboard .sd-project-card-foot strong{color:#263247!important}
+.sd-dashboard .sd-compose textarea,.sd-dashboard input,
+.sd-dashboard .sd-project-search input{background:#fff!important;color:#263247!important}
+.sd-dashboard .sd-compose-send,.sd-dashboard .sd-edit-project-btn,
+.sd-dashboard .btn{background:linear-gradient(115deg,#FF399B,#E51B86)!important;color:#fff!important;border-color:#FF399B!important}
