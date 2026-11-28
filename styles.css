@@ -1728,3 +1728,11 @@ body{background:var(--pw-canvas);color:var(--pw-ink);-webkit-font-smoothing:anti
 /* Lenis native-scroll enhancement: sticky layouts and anchor links remain browser-native. */
 html.pw-lenis-active{scroll-behavior:auto!important}
 html.pw-lenis-active body{overscroll-behavior-y:auto}
+
+
+/* Claude-directed scroll beats for the universal Three.js walkthrough. */
+.pw-3d-stage-current{margin-top:1.15rem;padding:1rem 1.1rem;border-left:3px solid var(--ac,#6D7CFF);border-radius:0 14px 14px 0;background:color-mix(in srgb,var(--ac,#6D7CFF) 9%,transparent);min-height:88px;transition:opacity .2s ease,transform .2s ease}
+.pw-3d-stage-current[hidden]{display:none}
+.pw-3d-stage-current strong{display:block;font-size:1rem;line-height:1.25;margin-bottom:.35rem}
+.pw-3d-stage-current p{margin:0;opacity:.82;font-size:.94rem;line-height:1.5}
+@media(max-width:700px){.pw-3d-stage-current{margin-top:.75rem;padding:.85rem .95rem}}
