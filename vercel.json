@@ -21,9 +21,6 @@
   "functions": {
     "api/ai.js": {
       "maxDuration": 60
-    },
-    "api/animation.js": {
-      "maxDuration": 30
     }
   }
 }
