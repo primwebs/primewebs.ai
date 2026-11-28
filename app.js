@@ -258,6 +258,17 @@ const AI={mode:'api',
       throw e;
     }
   },
+  async animate(payload){
+    let sessionResult=window.PWDB&&window.PWDB.client?await window.PWDB.client.auth.getSession():null;
+    let token=sessionResult&&sessionResult.data&&sessionResult.data.session&&sessionResult.data.session.access_token;
+    if(!token&&window.PWDB&&window.PWDB.client){const refreshed=await window.PWDB.client.auth.refreshSession();token=refreshed&&refreshed.data&&refreshed.data.session&&refreshed.data.session.access_token}
+    if(!token)throw new Error('Log ind igen for at bruge Claude 3D-scenedirektøren.');
+    let response=await fetch('/api/animation',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify(payload)});
+    if(response.status===401&&window.PWDB&&window.PWDB.client){const refreshed=await window.PWDB.client.auth.refreshSession();const nextToken=refreshed&&refreshed.data&&refreshed.data.session&&refreshed.data.session.access_token;if(nextToken)response=await fetch('/api/animation',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+nextToken},body:JSON.stringify(payload)})}
+    const raw=await response.text();let data;try{data=JSON.parse(raw)}catch(_){data={error:'Claude 3D-ruten returnerede ikke JSON (HTTP '+response.status+').'}}
+    if(!response.ok)throw new Error(data.error||'Claude kunne ikke lave 3D-planen.');
+    return data.plan||null;
+  },
   generate(input){return this.run('generate',input,async()=>({site:await DemoAI.generate(input),reply:'Demo-tilstand: AI-serveren er ikke sat op endnu, så siden er lavet af testgeneratoren.'}))},
   edit(site,message,history=[]){return this.run('edit',{site,message,history},async()=>{const r=await DemoAI.edit(site,message);return{site:r.site,reply:'Demo: '+r.reply}})}
 };
@@ -1679,6 +1690,39 @@ function enforceImmersiveInvariants(site, promptContext='') {
   });
   return site;
 }
+function applyAnimationDirector(site,plan){
+  if(!site||!plan||!Array.isArray(plan.stages)||plan.stages.length!==6)return site;
+  const allowed=['barber','home','clothing','gym','restaurant','automotive','trade','generic'];
+  const apply=blocks=>{
+    (Array.isArray(blocks)?blocks:[]).forEach(block=>{
+      if(!block||block.type!=='threeD'||block.shape!=='walkthrough')return;
+      if(allowed.includes(plan.journey)&&plan.journey===block.journey)block.stages=plan.stages.map(x=>({title:String(x.title||'').slice(0,100),text:String(x.text||'').slice(0,260)}));
+      if(plan.title)block.title=String(plan.title).slice(0,120);
+      if(plan.text)block.text=String(plan.text).slice(0,360);
+    });
+  };
+  apply(site.blocks);
+  (Array.isArray(site.pages)?site.pages:[]).forEach(page=>apply(page&&page.blocks));
+  site.meta=site.meta||{};site.meta.animationDirector='claude';
+  return site;
+}
+async function requestAnimationDirection(site,brief){
+  try{
+    const main=(site&&site.blocks||[]).find(b=>b&&b.type==='threeD'&&b.shape==='walkthrough');
+    const plan=await AI.animate({
+      businessName:brief.name||site&&site.meta&&site.meta.title||'',
+      description:brief.description||'',
+      industry:brief.industry||'',
+      services:brief.services||'',
+      language:site&&site.meta&&site.meta.language||'da',
+      journey:main&&main.journey||'generic'
+    });
+    return applyAnimationDirector(site,plan);
+  }catch(error){
+    console.warn('Claude 3D scene director unavailable; keeping the built-in Three.js journey:',error&&error.message||error);
+    return site;
+  }
+}
 function keepImages(previousSite, nextSite) {
   if (!nextSite || !Array.isArray(nextSite.blocks)) return nextSite;
   const previous = new Map(((previousSite && previousSite.blocks) || [])
@@ -1713,6 +1757,7 @@ async function generate(){
   ensureIndustry3D(site,promptText);
   await enrichIndustryImages(site,promptText,true);await enrichIndustryModels(site,promptText);
   enforceImmersiveInvariants(site,promptText);
+  await requestAnimationDirection(site,{name:f.name,description:f.desc,industry:f.ind,services:f.svc});
   Credits.spend('generate');
   const now=Date.now(),p={v:1,id:newProjectId(),ownerId:Session.user().id,workspaceMode:Storage.get('pw.workMode','clients')==='own'?'own':'clients',name:f.name.trim(),status:'draft',domain:null,plan:'free',createdAt:now,updatedAt:now,site,history:[],future:[],chat:[{r:'u',t:f.desc.trim()},{r:'ai',t:(result.reply||'Din hjemmeside er klar. Skriv, hvad du vil ændre.')}]};
   if(result.reply)p.chat=[{r:'u',t:f.desc.trim()},{r:'ai',t:result.reply}];
@@ -1736,6 +1781,7 @@ async function send(t){
     } else {
       r.site=ensureIndustry3D(r.site,t,p.site);keepImages(p.site,r.site);r.site=await enrichIndustryImages(r.site,[p.name,t].join(' '));r.site=await enrichIndustryModels(r.site,[p.name,t].join(' '));
       enforceImmersiveInvariants(r.site,[p.name,t].join(' '));
+      await requestAnimationDirection(r.site,{name:p.name,description:t,industry:p.site&&p.site.meta&&p.site.meta.title});
       const reply=String(r.reply||'Færdigt — jeg har opdateret hjemmesiden efter din besked. Kig i previewet, og fortæl mig, hvis du vil have flere ændringer.');
       upd(p.id,q=>{q.chat=Array.isArray(q.chat)?q.chat:[];q.history=[...(q.history||[]),q.site].slice(-30);q.future=[];q.site=r.site;q.chat.push({r:'ai',t:reply});Credits.spend('edit')});
     }
