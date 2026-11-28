@@ -1,9 +1,11 @@
-// PRIME WEBS AI — Gemini website generation and conversational adapter.
-// Gemini credentials stay server-side. Claude scene direction lives in /api/animation.
+// PRIME WEBS AI — Gemini-first website generation with a Claude resilience fallback.
+// Claude also retains its independent 3D scene director endpoint in /api/animation.
 const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
 const GEMINI_API_KEY = String(process.env.GEMINI_API_KEY || process.env.gemini || "").trim();
+const ANTHROPIC_MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-5";
+const ANTHROPIC_API_KEY = String(process.env.ANTHROPIC_API_KEY || process.env.anthropec_api_key || "").trim();
 
-const SYSTEM = `You are Gemini, the production website-generation and conversational engine for PRIME WEBS AI. Claude is not your fallback; a separate Claude endpoint directs the 3D scene.
+const SYSTEM = `You are the primary website-generation and conversational engine for PRIME WEBS AI.
 Return ONLY valid JSON, no markdown fences or commentary.
 3D-FIRST DESIGN — NON-NEGOTIABLE PRODUCT RULE:
 Every website you generate or redesign must look and feel like a premium 3D/immersive website, regardless of business category, user prompt, or how simple the requested business is. Never generate a plain, flat, generic template website. Do not interpret "simple", "clean", "minimal" or "professional" as permission to remove 3D: keep the layout clean if requested, but retain a strong 3D visual identity and scroll-linked motion.
@@ -56,6 +58,50 @@ Before returning JSON, silently review the complete site as a senior product des
 7. COMPLETENESS CHECK: For a typical local business, aim for a strong hero, 4–6 genuinely useful features, 4–6 services, a substantive about section, 3–5 process steps, 4–6 useful FAQs, a clear CTA and complete contact section. Adapt the structure to the actual business rather than forcing irrelevant sections. Ensure no empty sections, placeholder copy, duplicate pages or unsupported claims.
 8. FINAL SELF-REVIEW: Before returning JSON, check language consistency, factual accuracy, visual distinction, page completeness, mobile usability, navigation/CTA coherence, and whether the result would look credible beside a professionally designed agency website. Fix any weakness you can within the supported schema. Return only the complete valid JSON object.
 9. PRIME WEBS 3D-ONLY CONTRACT: A request to "build a website", "build me a website", "make a website" or equivalent always means create a complete business website whose primary experience is a continuous scroll-driven 3D walkthrough. Every new homepage and every generated subpage must contain exactly one primary walkthrough scene with shape="walkthrough", a correctly classified journey, and scrollMode=true. Do not satisfy the requirement with an orb, a spinning model, a flat hero, a video background or decorative 3D. When editing an existing site, preserve its real business content and working functions but rebuild or repair the primary 3D journey whenever the user asks to build, redesign, improve or change the 3D experience. If the user asks for a simple or minimal site, simplify the supporting layout, never remove the 3D journey. The 3D walkthrough must tell a sequence specific to the industry: property/home (exterior, roof opening/cutaway, living spaces, kitchen/bedroom where relevant, terrace/pool only when supported or clearly illustrative); automotive (vehicle reveal, hood/engine detail, workshop/service zone); barber (shopfront, entrance, stations/chairs, tools); gym (entrance, training floor, equipment zones); clothing (storefront, collections, fitting/material details); restaurant (entrance, dining, kitchen/food details); trades (workshop/site, tools, craft/process). Do not claim to depict the customer's exact building, inventory or facilities unless supplied. Keep all scene stages concrete and visually actionable.`;
+
+const CLAUDE_WEBSITE_SYSTEM = SYSTEM.replace(
+  "You are the primary website-generation and conversational engine for PRIME WEBS AI.",
+  "You are Claude, the backup website-generation and conversational engine for PRIME WEBS AI. Gemini is normally the primary provider. You are activated only when Gemini is unavailable or returns invalid output. Claude also has a separate independent 3D scene-director endpoint; preserve the same 3D-first product contract here."
+) + "\\nReturn only a valid JSON object with keys site and reply. Do not include markdown fences.";
+
+function validateWebsiteResponse(rawText, provider) {
+  const parsed = extractJSON(rawText);
+  if (!parsed.site || !Array.isArray(parsed.site.blocks) || !parsed.site.meta) {
+    throw new Error(provider + " returnerede en ufuldstændig hjemmeside.");
+  }
+  return parsed;
+}
+
+function canUseClaudeFallback(error) {
+  const status = Number(error && error.status || 0);
+  return !status || [401, 403, 404, 408, 429, 500, 502, 503, 504].includes(status);
+}
+
+async function callClaudeWebsite(task) {
+  if (!ANTHROPIC_API_KEY) throw new Error("Claude-fallback mangler ANTHROPIC_API_KEY i Vercel.");
+  const upstream = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-api-key": ANTHROPIC_API_KEY,
+      "anthropic-version": "2023-06-01"
+    },
+    body: JSON.stringify({
+      model: ANTHROPIC_MODEL,
+      max_tokens: 8192,
+      system: CLAUDE_WEBSITE_SYSTEM,
+      messages: [{ role: "user", content: task }]
+    }),
+    signal: AbortSignal.timeout(28000)
+  });
+  const result = await upstream.json().catch(() => ({}));
+  if (!upstream.ok) {
+    const error = new Error(result && result.error && result.error.message || "Claude kunne ikke generere hjemmesiden.");
+    error.status = upstream.status;
+    throw error;
+  }
+  return (result.content || []).filter(part => part.type === "text").map(part => part.text || "").join("\\n");
+}
 
 function extractJSON(text) {
   const cleaned = String(text || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
@@ -259,12 +305,8 @@ module.exports = async (req, res) => {
   } catch (_) {
     return res.status(503).json({ error: "Kunne ikke kontrollere din Supabase-session." });
   }
-  // Gemini owns website generation, website edits and the conversational reply.
-  // Claude has a separate authenticated endpoint dedicated to 3D scene direction.
-  const activeProvider = "gemini";
-  if (!GEMINI_API_KEY) {
-    return res.status(503).json({ error: "Gemini mangler GEMINI_API_KEY i Vercel. Claude bruges separat til 3D-scener." });
-  }
+  // Gemini is preferred. Claude is used only when Gemini is unavailable, rate-limited,
+  // or returns invalid/incomplete website JSON. Claude's separate 3D director remains intact.
   const body = req.body || {};
   const action = body.action;
   if (!["generate", "edit"].includes(action)) return res.status(400).json({ error: "Ukendt AI-handling." });
@@ -274,70 +316,72 @@ module.exports = async (req, res) => {
   if (action === "edit" && (!body.site || !body.message)) {
     return res.status(400).json({ error: "Hjemmeside eller ændringsbesked mangler." });
   }
+  if (!GEMINI_API_KEY && !ANTHROPIC_API_KEY) {
+    return res.status(503).json({ error: "AI-konfiguration mangler. Tilføj GEMINI_API_KEY eller ANTHROPIC_API_KEY i Vercel." });
+  }
 
   const task = action === "generate"
-    ? "Create a complete PRIME WEBS 3D-FIRST BUSINESS WEBSITE. This is not a normal flat website request. The primary deliverable is a cinematic, scroll-driven Three.js walkthrough (shape walkthrough, scrollMode true) plus the supporting business pages and functions. Return the complete site JSON.\nBusiness: " + String(body.name).slice(0, 160) +
-      "\nDescription: " + String(body.description || "").slice(0, 5000) +
-      "\nStyle preference: " + String(body.style || "Moderne").slice(0, 40) + extra(body)
-    : "Act as PRIME WEBS 3D website builder and chat. The product only creates immersive, scroll-driven 3D websites. If the user says build/rebuild/redesign the website, rebuild the current project as a complete 3D-first business experience; never turn it into an ordinary flat site. For targeted edits preserve unrelated content and functions, and always retain/repair the primary walkthrough scene. Return the complete updated site JSON.\nCurrent site: " +
-      JSON.stringify(body.site).slice(0, 24000) + "\nRecent conversation context (oldest first): " + JSON.stringify(Array.isArray(body.history) ? body.history.slice(-14).map(x => ({ role: x.r === "u" ? "user" : "assistant", text: String(x.t || "").slice(0, 1600) })) : []).slice(0, 16000) + "\nLatest user request: " + String(body.message).slice(0, 3000);
+    ? "Create a complete PRIME WEBS 3D-FIRST BUSINESS WEBSITE. This is not a normal flat website request. The primary deliverable is a cinematic, scroll-driven Three.js walkthrough (shape walkthrough, scrollMode true) plus the supporting business pages and functions. Return the complete site JSON.\\nBusiness: " + String(body.name).slice(0, 160) +
+      "\\nDescription: " + String(body.description || "").slice(0, 5000) +
+      "\\nStyle preference: " + String(body.style || "Moderne").slice(0, 40) + extra(body)
+    : "Act as PRIME WEBS 3D website builder and chat. The product only creates immersive, scroll-driven 3D websites. If the user says build/rebuild/redesign the website, rebuild the current project as a complete 3D-first business experience; never turn it into an ordinary flat site. For targeted edits preserve unrelated content and functions, and always retain/repair the primary walkthrough scene. Return the complete updated site JSON.\\nCurrent site: " +
+      JSON.stringify(body.site).slice(0, 24000) + "\\nRecent conversation context (oldest first): " + JSON.stringify(Array.isArray(body.history) ? body.history.slice(-14).map(x => ({ role: x.r === "u" ? "user" : "assistant", text: String(x.t || "").slice(0, 1600) })) : []).slice(0, 16000) + "\\nLatest user request: " + String(body.message).slice(0, 3000);
 
   try {
-    let text = "";
-    const callGemini = async () => {
-      let lastError = "Gemini er midlertidigt utilgængelig.";
-      for (let attempt = 0; attempt < 1; attempt++) {
-        try {
-          const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(GEMINI_MODEL) + ":generateContent?key=" + encodeURIComponent(GEMINI_API_KEY), {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({
-              systemInstruction: { parts: [{ text: SYSTEM + "\\nReturn only a JSON object with keys site and reply." }] },
-              contents: [{ role: "user", parts: [{ text: task }] }],
-              generationConfig: { responseMimeType: "application/json", temperature: 0.6, maxOutputTokens: 9000 }
-            }),
-            // Keep Gemini brief so a busy model cannot consume the function budget before Claude fallback.
-            signal: AbortSignal.timeout(45000)
-          });
-          const result = await upstream.json().catch(() => ({}));
-          if (upstream.ok) return (result.candidates || []).flatMap(c => c.content && c.content.parts || []).map(p => p.text || "").join("\\n");
-          lastError = result && result.error && result.error.message || "Gemini afviste forespørgslen.";
-          if (![429, 500, 502, 503, 504].includes(upstream.status)) {
-            const error = new Error(lastError); error.status = upstream.status; throw error;
-          }
-        } catch (error) {
-          if (error.status && ![429, 500, 502, 503, 504].includes(error.status)) throw error;
-          lastError = error.message || lastError;
-        }
-        if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 900));
-      }
-      const error = new Error(lastError); error.status = 503; throw error;
-    };
-    const websiteProvider = "gemini";
-    text = await callGemini();
+    let parsed = null;
+    let websiteProvider = "";
+    let primaryError = null;
 
-    // A syntactically valid HTTP response can still contain truncated or invalid JSON.
-    // In that case, retry the actual website task once with the other configured provider.
-    let parsed;
-    try {
-      parsed = extractJSON(text);
-      if (!parsed.site || !Array.isArray(parsed.site.blocks) || !parsed.site.meta) {
-        throw new Error("Gemini returnerede en ufuldstændig hjemmeside.");
+    if (GEMINI_API_KEY) {
+      try {
+        const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(GEMINI_MODEL) + ":generateContent?key=" + encodeURIComponent(GEMINI_API_KEY), {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: SYSTEM + "\\nReturn only a JSON object with keys site and reply." }] },
+            contents: [{ role: "user", parts: [{ text: task }] }],
+            generationConfig: { responseMimeType: "application/json", temperature: 0.6, maxOutputTokens: 8192 }
+          }),
+          // Reserve enough of the 60-second function budget for Claude to take over.
+          signal: AbortSignal.timeout(25000)
+        });
+        const result = await upstream.json().catch(() => ({}));
+        if (!upstream.ok) {
+          const error = new Error(result && result.error && result.error.message || "Gemini afviste forespørgslen.");
+          error.status = upstream.status;
+          throw error;
+        }
+        const raw = (result.candidates || []).flatMap(candidate => candidate.content && candidate.content.parts || []).map(part => part.text || "").join("\\n");
+        parsed = validateWebsiteResponse(raw, "Gemini");
+        websiteProvider = "gemini";
+      } catch (error) {
+        primaryError = error;
       }
-    } catch (primaryOutputError) {
-      throw new Error("Gemini returnerede ikke en komplet hjemmeside: " + String(primaryOutputError.message || "ugyldigt JSON").slice(0, 180));
+    } else {
+      primaryError = new Error("GEMINI_API_KEY mangler; bruger Claude som primær tilgængelig provider.");
+      primaryError.status = 503;
     }
+
+    if (!parsed) {
+      if (!ANTHROPIC_API_KEY) {
+        throw new Error((primaryError && primaryError.message || "Gemini er utilgængelig.") + " Claude-fallback er ikke konfigureret.");
+      }
+      if (primaryError && !canUseClaudeFallback(primaryError)) throw primaryError;
+      const claudeRaw = await callClaudeWebsite(task);
+      parsed = validateWebsiteResponse(claudeRaw, "Claude");
+      websiteProvider = "claude-fallback";
+    }
+
     const businessContext = action === "generate"
       ? [body.name, body.description, body.industry, body.services].filter(Boolean).join(" ")
       : [body.site && body.site.meta && body.site.meta.title, body.message, ...((body.site && body.site.blocks) || []).flatMap(b => [b && b.title, b && b.text])].filter(Boolean).join(" ");
     const safeSite = sanitizeSite(parsed.site, action === "generate" ? body.language : (body.site && body.site.meta && body.site.meta.language), businessContext);
-    let reply = String(parsed.reply || (action === "generate" ? "Din hjemmeside er genereret. Fortæl mig, hvad du vil ændre." : "Ændringerne er udført.")).slice(0, 1000);
-    const conversationProvider = "gemini";
-    reply = String(parsed.reply || reply).slice(0, 1000);
+    const reply = String(parsed.reply || (action === "generate" ? "Din hjemmeside er genereret. Fortæl mig, hvad du vil ændre." : "Ændringerne er udført.")).slice(0, 1000);
+    const conversationProvider = websiteProvider;
     return res.status(200).json({
       site: safeSite,
       reply,
-      providers: { website: websiteProvider, conversation: conversationProvider }
+      providers: { website: websiteProvider, conversation: conversationProvider, sceneDirector: "claude" }
     });
   } catch (error) {
     return res.status(500).json({ error: error.message || "Der opstod en fejl i AI-generatoren." });
