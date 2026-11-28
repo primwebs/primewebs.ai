@@ -3,12 +3,9 @@
 // Optional: set ANTHROPIC_MODEL. The key is never sent to the browser.
 const ANTHROPIC_MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-5";
 const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
-const AI_PROVIDER = String(process.env.AI_PROVIDER || "auto").trim().toLowerCase();
 const GEMINI_API_KEY = String(process.env.GEMINI_API_KEY || process.env.gemini || "").trim();
-// Keep compatibility with the original Anthropic key variable, including its historical typo.
-const ANTHROPIC_API_KEY = String(process.env.ANTHROPIC_API_KEY || process.env.anthropec_api_key || "").trim();
 
-const SYSTEM = `You are the production website-generation engine for PRIME WEBS AI.
+const SYSTEM = `You are Gemini, the production website-generation and conversational engine for PRIME WEBS AI. Claude is not your fallback; a separate Claude endpoint directs the 3D scene.
 Return ONLY valid JSON, no markdown fences or commentary.
 3D-FIRST DESIGN — NON-NEGOTIABLE PRODUCT RULE:
 Every website you generate or redesign must look and feel like a premium 3D/immersive website, regardless of business category, user prompt, or how simple the requested business is. Never generate a plain, flat, generic template website. Do not interpret "simple", "clean", "minimal" or "professional" as permission to remove 3D: keep the layout clean if requested, but retain a strong 3D visual identity and scroll-linked motion.
@@ -263,15 +260,11 @@ module.exports = async (req, res) => {
   } catch (_) {
     return res.status(503).json({ error: "Kunne ikke kontrollere din Supabase-session." });
   }
-  const requestedProvider = ["auto", "gemini", "anthropic"].includes(AI_PROVIDER) ? AI_PROVIDER : "auto";
-  const activeProvider = requestedProvider === "auto"
-    ? (GEMINI_API_KEY ? "gemini" : "anthropic")
-    : requestedProvider;
-  if (activeProvider === "gemini" && !GEMINI_API_KEY) {
-    return res.status(503).json({ error: "AI_PROVIDER er sat til gemini, men GEMINI_API_KEY mangler i Vercel." });
-  }
-  if (activeProvider === "anthropic" && !ANTHROPIC_API_KEY) {
-    return res.status(503).json({ error: "AI_PROVIDER er sat til anthropic, men ANTHROPIC_API_KEY mangler i Vercel." });
+  // Gemini owns website generation, website edits and the conversational reply.
+  // Claude has a separate authenticated endpoint dedicated to 3D scene direction.
+  const activeProvider = "gemini";
+  if (!GEMINI_API_KEY) {
+    return res.status(503).json({ error: "Gemini mangler GEMINI_API_KEY i Vercel. Claude bruges separat til 3D-scener." });
   }
   const body = req.body || {};
   const action = body.action;
@@ -321,40 +314,8 @@ module.exports = async (req, res) => {
       }
       const error = new Error(lastError); error.status = 503; throw error;
     };
-    const callAnthropic = async () => {
-      const upstream = await fetch("https://api.anthropic.com/v1/messages", {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-api-key": ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" },
-        body: JSON.stringify({ model: ANTHROPIC_MODEL, max_tokens: 9000, system: SYSTEM, messages: [{ role: "user", content: task }] }),
-        // Keep Claude fallback inside the remaining serverless request budget; surface a controlled error rather than a platform timeout.
-        signal: AbortSignal.timeout(42000)
-      });
-      const result = await upstream.json().catch(() => ({}));
-      if (!upstream.ok) {
-        const error = new Error(result && result.error && result.error.message || "Reserve-AI'en afviste forespørgslen.");
-        error.status = upstream.status; throw error;
-      }
-      return (result.content || []).filter(x => x.type === "text").map(x => x.text).join("\\n");
-    };
-
-    let websiteProvider = activeProvider;
-    if (activeProvider === "gemini") {
-      try {
-        text = await callGemini();
-      } catch (geminiError) {
-        // Claude is the real generation fallback, not just a chat-only integration.
-        if (!ANTHROPIC_API_KEY) throw geminiError;
-        console.warn("Gemini website generation failed; switching to Anthropic:", geminiError && geminiError.message || "unknown error");
-        try {
-          text = await callAnthropic();
-          websiteProvider = "anthropic";
-        } catch (fallbackError) {
-          throw new Error("Gemini og Claude kunne ikke generere hjemmesiden. Gemini: " + String(geminiError.message || "").slice(0, 120) + ". Claude: " + String(fallbackError.message || "").slice(0, 160));
-        }
-      }
-    } else if (activeProvider === "anthropic") {
-      text = await callAnthropic();
-    }
+    const websiteProvider = "gemini";
+    text = await callGemini();
 
     // A syntactically valid HTTP response can still contain truncated or invalid JSON.
     // In that case, retry the actual website task once with the other configured provider.
@@ -362,59 +323,18 @@ module.exports = async (req, res) => {
     try {
       parsed = extractJSON(text);
       if (!parsed.site || !Array.isArray(parsed.site.blocks) || !parsed.site.meta) {
-        throw new Error("AI'en returnerede en ufuldstændig hjemmeside.");
+        throw new Error("Gemini returnerede en ufuldstændig hjemmeside.");
       }
     } catch (primaryOutputError) {
-      if (websiteProvider !== "gemini" || !ANTHROPIC_API_KEY) throw primaryOutputError;
-      console.warn("Gemini returned invalid website JSON; retrying with Anthropic:", primaryOutputError && primaryOutputError.message || "invalid JSON");
-      text = await callAnthropic();
-      websiteProvider = "anthropic";
-      parsed = extractJSON(text);
-      if (!parsed.site || !Array.isArray(parsed.site.blocks) || !parsed.site.meta) {
-        throw new Error("Hverken Gemini eller Claude returnerede en komplet hjemmeside.");
-      }
+      throw new Error("Gemini returnerede ikke en komplet hjemmeside: " + String(primaryOutputError.message || "ugyldigt JSON").slice(0, 180));
     }
     const businessContext = action === "generate"
       ? [body.name, body.description, body.industry, body.services].filter(Boolean).join(" ")
       : [body.site && body.site.meta && body.site.meta.title, body.message, ...((body.site && body.site.blocks) || []).flatMap(b => [b && b.title, b && b.text])].filter(Boolean).join(" ");
     const safeSite = sanitizeSite(parsed.site, action === "generate" ? body.language : (body.site && body.site.meta && body.site.meta.language), businessContext);
     let reply = String(parsed.reply || (action === "generate" ? "Din hjemmeside er genereret. Fortæl mig, hvad du vil ændre." : "Ændringerne er udført.")).slice(0, 1000);
-    let conversationProvider = websiteProvider;
-    // Gemini handles the actual website JSON. Claude then acts as the conversational
-    // partner: it receives the user's request and the real result, and writes the reply.
-    // This is collaboration, not failover. Both API keys remain server-side.
-    if (websiteProvider === "gemini" && ANTHROPIC_API_KEY) {
-      try {
-        const language = String((safeSite.meta && safeSite.meta.language) || "da");
-        const conversationTask = [
-          "User's latest request: " + String(action === "generate" ? (body.description || body.name || "") : body.message || "").slice(0, 3000),
-          "Recent conversation: " + JSON.stringify(Array.isArray(body.history) ? body.history.slice(-8).map(x => ({ role: x.r === "u" ? "user" : "assistant", text: String(x.t || "").slice(0, 700) })) : []).slice(0, 6000),
-          "Website engine result: " + reply,
-          "Actual resulting website: " + JSON.stringify({ title: safeSite.meta && safeSite.meta.title, language, pages: (safeSite.pages || []).map(p => p.title), sections: (safeSite.blocks || []).map(b => b.type) })
-        ].join("\\n\\n");
-        const upstream = await fetch("https://api.anthropic.com/v1/messages", {
-          method: "POST",
-          headers: { "content-type": "application/json", "x-api-key": ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" },
-          body: JSON.stringify({
-            model: ANTHROPIC_MODEL,
-            max_tokens: 700,
-            system: "You are the friendly, highly capable conversational assistant inside PRIME WEBS AI. Gemini has already performed the website-generation or editing task. Reply naturally and specifically in the user's language (Danish, English or Spanish). Explain what actually happened using the supplied result; never claim a change, feature, integration or test that the result does not confirm. If the user asked a question rather than requesting a change, answer the question directly. Be concise, warm and human, not robotic. Return plain text only, with no JSON and no markdown fences.",
-            messages: [{ role: "user", content: conversationTask }],
-          }),
-          signal: AbortSignal.timeout(15000)
-        });
-        const result = await upstream.json().catch(() => ({}));
-        if (upstream.ok) {
-          const naturalReply = (result.content || []).filter(x => x.type === "text").map(x => x.text).join("\\n").trim();
-          if (naturalReply) { reply = naturalReply.slice(0, 1000); conversationProvider = "anthropic"; }
-        } else {
-          console.warn("Claude conversation layer unavailable:", result && result.error && result.error.message || upstream.status);
-        }
-      } catch (conversationError) {
-        // The website result remains valid even if Claude's optional reply layer is unavailable.
-        console.warn("Claude conversation layer failed:", conversationError && conversationError.message || "unknown error");
-      }
-    }
+    const conversationProvider = "gemini";
+    reply = String(parsed.reply || reply).slice(0, 1000);
     return res.status(200).json({
       site: safeSite,
       reply,
