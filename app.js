@@ -592,11 +592,11 @@ hosts.forEach(host=>{
     const bar=pivot(0,1.45,-.25);part(new CylinderGeometry(.055,.055,4.2,24),metal,0,0,0,bar,);for(const x of [-1.65,1.65]){const plate=part(new CylinderGeometry(.42,.42,.18,32),dark,x,0,0,bar);plate.rotation.z=Math.PI/2;const ring=part(new TorusGeometry(.31,.035,10,28),paint,x,0,0,bar);ring.rotation.y=Math.PI/2}
     journeyMotionUpdate=p=>{bar.rotation.z=Math.sin(p*Math.PI)*.22;bar.position.y=1.45+Math.sin(p*Math.PI*2)*.12;bench.rotation.y=Math.sin(p*Math.PI)*.06};
    }else if(journey==='home'){
-    const hinge=pivot(-1.6,0,0);part(new BoxGeometry(1.25,2.35,.12),woodMat,.62,1.15,0,hinge);part(new SphereGeometry(.075,16,12),metal,1.05,1.15,.1,hinge);
+    const hinge=pivot(-1.6,0,0);part(new BoxGeometry(1.25,2.35,.12),mats.accent,.62,1.15,0,hinge);part(new SphereGeometry(.075,16,12),metal,1.05,1.15,.1,hinge);
     const lamp=pivot(1.6,2.35,-.3);part(new CylinderGeometry(.06,.06,.7,16),metal,0,.2,0,lamp);part(new ConeGeometry(.48,.36,32),lightMat,0,-.28,0,lamp);
     journeyMotionUpdate=p=>{hinge.rotation.y=-.95*MathUtils.smoothstep(p,.18,.42);lamp.rotation.y=p*Math.PI*.8};
    }else if(journey==='restaurant'){
-    const table=pivot(0,.25,0);part(new CylinderGeometry(1.15,1.15,.14,48),woodMat,0,.55,0,table);part(new CylinderGeometry(.12,.2,.95,24),metal,0,.02,0,table);
+    const table=pivot(0,.25,0);part(new CylinderGeometry(1.15,1.15,.14,48),mats.accent,0,.55,0,table);part(new CylinderGeometry(.12,.2,.95,24),metal,0,.02,0,table);
     const plate=pivot(0,.68,0,table);part(new CylinderGeometry(.48,.48,.045,48),mats.white,0,0,0,plate);part(new CylinderGeometry(.28,.28,.05,40),mats.accent,0,.05,0,plate);
     const steam=[];for(let i=0;i<3;i++)steam.push(part(new SphereGeometry(.09,12,10),lightMat,-.14+i*.14,1.05+i*.1,0,table));
     journeyMotionUpdate=(p,frame)=>{plate.rotation.y=p*Math.PI*4;steam.forEach((v,i)=>{v.position.y=1.05+i*.1+Math.sin(frame*.035+i)*.18;v.scale.setScalar(.65+Math.sin(frame*.025+i)*.22)})};
