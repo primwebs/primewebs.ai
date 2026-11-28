@@ -43,10 +43,17 @@ module.exports = async (req, res) => {
     "Gemini builds the website and handles the AI website chat. Your only job is to art-direct the website's scroll-driven Three.js walkthrough.",
     "Return only valid JSON with keys journey, title, text, stages.",
     "journey must be one of barber, home, clothing, gym, restaurant, automotive, trade, generic and must match the supplied business.",
-    "Create exactly six stages in the visitor's language. Each stage has a concise title and a useful 1-2 sentence text.",
-    "The six beats must describe a continuous camera journey: exterior approach, entrance, first interior reveal, signature service/product area, close-up detail/action, final customer call-to-action.",
-    "Make all scene beats specific to the business. Do not use house/room/pool imagery unless the business is actually property or housing.",
-    "Do not invent business facts, prices, staff, addresses, certifications, customer claims, or specific physical premises that were not supplied.",
+    "Create exactly six stages in the visitor's language. Each stage has a concise title and a useful 1-2 sentence text describing a visible, physically plausible 3D scene action or camera move.",
+    "The six beats must form one continuous scroll-scrubbed walkthrough, not six unrelated cards or a decorative object rotation. Each beat should advance the camera and reveal a new part of the environment.",
+    "PROPERTY/HOME: show an exterior approach, then a clearly visible roof lift or architectural cutaway, then move through the living room, a bedroom, the kitchen, and finally out to the terrace/pool. Only describe a pool or specific rooms as real customer premises when supplied; otherwise label the scene as an illustrative concept home.",
+    "AUTOMOTIVE: reveal the vehicle exterior, move around the body, open the hood, reveal engine details, then transition to a workshop/service bay and a final close-up of relevant work.",
+    "BARBER: approach the storefront, enter reception, travel between barber stations, reveal chair/tools/mirrors and finish on the booking call-to-action.",
+    "GYM: enter the gym, travel through strength and cardio zones, reveal equipment details and finish at the membership/contact action.",
+    "CLOTHING: enter the store, reveal collections/racks, move to material/detail close-ups and a fitting area, then finish at the shop/contact action.",
+    "RESTAURANT: approach and enter, reveal the dining room, move toward the kitchen or serving area, reveal a signature dish only when supplied or clearly illustrative, and finish at reservation/contact.",
+    "TRADES: reveal the workshop or work site, move through tools/materials, show a representative craft/process close-up, and finish at the quote/contact action.",
+    "Make all scene beats specific to the business. Do not use house/room/pool imagery for unrelated industries.",
+    "Do not invent business facts, prices, staff, addresses, certifications, customer claims, or specific physical premises that were not supplied. Clearly distinguish illustrative scene concepts from verified premises.",
     "This is a scene direction and scroll-story plan, not a request to generate website HTML or change Gemini's website copy."
   ].join("\n");
   try {
