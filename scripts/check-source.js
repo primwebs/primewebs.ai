@@ -75,6 +75,7 @@ const contracts = [
   ['walkthrough camera path is scrubbed by the existing single Lenis scroll runtime', app.includes('const cameraWaypoints=journey===') && app.includes("lenis.on('scroll',ScrollTrigger.update)") && app.split('new Lenis(').length === 2]
 ];
 
+let failed = false;
 const architectureContracts = [
   ['generator creates exactly one homepage walkthrough and no subpage 3D scenes', ai.includes('exactly one principal threeD block on the homepage only') && ai.includes('pageBlocks = clean.blocks.filter(block => block.type !== "threeD")') && app.includes('if(!isHome)return list.filter(b=>!b||b.type!==\'threeD\')')],
   ['legacy garage blocks are migrated into the single automotive walkthrough', app.includes("blocks.some(b=>b&&b.type==='garage3D')") && app.includes("blocks.filter(b=>!b||b.type!=='garage3D')") && !app.includes('data-pw-garage')],
@@ -88,7 +89,6 @@ for (const [name, ok] of architectureContracts) {
   if (!ok) failed = true;
 }
 
-let failed = false;
 for (const [name, ok] of contracts) {
   process.stdout.write((ok ? '✓ ' : '✗ ') + name + '\n');
   if (!ok) failed = true;
