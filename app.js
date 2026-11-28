@@ -1618,21 +1618,21 @@ async function enrichIndustryImages(site,prompt,replaceGeneratedImages=false) {
   }catch(error){console.warn('Industry image search unavailable:',error&&error.message||error)}
   return site;
 }
-function enforceImmersiveInvariants(site) {
+function enforceImmersiveInvariants(site, promptContext='') {
   if(!site||typeof site!=='object')return site;
   site.meta=site.meta&&typeof site.meta==='object'?site.meta:{};
   site.meta.animation={...(site.meta.animation||{}),level:'immersive',scroll:true,floatingImages:true,threeD:true,animatedText:true};
   const homeBlocks=Array.isArray(site.blocks)?site.blocks:[];
   const homeTemplate=homeBlocks.find(b=>b&&b.type==='threeD')||null;
   const homeGarage=homeBlocks.find(b=>b&&b.type==='garage3D')||null;
-  const context=[site.meta.title,site.meta.description,...homeBlocks.flatMap(b=>[b&&b.title,b&&b.text])].join(' ').toLowerCase();
-  const industryJourney=/barber|barbershop|frisør|hairdresser/.test(context)?'barber':
-    /bolig|ejendom|property|real estate|architect|arkitekt|house|home/.test(context)?'home':
-    /clothing|fashion|tøjbutik|modebutik|boutique|retail/.test(context)?'clothing':
-    /gym|fitness|yoga|pilates|sport|træning/.test(context)?'gym':
-    /restaurant|cafe|café|hotel|hospitality|food/.test(context)?'restaurant':
-    /autoværksted|automekaniker|bilværksted|mechanic|automotive|garage|car dealer/.test(context)?'automotive':
-    /maler|painting|painter|decorator|elektriker|electrician|plumber|tømrer|snedker|contractor/.test(context)?'trade':'generic';
+  const context=[promptContext,site.meta.title,site.meta.description,...homeBlocks.flatMap(b=>[b&&b.title,b&&b.text])].join(' ').toLowerCase();
+  const industryJourney=/barber|barbershop|barber shop|frisør|frisørsalon|hairdresser|hair salon|hårsalon/.test(context)?'barber':
+    /hussalg|boligsalg|ejendomsmægler|bolig|ejendom|property|real estate|architect|arkitekt|house sale|homes for sale|home builder|byggefirma/.test(context)?'home':
+    /clothing|fashion|tøjshop|tøjbutik|modebutik|boutique|apparel|garment|fashion store|clothing store|retail brand/.test(context)?'clothing':
+    /gym|fitness|fitnesscenter|fitness centre|yoga|pilates|sportsklub|sports club|træningscenter|personlig træner|personal trainer/.test(context)?'gym':
+    /restaurant|cafe|café|hotel|hospitality|food|bistro|takeaway/.test(context)?'restaurant':
+    /autoværksted|automekaniker|bilværksted|bilmekaniker|mekaniker|mechanic|automotive|garage|car dealer|auto repair|car repair/.test(context)?'automotive':
+    /maler|painting|painter|decorator|elektriker|electrician|plumber|tømrer|snedker|contractor|håndværker|handyman/.test(context)?'trade':'generic';
   const industryShape='walkthrough';
   const ensurePage=(blocks,label,isHome)=>{
     const list=Array.isArray(blocks)?blocks:[];
@@ -1646,7 +1646,7 @@ function enforceImmersiveInvariants(site) {
         first={...structuredClone(homeTemplate),id:uid(),scrollMode:true};
       }else{
         const english=String(site.meta.language||'da').toLowerCase().startsWith('en');
-        const automotive=industryShape==='car';
+        const automotive=industryJourney==='automotive';
         first={id:uid(),type:'threeD',title:automotive?(english?'Explore the vehicle in 3D':'Oplev bilen i 3D'):(english?'Explore in 3D':'Oplev det i 3D'),
           text:automotive?(english?'Explore the vehicle from every angle.':'Udforsk bilen fra alle vinkler.'):(english?'A scroll-responsive 3D scene created for this business.':'En scrollstyret 3D-scene skabt til denne virksomhed.'),
           shape:industryShape,journey:industryJourney,color:(site.meta.theme&&site.meta.theme.accent)||'#6D7CFF',scrollMode:true,modelData:'',modelFormat:'glb',
@@ -1712,7 +1712,7 @@ async function generate(){
   const promptText=[f.name,f.desc,f.ind,f.svc].filter(Boolean).join(' ');
   ensureIndustry3D(site,promptText);
   await enrichIndustryImages(site,promptText,true);await enrichIndustryModels(site,promptText);
-  enforceImmersiveInvariants(site);
+  enforceImmersiveInvariants(site,promptText);
   Credits.spend('generate');
   const now=Date.now(),p={v:1,id:newProjectId(),ownerId:Session.user().id,workspaceMode:Storage.get('pw.workMode','clients')==='own'?'own':'clients',name:f.name.trim(),status:'draft',domain:null,plan:'free',createdAt:now,updatedAt:now,site,history:[],future:[],chat:[{r:'u',t:f.desc.trim()},{r:'ai',t:(result.reply||'Din hjemmeside er klar. Skriv, hvad du vil ændre.')}]};
   if(result.reply)p.chat=[{r:'u',t:f.desc.trim()},{r:'ai',t:result.reply}];
@@ -1735,7 +1735,7 @@ async function send(t){
       upd(p.id,q=>{q.chat=Array.isArray(q.chat)?q.chat:[];q.chat.push({r:'ai',t:reply})});
     } else {
       r.site=ensureIndustry3D(r.site,t,p.site);keepImages(p.site,r.site);r.site=await enrichIndustryImages(r.site,[p.name,t].join(' '));r.site=await enrichIndustryModels(r.site,[p.name,t].join(' '));
-      enforceImmersiveInvariants(r.site);
+      enforceImmersiveInvariants(r.site,[p.name,t].join(' '));
       const reply=String(r.reply||'Færdigt — jeg har opdateret hjemmesiden efter din besked. Kig i previewet, og fortæl mig, hvis du vil have flere ændringer.');
       upd(p.id,q=>{q.chat=Array.isArray(q.chat)?q.chat:[];q.history=[...(q.history||[]),q.site].slice(-30);q.future=[];q.site=r.site;q.chat.push({r:'ai',t:reply});Credits.spend('edit')});
     }
