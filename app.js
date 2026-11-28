@@ -76,17 +76,23 @@ const Projects={
     let migrated=false;
     unique.forEach(p=>{
       const blocks=Array.isArray(p.site&&p.site.blocks)?p.site.blocks:[];
-      if(!blocks.some(b=>b&&b.type==='garage3D'))return;
+      const legacy=blocks.some(b=>b&&b.type==='garage3D');
+      const scenes=blocks.filter(b=>b&&b.type==='threeD');
+      const main=scenes.find(b=>b.shape==='walkthrough')||scenes[0]||null;
+      if(!legacy&&scenes.length<=1&&(!main||(!main.modelData&&!main.modelUrl)))return;
       p.site.meta=p.site.meta||{};
-      p.site.blocks=blocks.filter(b=>!b||b.type!=='garage3D');
-      let main=p.site.blocks.find(b=>b&&b.type==='threeD');
-      if(!main){
-        main={id:uid(),type:'threeD',title:'Træd ind i værkstedet',text:'Oplev værkstedet i en sammenhængende 3D-gennemgang.',shape:'walkthrough',journey:'automotive',scrollMode:true,color:'#F53394'};
+      p.site.blocks=blocks.filter(b=>!b||b.type!=='garage3D'||false)
+        .filter(b=>!b||b.type!=='threeD'||b===main);
+      if(!main&&legacy){
+        const scene={id:uid(),type:'threeD',title:'Træd ind i værkstedet',text:'Oplev værkstedet i en sammenhængende 3D-gennemgang.',shape:'walkthrough',journey:'automotive',scrollMode:true,color:'#F53394'};
         const hero=p.site.blocks.findIndex(b=>b&&b.type==='hero');
-        p.site.blocks.splice(hero<0?0:hero+1,0,main);
-      }else{
-        main.shape='walkthrough';main.journey='automotive';main.scrollMode=true;
-        main.modelData='';main.modelUrl='';
+        p.site.blocks.splice(hero<0?0:hero+1,0,scene);
+      }else if(main){
+        main.shape='walkthrough';
+        if(legacy)main.journey='automotive';
+        main.scrollMode=true;
+        main.modelData='';main.modelUrl='';main.modelAsset='';main.modelName='';
+        main.modelProvider='';main.modelLicense='';
       }
       delete p.site.meta.pwGarageExperienceVersion;
       migrated=true;
@@ -1541,7 +1547,6 @@ function enforceImmersiveInvariants(site, promptContext='') {
   site.meta.animation={...(site.meta.animation||{}),level:'immersive',scroll:true,floatingImages:true,threeD:true,animatedText:true};
   const homeBlocks=Array.isArray(site.blocks)?site.blocks:[];
   const homeTemplate=homeBlocks.find(b=>b&&b.type==='threeD')||null;
-  const homeGarage=homeBlocks.find(b=>b&&b.type==='garage3D')||null;
   const context=[promptContext,site.meta.title,site.meta.description,...homeBlocks.flatMap(b=>[b&&b.title,b&&b.text])].join(' ').toLowerCase();
   const industryJourney=/barber|barbershop|barber shop|frisør|frisørsalon|hairdresser|hair salon|hårsalon/.test(context)?'barber':
     /hussalg|boligsalg|ejendomsmægler|bolig|ejendom|property|real estate|architect|arkitekt|house sale|homes for sale|home builder|byggefirma/.test(context)?'home':
@@ -1579,19 +1584,12 @@ function enforceImmersiveInvariants(site, promptContext='') {
       const heroIndex=list.findIndex(b=>b&&b.type==='hero');
       list.splice(heroIndex>=0?heroIndex+1:0,0,first);
     }
-    // The first 3D scene is always the single industry-specific exterior-to-interior journey.
-    // Keep any authored GLB as a separate, non-pinned product viewer rather than replacing the journey.
-    if(first.shape!=='walkthrough'){
-      if(first.modelData||first.modelUrl){
-        const modelCopy={...first,id:uid(),title:(first.title||'3D model')+' · Interactive model',scrollMode:false};
-        if(!list.some(b=>b&&b.type==='threeD'&&b.modelUrl===modelCopy.modelUrl&&b.modelData===modelCopy.modelData))list.push(modelCopy);
-      }
-      first.shape='walkthrough';
-      first.modelData='';
-      first.modelUrl='';
-      first.modelProvider='';
-      first.modelLicense='';
-    }
+    // The first 3D scene is the single industry-specific exterior-to-interior journey.
+    first.shape='walkthrough';
+    first.modelData='';
+    first.modelUrl='';
+    first.modelProvider='';
+    first.modelLicense='';
     first.journey=industryJourney;
     first.sceneVariant=industryScene;
     first.scrollMode=true;
