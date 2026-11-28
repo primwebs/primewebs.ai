@@ -79,9 +79,9 @@ const Projects={
       const legacy=blocks.some(b=>b&&b.type==='garage3D');
       const scenes=blocks.filter(b=>b&&b.type==='threeD');
       const main=scenes.find(b=>b.shape==='walkthrough')||scenes[0]||null;
-      if(!legacy&&scenes.length<=1&&(!main||(!main.modelData&&!main.modelUrl)))return;
+      if(!legacy&&scenes.length<=1&&(!main||(main.shape==='walkthrough'&&main.scrollMode===true&&!main.modelData&&!main.modelUrl)))return;
       p.site.meta=p.site.meta||{};
-      p.site.blocks=blocks.filter(b=>!b||b.type!=='garage3D'||false)
+      p.site.blocks=blocks.filter(b=>!b||b.type!=='garage3D')
         .filter(b=>!b||b.type!=='threeD'||b===main);
       if(!main&&legacy){
         const scene={id:uid(),type:'threeD',title:'Træd ind i værkstedet',text:'Oplev værkstedet i en sammenhængende 3D-gennemgang.',shape:'walkthrough',journey:'automotive',scrollMode:true,color:'#F53394'};
