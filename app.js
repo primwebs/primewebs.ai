@@ -524,7 +524,7 @@ hosts.forEach(host=>{
    const W=(w,h,d,m,x,y,z,rx=0,ry=0,rz=0)=>box(w,h,d,m,x,y,z,rx,ry,rz);
    // Approach path, pavement, storefront and an open central entrance.
    W(15,.18,31,floorMat,0,-1.35,-3);
-   W(15,5,.35,wallMat,0,1.2,-10);
+   if(journey!=='home')W(15,5,.35,wallMat,0,1.2,-10);
    W(.3,5,18,wallMat,-7.35,1.2,-1);
    W(.3,5,18,wallMat,7.35,1.2,-1);
    if(journey!=='home')W(15,.28,18,wallMat,0,3.65,-1);
