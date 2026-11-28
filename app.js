@@ -527,7 +527,7 @@ hosts.forEach(host=>{
    W(15,5,.35,wallMat,0,1.2,-10);
    W(.3,5,18,wallMat,-7.35,1.2,-1);
    W(.3,5,18,wallMat,7.35,1.2,-1);
-   W(15,.28,18,wallMat,0,3.65,-1);
+   if(journey!=='home')W(15,.28,18,wallMat,0,3.65,-1);
    W(15,5,.38,wallMat,0,1.2,7.1);
    W(3.3,4.1,.12,glassMat,-4.75,1.35,6.88);
    W(3.3,4.1,.12,glassMat,4.75,1.35,6.88);
@@ -542,10 +542,27 @@ hosts.forEach(host=>{
     W(2.1,1.2,.75,woodMat,0,-.65,-7.8);W(2.25,.12,.85,mats.chrome,0,.02,-7.8);
     cyl(.23,.23,2.3,mats.white,-6.1,.15,6.8,32);for(let n=0;n<9;n++)torus(.235,.055,n%2?mats.red:mats.blue||mats.accent,-6.1,-.9+n*.26,6.8,Math.PI/2);
    }else if(journey==='home'){
+    // Two hinged roof halves make the house open into a readable architectural cutaway.
+    const roofMat=new MeshStandardMaterial({color:'#3D4652',roughness:.72});
+    homeRoofLeft=new Group();homeRoofLeft.position.set(0,3.62,-1);root.add(homeRoofLeft);
+    const roofLeftPanel=new Mesh(new BoxGeometry(7.7,.28,18),roofMat);roofLeftPanel.position.x=-3.85;roofLeftPanel.rotation.z=-.1;roofLeftPanel.castShadow=true;roofLeftPanel.receiveShadow=true;homeRoofLeft.add(roofLeftPanel);
+    homeRoofRight=new Group();homeRoofRight.position.set(0,3.62,-1);root.add(homeRoofRight);
+    const roofRightPanel=new Mesh(new BoxGeometry(7.7,.28,18),roofMat);roofRightPanel.position.x=3.85;roofRightPanel.rotation.z=.1;roofRightPanel.castShadow=true;roofRightPanel.receiveShadow=true;homeRoofRight.add(roofRightPanel);
+    // Living room: sofa, coffee table and a side wall that leaves the camera route open.
     W(4.2,.18,3.2,woodMat,-2,-1.05,-1);W(4,.32,2.6,fabricMat,-2,-.78,-1);W(.18,1.4,2.5,woodMat,-4.05,-.15,-1);W(.18,1.4,2.5,woodMat,.05,-.15,-1);
     W(2.2,.18,1.2,woodMat,3,-1.1,-2);W(1.5,.8,.9,mats.white,3,-.58,-2);
+    // Bedroom: bed, mattress, headboard and bedside tables.
+    W(3.4,.22,4,woodMat,-3,-1.08,-4.6);W(3.15,.34,3.7,fabricMat,-3,-.78,-4.6);W(3.2,.9,.18,woodMat,-3,-.35,-6.45);
+    W(.75,.52,.7,woodMat,-5.1,-.72,-6.1);W(.75,.52,.7,woodMat,-.9,-.72,-6.1);
+    // Kitchen: cabinets, worktop, island and refrigerator.
+    W(5,.85,.72,woodMat,2,-.62,-7.6);W(5,.13,.82,mats.white,2,-.13,-7.6);
+    W(1.05,2,.95,mats.white,5.25,-.28,-7.4);W(2.2,.16,1.2,woodMat,-1,-1.05,-8.5);
     W(13,.12,.18,mats.chrome,0,3.15,-2);for(const x of [-5,0,5]){W(.08,2.6,.08,woodMat,x,.05,-8);W(2.5,.08,.08,woodMat,x,1.35,-8);}
-    W(3.2,.18,2.2,woodMat,-3,-1.05,-8);W(3,.35,2,fabricMat,-3,-.8,-8);
+    // Terrace and pool beyond the rear wall.
+    const waterMat=new MeshPhysicalMaterial({color:'#32A8D4',transparent:true,opacity:.78,roughness:.16,metalness:.08});
+    W(15,.16,7,woodMat,0,-1.25,-13.6);W(8,.12,4,waterMat,0,-1.13,-17.1);
+    W(8.5,.2,.16,mats.white,0,-1.08,-19.2);W(.16,.2,4.2,mats.white,-4.1,-1.08,-17.1);W(.16,.2,4.2,mats.white,4.1,-1.08,-17.1);
+    W(2,.16,.9,woodMat,-5,-1.08,-13.5);W(2,.16,.9,woodMat,5,-1.08,-13.5);
    }else if(journey==='clothing'){
     for(const z of [-1.5,-4.8,-8]){W(4,.12,.45,woodMat,0,1.8,z);W(.08,2.5,.08,mats.chrome,-1.9,.45,z);W(.08,2.5,.08,mats.chrome,1.9,.45,z);W(3.9,.08,.08,mats.chrome,0,2.5,z);for(let x=-1.5;x<=1.5;x+=.75){W(.12,.85,.08,fabricMat,x,1.85,z);W(.62,.65,.12,x%1.5===0?mats.accent:mats.white,x,1.15,z);}}
     W(4,.18,1.2,woodMat,0,-1.05,-8.8);W(3.8,.7,1,mats.dark,0,-.6,-8.8);
@@ -566,6 +583,7 @@ hosts.forEach(host=>{
    W(5,.55,.2,mats.dark,0,3.15,7.32);
    for(const x of [-3.4,3.4])W(.08,4,.08,mats.chrome,x,1.25,6.58);
   };
+  let homeRoofLeft=null,homeRoofRight=null;
   let journeyMotionUpdate=null;
   if(shape==='walkthrough'){
    // A distinct moving hero object is composed for each industry, inside the same
@@ -594,7 +612,7 @@ hosts.forEach(host=>{
    }else if(journey==='home'){
     const hinge=pivot(-1.6,0,0);part(new BoxGeometry(1.25,2.35,.12),mats.accent,.62,1.15,0,hinge);part(new SphereGeometry(.075,16,12),metal,1.05,1.15,.1,hinge);
     const lamp=pivot(1.6,2.35,-.3);part(new CylinderGeometry(.06,.06,.7,16),metal,0,.2,0,lamp);part(new ConeGeometry(.48,.36,32),lightMat,0,-.28,0,lamp);
-    journeyMotionUpdate=p=>{hinge.rotation.y=-.95*MathUtils.smoothstep(p,.18,.42);lamp.rotation.y=p*Math.PI*.8};
+    journeyMotionUpdate=p=>{const roofOpen=1.02*MathUtils.smoothstep(p,.08,.32);if(homeRoofLeft)homeRoofLeft.rotation.z=roofOpen;if(homeRoofRight)homeRoofRight.rotation.z=-roofOpen;hinge.rotation.y=-.95*MathUtils.smoothstep(p,.18,.42);lamp.rotation.y=p*Math.PI*.8};
    }else if(journey==='restaurant'){
     const table=pivot(0,.25,0);part(new CylinderGeometry(1.15,1.15,.14,48),mats.accent,0,.55,0,table);part(new CylinderGeometry(.12,.2,.95,24),metal,0,.02,0,table);
     const plate=pivot(0,.68,0,table);part(new CylinderGeometry(.48,.48,.045,48),mats.white,0,0,0,plate);part(new CylinderGeometry(.28,.28,.05,40),mats.accent,0,.05,0,plate);
@@ -603,7 +621,10 @@ hosts.forEach(host=>{
    }else if(journey==='automotive'){
     const car=pivot(0,.15,0);part(new BoxGeometry(3.2,.62,1.45),paint,0,.48,0,car);part(new BoxGeometry(1.8,.62,1.2),mats.glass,0,1.0,-.02,car);
     const wheels=[];for(const x of [-1.05,1.05])for(const z of [-.78,.78]){const wheel=part(new CylinderGeometry(.38,.38,.2,32),dark,x,.22,z,car);wheel.rotation.x=Math.PI/2;wheels.push(wheel);const hub=part(new CylinderGeometry(.16,.16,.22,24),metal,x,.22,z,car);hub.rotation.x=Math.PI/2}
-    journeyMotionUpdate=p=>{car.rotation.y=Math.sin(p*Math.PI)*.55;car.position.y=.15+MathUtils.smoothstep(p,.42,.58)*.34;wheels.forEach(w=>{w.rotation.z+=.035+Math.sin(p*Math.PI)*.04})};
+    // Hinged hood opens on scroll and reveals a simplified engine bay.
+    const hood=pivot(0,.83,.42,car);part(new BoxGeometry(1.85,.13,.9),paint,0,0,.34,hood);
+    const engine=part(new BoxGeometry(.82,.34,.58),dark,0,.76,.34,car);part(new CylinderGeometry(.17,.17,.62,20),metal,.3,.94,.34,car,);
+    journeyMotionUpdate=p=>{car.rotation.y=Math.sin(p*Math.PI)*.55;car.position.y=.15+MathUtils.smoothstep(p,.42,.58)*.34;hood.rotation.x=-MathUtils.smoothstep(p,.38,.68)*.95;wheels.forEach(w=>{w.rotation.z+=.035+Math.sin(p*Math.PI)*.04})};
    }else if(journey==='trade'){
     const roller=pivot(0,.8,0);part(new CylinderGeometry(.34,.34,.72,32),mats.accent,0,.72,0,roller);part(new CylinderGeometry(.045,.045,1.15,16),metal,.38,.02,0,roller);part(new BoxGeometry(.16,.12,.12),dark,.38,-.58,0,roller);
     journeyMotionUpdate=p=>{roller.rotation.z=Math.sin(p*Math.PI)*.55;roller.rotation.x=p*Math.PI*3};
@@ -640,7 +661,21 @@ hosts.forEach(host=>{
   const clamp=()=>{camera.position.z=Math.max(3.2,Math.min(9,camera.position.z))};
   const reset=()=>{root.rotation.set(0,0,0);camera.position.set(0,.15,6.1)};
   const journeyScene=shape==='walkthrough';let journeyStages=[];try{journeyStages=JSON.parse(host.dataset.pwStages||'[]')}catch(_){}const stagePanel=host.closest('[data-pw-scroll3d]')&&host.closest('[data-pw-scroll3d]').querySelector('[data-pw-stage-current]');let activeJourneyStage=-1;if(journeyScene){camera.fov=52;camera.position.set(0,2.2,14);camera.lookAt(0,.5,0);camera.updateProjectionMatrix();}
-  const cameraWaypoints=[
+  const cameraWaypoints=journey==='home'?[
+   [[0,2.5,14],[0,1.1,4.2]],
+   [[0,7.8,8],[0,2.1,-1.2]],
+   [[0,2.1,2.1],[0,.3,-1.4]],
+   [[-3.2,1.8,-3.1],[-3,.35,-4.8]],
+   [[2.4,1.9,-7.1],[2,.35,-8.2]],
+   [[0,2.5,-15.2],[0,-.1,-17.1]]
+  ]:journey==='automotive'?[
+   [[0,2.25,14],[0,.5,1.8]],
+   [[4.8,2.5,9.5],[0,.65,3.8]],
+   [[3.2,1.9,3.2],[0,.55,-1.2]],
+   [[-2.8,1.7,-1.4],[0,.55,-3.8]],
+   [[2.2,2.0,-6.2],[0,.6,-8.5]],
+   [[0,2.8,-12.5],[0,.45,-13.5]]
+  ]:[
    [[0,2.25,14],[0,.5,1.8]],
    [[4.8,2.5,9.5],[0,.65,3.8]],
    [[3.2,1.9,3.2],[0,.55,-1.2]],
