@@ -25,9 +25,15 @@ const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
 const adapter = fs.readFileSync(path.join(root, 'pw-supabase.js'), 'utf8');
 const ai = fs.readFileSync(path.join(root, 'api/ai.js'), 'utf8');
 const models = fs.readFileSync(path.join(root, 'api/models.js'), 'utf8');
+const { classifyBusinessJourney } = require(path.join(root, 'api/ai.js'));
 const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 
 const contracts = [
+  ['generator has one homepage walkthrough and no subpage 3D contradiction', ai.includes('Subpages must contain ZERO threeD blocks') && !ai.includes('Every new homepage and every generated subpage') && ai.includes('pageBlocks = clean.blocks.filter(block => block.type !== "threeD")')],
+  ['carpenter and woodworking businesses map to trade scenes, not automotive', classifyBusinessJourney('Build a homepage for a carpenter and woodworking workshop') === 'trade'],
+  ['car repair businesses map to automotive scenes', classifyBusinessJourney('Build a website for a car repair garage') === 'automotive'],
+  ['homepage wording alone never maps an unrelated business to home scenes', classifyBusinessJourney('Build a homepage for a dog groomer') === 'generic'],
+  ['property businesses still map to home scenes', classifyBusinessJourney('Build a website for a real estate agency') === 'home'],
   ['stable UUID validator', /\[89ab\]\[0-9a-f\]\{3\}-\[0-9a-f\]\{12\}/i.test(adapter)],
   ['local/cloud project reconciliation', adapter.includes('cloudProjectsById')],
   ['awaited generated project save', app.includes('await Projects.save([p,...Projects.all()])')],
