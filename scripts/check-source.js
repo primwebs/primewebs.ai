@@ -60,6 +60,8 @@ const contracts = [
   ['every homepage and subpage retains a scroll-driven 3D focal scene', app.includes("first.scrollMode=true") && app.includes("site.pages=site.pages.map(page=>") && app.includes("type==='threeD'")],
   ['Claude 3D plan is requested after both generation and edits', app.includes('await requestAnimationDirection(site,') && app.includes('await requestAnimationDirection(r.site,')],
   ['Claude scroll stages are rendered and synchronized to scroll progress', app.includes('data-pw-stages=') && app.includes('activeJourneyStage') && app.includes('data-pw-stage-current')],
+  ['industry walkthroughs include scroll-linked moving props', app.includes('let journeyMotionUpdate=null') && app.includes('journeyMotionUpdate(scrollTarget,frame)') && ['barber','clothing','gym','home','restaurant','automotive','trade'].every(x => app.includes("journey==='"+x+"'"))],
+  ['reduced-motion users retain scroll-scrubbed walkthrough updates', app.includes('if(!reduced||journeyScene)raf=requestAnimationFrame(draw)')],
   ['original business prompt selects the correct 3D journey', app.includes('const context=[promptContext,site.meta.title') && app.includes('tøjshop|tøjbutik|modebutik') && app.includes('hussalg|boligsalg|ejendomsmægler') && app.includes('fitnesscenter|fitness centre')],
   ['distinct visual blueprint prevents generic template repetition', ai.includes('DESIGN BLUEPRINT — make each site feel art-directed, not templated') && ai.includes('Do not make every business look like the same purple orb template')],
   ['versioned production assets', ['app.js','pw-supabase.js','styles.css'].every(x => index.includes(x + '?v='))],
