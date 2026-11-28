@@ -1,7 +1,5 @@
-// PRIME WEBS AI — server-side Anthropic adapter
-// Add ANTHROPIC_API_KEY in Vercel → Project → Settings → Environment Variables.
-// Optional: set ANTHROPIC_MODEL. The key is never sent to the browser.
-const ANTHROPIC_MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-5";
+// PRIME WEBS AI — Gemini website generation and conversational adapter.
+// Gemini credentials stay server-side. Claude scene direction lives in /api/animation.
 const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
 const GEMINI_API_KEY = String(process.env.GEMINI_API_KEY || process.env.gemini || "").trim();
 
