@@ -74,6 +74,13 @@ const contracts = [
   ['all automotive scene assets exist in the curated model catalogue', ['car','v12-grand-coupe','realistic-muscle-coupe','v8-engine','car-lift','tire-changer','rolling-tool-chest','garage-workbench','engine-hoist'].every(asset => models.includes('"'+asset+'"'))],
   ['one shared walkthrough renderer supports all industry journeys', app.includes("const makeWalkthrough=()=>") && app.includes('const cameraWaypoints=[') && app.includes('sampleCameraPath(p,0)') && app.includes('sampleCameraPath(p,1)') && app.includes("journey==='barber'") && app.includes("journey==='home'") && app.includes("journey==='clothing'") && app.includes("journey==='gym'") && app.includes("journey==='restaurant'") && app.includes("journey==='automotive'")],
   ['walkthrough is the mandatory primary 3D scene in generation', ai.includes('shape MUST be "walkthrough"') && ai.includes('block.shape = defaultShape') && ai.includes('block.journey = defaultJourney')],
+  ['legacy flat split-hero design instruction removed', !ai.includes('For every new website, use the supplied PRIME WEBS visual reference')],
+  ['3D-only contract governs website generation and chat rebuild requests', ai.includes('PRIME WEBS 3D-ONLY CONTRACT') && ai.includes('Create a complete PRIME WEBS 3D-FIRST BUSINESS WEBSITE') && ai.includes('Act as PRIME WEBS 3D website builder and chat')],
+  ['sanitizer defaults unknown 3D shapes to walkthrough', ai.includes(' ? b.shape : "walkthrough"')],
+  ['newly inserted editor 3D blocks default to scroll walkthrough', app.includes("shape:'walkthrough',journey:'generic',scrollMode:true") && !app.includes("shape:'orb'")],
+  ['editor cannot add decorative standalone 3D blocks', app.includes("const addTypes=['features','services','about','steps','faq','cta','gallery','booking','pricing','team','reviews','map'];")],
+  ['3D editor only exposes the walkthrough mode', app.includes('Scrollstyret 3D-gennemgang') && !app.includes('3D-kugle') && !app.includes('3D-ring')],
+  ['Claude scene director has industry-specific walkthrough beats', ['roof lift or architectural cutaway','open the hood','barber stations','strength and cardio zones','fitting area','dining room','workshop or work site'].every(x => fs.readFileSync(path.join(root, 'api/animation.js'), 'utf8').includes(x))],
   ['walkthrough camera path is scrubbed by the existing single Lenis scroll runtime', app.includes('const cameraWaypoints=[') && app.includes("lenis.on('scroll',ScrollTrigger.update)") && app.split('new Lenis(').length === 2]
 ];
 
