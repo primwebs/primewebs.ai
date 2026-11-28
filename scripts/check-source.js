@@ -81,6 +81,9 @@ const contracts = [
   ['editor cannot add decorative standalone 3D blocks', app.includes("const addTypes=['features','services','about','steps','faq','cta','gallery','booking','pricing','team','reviews','map'];")],
   ['3D editor only exposes the walkthrough mode', app.includes('Scrollstyret 3D-gennemgang') && !app.includes('3D-kugle') && !app.includes('3D-ring')],
   ['Claude scene director has industry-specific walkthrough beats', ['roof lift or architectural cutaway','open the hood','barber stations','strength and cardio zones','fitting area','dining room','workshop or work site'].every(x => fs.readFileSync(path.join(root, 'api/animation.js'), 'utf8').includes(x))],
+  ['house walkthrough opens a hinged cutaway roof on scroll', app.includes('const roofOpen=1.02*MathUtils.smoothstep') && app.includes('homeRoofLeft.rotation.z=roofOpen') && app.includes('homeRoofRight.rotation.z=-roofOpen')],
+  ['house walkthrough includes distinct living, bedroom, kitchen, terrace and pool areas', app.includes('Bedroom: bed, mattress, headboard') && app.includes('Kitchen: cabinets, worktop, island') && app.includes('waterMat') && app.includes('journey===\'home\'?[')],
+  ['automotive walkthrough opens the hood and reveals an engine bay on scroll', app.includes('Hinged hood opens on scroll') && app.includes('hood.rotation.x=-MathUtils.smoothstep')],
   ['walkthrough camera path is scrubbed by the existing single Lenis scroll runtime', app.includes('const cameraWaypoints=[') && app.includes("lenis.on('scroll',ScrollTrigger.update)") && app.split('new Lenis(').length === 2]
 ];
 
