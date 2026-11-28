@@ -398,7 +398,7 @@ const hosts=[...document.querySelectorAll('[data-pw-three]')].filter(h=>!h.datas
 if(!hosts.length)return;
 const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 let T;
-try{try{T=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js')}catch(e){T=await import('https://unpkg.com/three@0.170.0/build/three.module.js')}}catch(e){hosts.forEach(h=>{h.classList.add('pw-three-fallback-only');h.dataset.pwThreeStatus='library-load-failed'});return}
+try{try{T=await import('https://esm.sh/three@0.170.0')}catch(e){T=await import('https://unpkg.com/three@0.170.0/build/three.module.js')}}catch(e){hosts.forEach(h=>{h.classList.add('pw-three-fallback-only');h.dataset.pwThreeStatus='library-load-failed'});return}
 const {Scene,PerspectiveCamera,WebGLRenderer,Mesh,MeshStandardMaterial,MeshPhysicalMaterial,AmbientLight,HemisphereLight,DirectionalLight,Group,TorusGeometry,SphereGeometry,BoxGeometry,CylinderGeometry,ConeGeometry,LatheGeometry,Vector2,Shape,ExtrudeGeometry,MathUtils,Box3,Vector3}=T;
 let GLTFLoader=null;try{({GLTFLoader}=await import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js'))}catch(_){}
 hosts.forEach(host=>{
