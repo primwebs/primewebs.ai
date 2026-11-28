@@ -1386,115 +1386,28 @@ function render0(){
 
 function ensureIndustry3D(site,prompt,previousSite){
   if(!site||!Array.isArray(site.blocks))return site;
-  const text=String(prompt||'').toLowerCase();
-  const removing=/\\b(remove|delete|fjern|slet)\\b.{0,30}\\b(3d|three.?d|model|modeller)\\b/.test(text);
-  const barber=/barber|barbershop|frisør|frisørsalon|hairdresser|hair salon|hårsalon/.test(text);
-  const salon=/salon|skønhedsklinik|beauty clinic|beauty salon|kosmetolog|negletekniker|nail studio|spa|wellness/.test(text);
-  const mechanic=/mekaniker|automekaniker|automekanik|bilmekanik|autoværksted|bilværksted|bilmekaniker|autoservice|auto service|auto shop|garage|car service|car repair|auto repair|mechanic|automotive/.test(text);
-  const tire=/dæk|bildæk|hjul|tire|tyre|wheel/.test(text);
-  const architecture=/arkitekt|arkitektur|architecture|interior design|indretningsarkitekt|ejendomsudvikling|property development/.test(text);
-  const ecommerce=/webshop|e-commerce|ecommerce|online store|produktbrand|product brand|product design|møbler|furniture|smykker|jewelry|ure|watches/.test(text);
-  const technology=/teknologi|technology|software|saas|app development|it company|tech company|gaming|spiludvikling|game studio/.test(text);
-  const fitness=/fitness|fitnesscenter|gym|personlig træner|personal trainer|yoga|pilates|sportsklub|sports club/.test(text);
-  const painter=/maler|malerfirma|malerarbejde|maling|paint(er|ing)?|decorator/.test(text);
-  const lighting=/lampe|lamper|belysning|lighting|light fixtures|lamp shop/.test(text);
-  const explicit=/\\b3d\\b|three.?d|interaktiv.{0,12}(model|figur|objekt)|drej.{0,12}(model|objekt)/.test(text);
-  const old=previousSite&&Array.isArray(previousSite.blocks)?previousSite.blocks.filter(b=>b&&b.type==='threeD'): [];
-  if(!removing&&old.length){
-    const present=new Set(site.blocks.filter(b=>b&&b.type==='threeD').map(b=>b.shape));
-    old.forEach(b=>{
-      if(site.blocks.filter(x=>x&&x.type==='threeD').length>=2)return;
-      if(!present.has(b.shape)){
-        const ci=site.blocks.findIndex(x=>x&&x.type==='contact');
-        site.blocks.splice(ci<0?site.blocks.length:ci,0,structuredClone(b));
-        present.add(b.shape);
-      }
+  // The business-specific 3D objects belong inside the single scroll walkthrough,
+  // not in extra standalone orb/chair/car viewer sections.
+  const primary=site.blocks.find(b=>b&&b.type==='threeD'&&b.shape==='walkthrough')||null;
+  const keep=new Map();
+  const remember=(blocks)=>{
+    (Array.isArray(blocks)?blocks:[]).forEach(b=>{
+      if(!b||b.type!=='threeD'||b===primary||(!b.modelData&&!b.modelUrl))return;
+      const key=String(b.id||b.modelName||b.modelUrl||'');
+      if(key)keep.set(key,b);
     });
-  }
-  if(removing)return site;
-  let wanted=[];
-  if(barber)wanted=['barber-chair','barber-pole'];
-  else if(mechanic)wanted=tire?['car','wheel']:['car','engine'];
-  else if(tire)wanted=['wheel','car'];
-  else if(salon)wanted=['shampoo-bottle','scissors'];
-  else if(architecture)wanted=['box','knot'];
-  else if(ecommerce)wanted=['box','orb'];
-  else if(technology)wanted=['torus','knot'];
-  else if(fitness)wanted=['orb','torus'];
-  else if(painter)wanted=['paint-roller','paint-bucket'];
-  else if(lighting)wanted=['work-lamp','ceiling-lamp'];
-  else if(explicit)wanted=['orb'];
-  // Enforce industry-to-object matching: an auto/engine object must never appear on a barber site.
-  if(barber){
-    const scenes=site.blocks.filter(b=>b&&b.type==='threeD');
-    if(scenes.length){
-      scenes[0].shape='barber-chair';
-      scenes[0].modelData='';
-      scenes[0].modelUrl='';
-      scenes[0].modelName='Barber Shop Chair 01';
-      scenes[0].title=String(site.meta&&site.meta.language||'da').toLowerCase().startsWith('en')?'Real 3D barber chair':'Ægte 3D-barberstol';
-      scenes[0].text=String(site.meta&&site.meta.language||'da').toLowerCase().startsWith('en')?'Explore a detailed, real-world barber chair in 3D. Scroll to see it rotate.':'Oplev en detaljeret barberstol i 3D. Scroll ned, og se den dreje rundt.';
-      scenes.slice(1).forEach(b=>{b.shape='barber-pole';b.modelData='';b.modelUrl='';b.modelAsset=''});
-    }
-  }
-  // A mechanic site must never keep AI-generated generic orb/bubble scenes.
-  // Reuse its first two 3D blocks and force them to a car + engine (or wheel for tyre shops).
-  if(mechanic){
-    const mechanicAssets=tire?['car','alloy-wheel']:['car','v8-engine'];
-    const mechanicShapes=tire?['car','wheel']:['car','engine'];
-    let scenes=site.blocks.filter(b=>b&&b.type==='threeD');
-    while(scenes.length<2){
-      const block={id:uid(),type:'threeD',shape:mechanicShapes[scenes.length],color:'#3B82F6',modelData:'',modelUrl:'',modelFormat:'glb'};
-      const ci=site.blocks.findIndex(b=>b&&b.type==='contact');
-      site.blocks.splice(ci<0?site.blocks.length:ci,0,block);
-      scenes.push(block);
-    }
-    scenes=scenes.slice(0,2);
-    const mechanicEnglish=String(site.meta&&site.meta.language||'da').toLowerCase().startsWith('en');
-    const titles=mechanicEnglish?['Interactive 3D car','Detailed 3D engine']:['Interaktiv 3D-bil','Detaljeret 3D-motor'];
-    scenes.forEach((block,index)=>{
-      block.shape=mechanicShapes[index];
-      block.modelAsset=mechanicAssets[index];
-      block.modelData='';
-      block.modelUrl='';
-      block.modelFormat='glb';
-      block.title=tire&&index===1?(mechanicEnglish?'Real alloy wheel and tyre':'Rigtigt alufælg og dæk'):titles[index];
-      block.text=mechanicEnglish?'Drag with your mouse to rotate. Scroll down to zoom in and scroll up to zoom out.':'Træk med musen for at dreje modellen. Scroll ned for at zoome ind og op for at zoome ud.';
-      block.color='#3B82F6';
-    });
-    // Preserve every additional 3D scene, including user-authored scenes.
-  }
-  if(painter||lighting){
-    const shapes=painter?['paint-roller','paint-bucket']:['work-lamp','ceiling-lamp'];
-    const scenes=site.blocks.filter(b=>b&&b.type==='threeD');
-    while(scenes.length<2){const b={id:uid(),type:'threeD',shape:shapes[scenes.length],color:painter?'#D58A35':'#D6B45A',modelData:'',modelUrl:''};const ci=site.blocks.findIndex(x=>x&&x.type==='contact');site.blocks.splice(ci<0?site.blocks.length:ci,0,b);scenes.push(b)}
-    const industryEnglish=String(site.meta&&site.meta.language||'da').toLowerCase().startsWith('en');
-    scenes.slice(0,2).forEach((b,i)=>{b.shape=shapes[i];b.modelData='';b.modelUrl='';b.modelAsset='';b.modelFormat='glb';b.title=painter?(industryEnglish?'Interactive paint roller':'Interaktiv malerrulle'): (industryEnglish?'Interactive work lamp':'Interaktiv arbejdslampe');b.text=painter?(industryEnglish?'Explore painting tools in interactive 3D.':'Udforsk professionelt malerværktøj i interaktiv 3D.'): (industryEnglish?'Explore professional lighting in interactive 3D.':'Udforsk professionel belysning i interaktiv 3D.');b.color=painter?'#D58A35':'#D6B45A'});
-    // Preserve every additional 3D scene, including user-authored scenes.
-  }
-  const have=new Set(site.blocks.filter(b=>b&&b.type==='threeD').map(b=>b.shape));
-  const english=String(site.meta&&site.meta.language||'da').toLowerCase().startsWith('en');
-  const names=english?{
-    'barber-chair':'Interactive barber chair','barber-pole':'Classic barber pole',
-    car:'Interactive 3D car',engine:'Detailed 3D engine',
-    'shampoo-bottle':'3D product display',scissors:'Interactive 3D scissors',
-    box:'Interactive 3D form',knot:'3D design object',orb:'Interactive 3D model',torus:'Moving 3D form'
-  }:{
-    'barber-chair':'Interaktiv barberstol','barber-pole':'Klassisk barberstang',
-    car:'Interaktiv 3D-bil',engine:'Detaljeret 3D-motor',
-    'shampoo-bottle':'3D-produktvisning',scissors:'Interaktiv 3D-saks',
-    box:'Interaktiv 3D-form',knot:'3D-designobjekt',orb:'Interaktiv 3D-model',torus:'3D-form i bevægelse'
   };
-  const color=barber?'#C9A24B':mechanic?'#3B82F6':salon?'#D66B9B':architecture?'#A88A67':ecommerce?'#C9A24B':technology?'#6D7CFF':fitness?'#20A58A':'#6D7CFF';
-  wanted.filter(shape=>!have.has(shape)).slice(0,Math.max(0,2-site.blocks.filter(b=>b&&b.type==='threeD').length)).forEach(shape=>{
-    const block={id:uid(),type:'threeD',title:names[shape]||'Interaktiv 3D-model',text:english?'Rotate the model with your mouse or finger, and use zoom to explore the details.':'Drej modellen med musen eller fingeren, og brug zoom til at se detaljerne.',shape,color,modelData:'',modelFormat:'glb',modelName:''};
-    const ci=site.blocks.findIndex(b=>b&&b.type==='contact');
-    site.blocks.splice(ci<0?site.blocks.length:ci,0,block);
+  remember(site.blocks);
+  remember(previousSite&&previousSite.blocks);
+  site.blocks=site.blocks.filter(b=>!b||b.type!=='threeD'||b===primary||(b.modelData||b.modelUrl));
+  const present=new Set(site.blocks.filter(b=>b&&b.type==='threeD').map(b=>String(b.id||b.modelName||b.modelUrl||'')));
+  keep.forEach((b,key)=>{
+    if(present.has(key))return;
+    const copy=structuredClone(b);
+    const contact=site.blocks.findIndex(x=>x&&x.type==='contact');
+    site.blocks.splice(contact<0?site.blocks.length:contact,0,copy);
+    present.add(key);
   });
-  if(wanted.length){
-    site.meta=site.meta||{};
-    site.meta.animation={...(site.meta.animation||{}),level:'immersive',threeD:true};
-  }
   return site;
 }
 // Industry-aware, openly licensed image enrichment. Images are searched on the server;
