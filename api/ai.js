@@ -100,7 +100,7 @@ function normalizeLanguage(value, fallback) {
   return ["da", "en", "es", "de", "fr"].includes(code) ? code : "da";
 }
 
-function sanitizeSite(site, fallbackLanguage) {
+function sanitizeSite(site, fallbackLanguage, businessContext='') {
   const meta = site.meta || {};
   const t = meta.theme || {};
   const out = {
@@ -169,14 +169,14 @@ function sanitizeSite(site, fallbackLanguage) {
   }
   // Guarantee a cinematic, scroll-driven 3D focal scene on every generated page.
   // Keep real business sections intact; the 3D scene is an addition, not a replacement.
-  const pageDescription = [out.meta.title, ...out.blocks.flatMap(b => [b.title, b.text, ...(Array.isArray(b.items) ? b.items.map(i => i && (i.t + " " + i.d)) : [])])].join(" ").toLowerCase();
-  const defaultJourney = /barber|barbershop|barberer|frisør|hairdresser/.test(pageDescription) ? "barber"
-    : /architecture|architect|property|real estate|house|home|bolig|byggeri|builder|interior|møbel/.test(pageDescription) ? "home"
-    : /clothing|fashion|tøjbutik|modebutik|boutique|retail/.test(pageDescription) ? "clothing"
-    : /fitness|gym|sport|træning|yoga|pilates/.test(pageDescription) ? "gym"
-    : /restaurant|cafe|café|hotel|hospitality|food/.test(pageDescription) ? "restaurant"
-    : /car|auto|mechanic|garage|værksted|bil|dæk|tyre|tire/.test(pageDescription) ? "automotive"
-    : /maler|painter|painting|decorator|electric|elektriker|lighting|belysning|plumber|tømrer|snedker|contractor/.test(pageDescription) ? "trade"
+  const pageDescription = [businessContext, out.meta.title, ...out.blocks.flatMap(b => [b.title, b.text, ...(Array.isArray(b.items) ? b.items.map(i => i && (i.t + " " + i.d)) : [])])].join(" ").toLowerCase();
+  const defaultJourney = /barber|barbershop|barberer|frisør|frisørsalon|hairdresser|hair salon/.test(pageDescription) ? "barber"
+    : /hussalg|boligsalg|ejendomsmægler|architecture|architect|property|real estate|house sale|homes for sale|home builder|house|home|bolig|byggeri|builder|interior|møbel/.test(pageDescription) ? "home"
+    : /clothing|fashion|tøjshop|tøjbutik|modebutik|boutique|apparel|garment|fashion store|clothing store|retail/.test(pageDescription) ? "clothing"
+    : /fitnesscenter|fitness centre|fitness|gym|sport|træning|yoga|pilates|personal trainer|personlig træner/.test(pageDescription) ? "gym"
+    : /restaurant|cafe|café|hotel|hospitality|food|bistro|takeaway/.test(pageDescription) ? "restaurant"
+    : /car|auto|mekaniker|autoværksted|automekaniker|bilværksted|mechanic|garage|værksted|bil|dæk|tyre|tire/.test(pageDescription) ? "automotive"
+    : /maler|painter|painting|decorator|electric|elektriker|lighting|belysning|plumber|tømrer|snedker|contractor|håndværker/.test(pageDescription) ? "trade"
     : "generic";
   const defaultShape = "walkthrough";
   let firstThreeD = false;
@@ -374,7 +374,10 @@ module.exports = async (req, res) => {
         throw new Error("Hverken Gemini eller Claude returnerede en komplet hjemmeside.");
       }
     }
-    const safeSite = sanitizeSite(parsed.site, action === "generate" ? body.language : (body.site && body.site.meta && body.site.meta.language));
+    const businessContext = action === "generate"
+      ? [body.name, body.description, body.industry, body.services].filter(Boolean).join(" ")
+      : [body.site && body.site.meta && body.site.meta.title, body.message, ...((body.site && body.site.blocks) || []).flatMap(b => [b && b.title, b && b.text])].filter(Boolean).join(" ");
+    const safeSite = sanitizeSite(parsed.site, action === "generate" ? body.language : (body.site && body.site.meta && body.site.meta.language), businessContext);
     let reply = String(parsed.reply || (action === "generate" ? "Din hjemmeside er genereret. Fortæl mig, hvad du vil ændre." : "Ændringerne er udført.")).slice(0, 1000);
     let conversationProvider = websiteProvider;
     // Gemini handles the actual website JSON. Claude then acts as the conversational
