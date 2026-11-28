@@ -223,7 +223,7 @@ function sanitizeSite(site, fallbackLanguage, businessContext='') {
     : /fitnesscenter|fitness centre|fitness|gym|sport|træning|yoga|pilates|personal trainer|personlig træner/.test(pageDescription) ? "gym"
     : /restaurant|cafe|café|hotel|hospitality|food|bistro|takeaway/.test(pageDescription) ? "restaurant"
     : /maler|painter|painting|decorator|electrician|electric|elektriker|lighting|belysning|plumber|vvs|tømrer|snedker|carpenter|woodworker|woodworking|contractor|håndværker|handyman|murer|bricklayer/.test(pageDescription) ? "trade"
-    : /\\bcar\\b|\\bauto(?:motive)?\\b|mekaniker|autoværksted|automekaniker|bilværksted|mechanic|garage|værksted|bil|dæk|tyre|tire/.test(pageDescription) ? "automotive"
+    : /\bcar\b|\bauto(?:motive)?\b|mekaniker|autoværksted|automekaniker|bilværksted|mechanic|garage|værksted|bil|dæk|tyre|tire/.test(pageDescription) ? "automotive"
     : "generic";
   let firstThreeD = out.blocks.find(block => block.type === "threeD") || null;
   out.blocks = out.blocks.filter(block => block.type !== "threeD" || block === firstThreeD);
