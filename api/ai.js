@@ -296,7 +296,7 @@ module.exports = async (req, res) => {
               generationConfig: { responseMimeType: "application/json", temperature: 0.6, maxOutputTokens: 9000 }
             }),
             // Keep Gemini brief so a busy model cannot consume the function budget before Claude fallback.
-            signal: AbortSignal.timeout(12000)
+            signal: AbortSignal.timeout(45000)
           });
           const result = await upstream.json().catch(() => ({}));
           if (upstream.ok) return (result.candidates || []).flatMap(c => c.content && c.content.parts || []).map(p => p.text || "").join("\\n");
