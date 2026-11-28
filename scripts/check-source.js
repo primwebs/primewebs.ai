@@ -45,7 +45,7 @@ const contracts = [
   ['GSAP ScrollTrigger syncs scroll scenes', app.includes('gsap@3.15.0/ScrollTrigger') && app.includes('ScrollTrigger.update') && app.includes('pw-scroll3d')],
   ['scroll motion respects reduced-motion preference', app.includes("matchMedia('(prefers-reduced-motion: reduce)')") && app.includes('if(reduced||(!level&&!cinematic))return;')],
   ['3D-first generator rule is mandatory', ai.includes('3D-FIRST DESIGN — NON-NEGOTIABLE PRODUCT RULE') && ai.includes('shape MUST be "walkthrough"') && ai.includes('scrollMode MUST be true') && ai.includes('Do not use an orb or a single floating object as a substitute')],
-  ['sanitizer inserts a scroll-driven 3D scene when AI omits one', ai.includes('const defaultShape = "walkthrough"') && ai.includes('if (!firstThreeD)') && ai.includes('journey: defaultJourney') && ai.includes('out.blocks.splice')],
+  ['sanitizer inserts one scroll-driven 3D scene when AI omits one', ai.includes('let firstThreeD = out.blocks.find') && ai.includes('if (!firstThreeD)') && ai.includes('journey: defaultJourney') && ai.includes('out.blocks.splice') && ai.includes('out.blocks = out.blocks.filter(block => block.type !== "threeD" || block === firstThreeD)')],
   ['immersive animation flags cannot be disabled by AI output', ai.includes('animation: { level: "immersive", scroll: true, floatingImages: true, threeD: true, animatedText: true }')],
   ['renderer always applies immersive motion, including garage sites', app.includes("const animLevel='immersive';")],
   ['scroll parallax targets content images across all pages', app.includes("main#pw-home img:not([data-no-parallax]),.pw-page-view img:not([data-no-parallax])")],
