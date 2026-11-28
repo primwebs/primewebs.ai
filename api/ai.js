@@ -147,6 +147,19 @@ function normalizeLanguage(value, fallback) {
   return ["da", "en", "es", "de", "fr"].includes(code) ? code : "da";
 }
 
+function classifyBusinessJourney(description) {
+  const value = String(description || "").toLowerCase();
+  if (/barber|barbershop|barber shop|frisør|frisørsalon|hairdresser|hair salon|hårsalon/.test(value)) return "barber";
+  if (/clothing|fashion|tøjshop|tøjbutik|modebutik|boutique|apparel|garment|fashion store|clothing store|retail/.test(value)) return "clothing";
+  if (/fitnesscenter|fitness centre|fitness|gym|sport|træning|yoga|pilates|personal trainer|personlig træner/.test(value)) return "gym";
+  if (/restaurant|cafe|café|hotel|hospitality|food|bistro|takeaway/.test(value)) return "restaurant";
+  // Trade terms are checked before automotive: "carpenter" must never match "car".
+  if (/maler|painter|painting|decorator|electrician|electric|elektriker|lighting|belysning|plumber|vvs|tømrer|snedker|carpenter|woodworker|woodworking|contractor|håndværker|handyman|murer|bricklayer/.test(value)) return "trade";
+  if (/hussalg|boligsalg|ejendomsmægler|architecture|architect|property|real estate|house sale|homes for sale|home builder|house builder|real estate agency|bolig|byggeri|byggefirma|ejendomsfirma/.test(value)) return "home";
+  if (/\bcar\b|\bauto(?:motive)?\b|mekaniker|autoværksted|automekaniker|bilværksted|mechanic|garage|værksted|bil|dæk|tyre|tire/.test(value)) return "automotive";
+  return "generic";
+}
+
 function sanitizeSite(site, fallbackLanguage, businessContext='') {
   const meta = site.meta || {};
   const t = meta.theme || {};
@@ -217,14 +230,7 @@ function sanitizeSite(site, fallbackLanguage, businessContext='') {
   // Keep exactly one scroll-driven Three.js walkthrough on the homepage.
   // Never create additional model viewers or competing pinned scenes.
   const pageDescription = [businessContext, out.meta.title, ...out.blocks.flatMap(b => [b.title, b.text, ...(Array.isArray(b.items) ? b.items.map(i => i && (i.t + " " + i.d)) : [])])].join(" ").toLowerCase();
-  const defaultJourney = /barber|barbershop|barberer|frisør|frisørsalon|hairdresser|hair salon/.test(pageDescription) ? "barber"
-    : /hussalg|boligsalg|ejendomsmægler|architecture|architect|property|real estate|house sale|homes for sale|home builder|house builder|real estate agency|bolig|byggeri|byggefirma|ejendomsfirma/.test(pageDescription) ? "home"
-    : /clothing|fashion|tøjshop|tøjbutik|modebutik|boutique|apparel|garment|fashion store|clothing store|retail/.test(pageDescription) ? "clothing"
-    : /fitnesscenter|fitness centre|fitness|gym|sport|træning|yoga|pilates|personal trainer|personlig træner/.test(pageDescription) ? "gym"
-    : /restaurant|cafe|café|hotel|hospitality|food|bistro|takeaway/.test(pageDescription) ? "restaurant"
-    : /maler|painter|painting|decorator|electrician|electric|elektriker|lighting|belysning|plumber|vvs|tømrer|snedker|carpenter|woodworker|woodworking|contractor|håndværker|handyman|murer|bricklayer/.test(pageDescription) ? "trade"
-    : /\bcar\b|\bauto(?:motive)?\b|mekaniker|autoværksted|automekaniker|bilværksted|mechanic|garage|værksted|bil|dæk|tyre|tire/.test(pageDescription) ? "automotive"
-    : "generic";
+  const defaultJourney = classifyBusinessJourney(pageDescription)
   let firstThreeD = out.blocks.find(block => block.type === "threeD") || null;
   out.blocks = out.blocks.filter(block => block.type !== "threeD" || block === firstThreeD);
   if (!firstThreeD) {
@@ -375,9 +381,11 @@ module.exports = async (req, res) => {
     return res.status(200).json({
       site: safeSite,
       reply,
-      providers: { website: websiteProvider, conversation: conversationProvider, sceneDirector: "claude" }
+      providers: { website: websiteProvider, conversation: conversationProvider }
     });
   } catch (error) {
     return res.status(500).json({ error: error.message || "Der opstod en fejl i AI-generatoren." });
   }
 };
+
+module.exports.classifyBusinessJourney = classifyBusinessJourney;
