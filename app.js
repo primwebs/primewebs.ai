@@ -75,19 +75,20 @@ const Projects={
     const unique=dedupeProjectRecords(result.projects);
     let migrated=false;
     unique.forEach(p=>{
-      const meta=p.site&&p.site.meta||{},blocks=Array.isArray(p.site&&p.site.blocks)?p.site.blocks:[];
-      const words=[p.name,meta.title,meta.description,...blocks.flatMap(b=>[b&&b.title,b&&b.text])].join(' ').toLowerCase();
-      const automotive=/autoshop|auto.?service|auto.?repair|auto.?mechanic|autoværksted|automekaniker|bilværksted|bilmekaniker|car repair|automotive|tire shop|tyre shop/.test(words);
-      if(!automotive||meta.pwGarageExperienceVersion>=2)return;
-      const english=String(meta.language||'da').toLowerCase().startsWith('en');
-      const assets=['car','v12-grand-coupe','realistic-muscle-coupe','v8-engine','car-lift','tire-changer','rolling-tool-chest','garage-workbench','engine-hoist'];
-      const creditNames={car:'Sport Sedan','v12-grand-coupe':'V12 Grand Coupe','realistic-muscle-coupe':'Muscle Coupe','v8-engine':'V8 Engine','car-lift':'Two Post Car Lift','tire-changer':'Tire Changer','rolling-tool-chest':'Rolling Tool Chest','garage-workbench':'Garage Workbench','engine-hoist':'Engine Hoist'};const models=assets.map(asset=>({asset,url:'https://primewebs.site/api/models?asset='+asset+'&download=1',name:creditNames[asset],credit:'\"'+creditNames[asset]+'\" by vinish.dev',creditUrl:'https://vinish.dev/free-3d-models/',license:'CC BY 4.0'}));
-      const garage=blocks.find(b=>b&&b.type==='garage3D')||{id:'pw-garage-'+p.id,type:'garage3D',title:english?'Enter the workshop':'Træd ind i værkstedet',text:english?'Scroll down to move through a realistic workshop with three detailed cars, a V8 engine and professional service equipment.':'Scroll ned for at bevæge dig gennem et realistisk værksted med tre detaljerede biler, en V8-motor og professionelt værkstedsudstyr.',models};
-      if(!Array.isArray(garage.models)||!garage.models.length)garage.models=models;
-      const rest=blocks.filter(b=>b&&b.type!=='garage3D');
-      p.site.meta=p.site.meta||{};p.site.meta.pwGarageExperienceVersion=2;
-      p.site.meta.animation={...(p.site.meta.animation||{}),level:'immersive',scroll:true,floatingImages:true,threeD:true,animatedText:true};
-      p.site.blocks=[garage,...rest];
+      const blocks=Array.isArray(p.site&&p.site.blocks)?p.site.blocks:[];
+      if(!blocks.some(b=>b&&b.type==='garage3D'))return;
+      p.site.meta=p.site.meta||{};
+      p.site.blocks=blocks.filter(b=>!b||b.type!=='garage3D');
+      let main=p.site.blocks.find(b=>b&&b.type==='threeD');
+      if(!main){
+        main={id:uid(),type:'threeD',title:'Træd ind i værkstedet',text:'Oplev værkstedet i en sammenhængende 3D-gennemgang.',shape:'walkthrough',journey:'automotive',scrollMode:true,color:'#F53394'};
+        const hero=p.site.blocks.findIndex(b=>b&&b.type==='hero');
+        p.site.blocks.splice(hero<0?0:hero+1,0,main);
+      }else{
+        main.shape='walkthrough';main.journey='automotive';main.scrollMode=true;
+        main.modelData='';main.modelUrl='';
+      }
+      delete p.site.meta.pwGarageExperienceVersion;
       migrated=true;
     });
     if(result.changed||unique.length!==result.projects.length||migrated)Storage.set('pw.projects',unique);
@@ -258,17 +259,6 @@ const AI={mode:'api',
       throw e;
     }
   },
-  async animate(payload){
-    let sessionResult=window.PWDB&&window.PWDB.client?await window.PWDB.client.auth.getSession():null;
-    let token=sessionResult&&sessionResult.data&&sessionResult.data.session&&sessionResult.data.session.access_token;
-    if(!token&&window.PWDB&&window.PWDB.client){const refreshed=await window.PWDB.client.auth.refreshSession();token=refreshed&&refreshed.data&&refreshed.data.session&&refreshed.data.session.access_token}
-    if(!token)throw new Error('Log ind igen for at bruge Claude 3D-scenedirektøren.');
-    let response=await fetch('/api/animation',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify(payload)});
-    if(response.status===401&&window.PWDB&&window.PWDB.client){const refreshed=await window.PWDB.client.auth.refreshSession();const nextToken=refreshed&&refreshed.data&&refreshed.data.session&&refreshed.data.session.access_token;if(nextToken)response=await fetch('/api/animation',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+nextToken},body:JSON.stringify(payload)})}
-    const raw=await response.text();let data;try{data=JSON.parse(raw)}catch(_){data={error:'Claude 3D-ruten returnerede ikke JSON (HTTP '+response.status+').'}}
-    if(!response.ok)throw new Error(data.error||'Claude kunne ikke lave 3D-planen.');
-    return data.plan||null;
-  },
   generate(input){return this.run('generate',input,async()=>({site:await DemoAI.generate(input),reply:'Demo-tilstand: AI-serveren er ikke sat op endnu, så siden er lavet af testgeneratoren.'}))},
   edit(site,message,history=[]){return this.run('edit',{site,message,history},async()=>{const r=await DemoAI.edit(site,message);return{site:r.site,reply:'Demo: '+r.reply}})}
 };
@@ -287,7 +277,6 @@ const B={
   gallery:b=>{const im=(b.images||[]).filter(entry=>typeof entry==='string'?!!imgSrc(entry):!!(entry&&imgSrc(entry.url)));return im.length?`<section><h2>${esc(b.title)}</h2><div class="gal">${im.map((entry,n)=>{const u=typeof entry==='string'?entry:entry.url;return `<figure><img src="${esc(u)}" alt="${esc(b.title)} ${n+1}" loading="lazy"><figcaption>${entry&&entry.attribution?`<a href="${esc(entry.creditUrl||'#')}" target="_blank" rel="noopener">${esc(entry.attribution)}</a>`:''}</figcaption></figure>`}).join('')}</div></section>`:''},
   booking:b=>`<section class="booking-cta"><h2>${esc(b.title||'Book en tid')}</h2><p>${esc(b.text||'Vælg en tid, der passer dig.')}</p><a class="btn" href="#booking">${esc(b.cta||'Book en tid')}</a></section>`,
   threeD:b=>{const shape=['orb','torus','box','knot','barber-pole','shampoo-bottle','scissors','barber-chair','car','wheel','engine','paint-roller','paint-bucket','work-lamp','ceiling-lamp','walkthrough'].includes(b.shape)?b.shape:'walkthrough',journey=['barber','home','clothing','gym','restaurant','automotive','trade','generic'].includes(b.journey)?b.journey:'generic',color=/^#[0-9a-fA-F]{6}$/.test(b.color||'')?b.color:'#6D7CFF',model=typeof b.modelData==='string'&&b.modelData.startsWith('data:')?b.modelData:(typeof b.modelUrl==='string'&&/^https:\/\/(?:models\.vinish\.dev|cdn\.3dassets\.dev)\//i.test(b.modelUrl)?b.modelUrl:(typeof b.modelUrl==='string'&&/^https:\/\/primewebs\.site\/api\/models\?asset=[a-z0-9-]+&download=1$/i.test(b.modelUrl)?b.modelUrl:(typeof b.modelUrl==='string'&&/^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/primewebs-media\/[A-Za-z0-9._%/-]+$/i.test(b.modelUrl)?b.modelUrl:''))),format=b.modelFormat==='gltf'?'gltf':'glb',fallbackArt=shape==='car'?'<svg viewBox="0 0 640 300"><path d="M80 190l30-70q12-26 42-32l94-22q22-6 45 0l95 26q28 8 45 34l36 64v34H80z" stroke="currentColor" stroke-width="13" stroke-linejoin="round"/><path d="M185 92l-35 76h290l-40-58-93-25zM80 190h432" stroke="currentColor" stroke-width="10" fill="none"/><circle cx="180" cy="220" r="38" stroke="currentColor" stroke-width="13"/><circle cx="420" cy="220" r="38" stroke="currentColor" stroke-width="13"/></svg>':shape==='engine'?'<svg viewBox="0 0 500 360"><path d="M110 110h280v160H110zM150 70h200v40H150zM80 150h30v100H80zM390 150h35v100h-35z" stroke="currentColor" stroke-width="12" fill="none"/><path d="M150 110V55h45v55m35 0V55h45v55m35 0V55h45v55M155 270v35h190v-35" stroke="currentColor" stroke-width="12" fill="none"/><circle cx="250" cy="190" r="45" stroke="currentColor" stroke-width="12" fill="none"/></svg>':shape==='wheel'?'<svg viewBox="0 0 360 360"><circle cx="180" cy="180" r="140" stroke="currentColor" stroke-width="26" fill="none"/><circle cx="180" cy="180" r="88" stroke="currentColor" stroke-width="14" fill="none"/><circle cx="180" cy="180" r="28" stroke="currentColor" stroke-width="12" fill="none"/><path d="M180 40v112m0 56v112M40 180h112m56 0h112M81 81l79 79m40 40 79 79M279 81l-79 79m-40 40-79 79" stroke="currentColor" stroke-width="12"/></svg>':shape==='barber-chair'?'<svg viewBox="0 0 360 420"><path d="M105 80q0-35 35-35h80q35 0 35 35v110H105zM85 190h190v48H85zM100 238v45m160-45v45M180 285v50m-85 35h170" stroke="currentColor" stroke-width="14" fill="none" stroke-linecap="round"/></svg>':shape==='paint-roller'?'<svg viewBox="0 0 420 360"><rect x="55" y="55" width="235" height="90" rx="24" stroke="currentColor" stroke-width="14" fill="none"/><path d="M290 100h55v130H210v75" stroke="currentColor" stroke-width="14" fill="none" stroke-linecap="round"/></svg>':shape==='paint-bucket'?'<svg viewBox="0 0 360 360"><path d="M80 105h200l-20 205H100zM90 105q90-95 180 0M75 105h210" stroke="currentColor" stroke-width="14" fill="none" stroke-linejoin="round"/></svg>':(shape==='work-lamp'||shape==='ceiling-lamp')?'<svg viewBox="0 0 360 360"><path d="M180 35v90m0 0 85 70-55 25-30-95m0 0-80 90m80-90v125m-90 65h180" stroke="currentColor" stroke-width="14" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M210 180h100l-35 65h-95z" stroke="currentColor" stroke-width="12" fill="none"/></svg>':'<svg viewBox="0 0 360 360"><path d="M65 180h230M180 65v230" stroke="currentColor" stroke-width="12" fill="none"/></svg>';const stages=Array.isArray(b.stages)?b.stages.slice(0,6):[],copy=`<div class="pw-3d-copy"><span class="pw-3d-kicker">INTERACTIVE 3D</span><h2>${esc(b.title||'Oplev det i 3D')}</h2><p>${esc(b.text||'Et levende 3D-element, der giver hjemmesiden dybde.')}</p><div class="pw-3d-stage-current" data-pw-stage-current hidden><strong></strong><p></p></div></div>`,scene=`<div class="pw-three-scene" data-pw-three data-shape="${shape}" data-journey="${journey}" data-scene-variant="${esc(b.sceneVariant||journey)}" data-color="${color}" data-pw-stages="${esc(JSON.stringify(stages))}" data-model-src="${esc(model)}" data-model-format="${format}" data-scroll-driven="${b.scrollMode===true?'true':'false'}" role="group" aria-label="${esc(b.title||'Interaktiv 3D-illustration')}"><div class="pw-three-fallback" aria-hidden="true">${fallbackArt}</div><div class="pw-three-controls" aria-label="3D-kontroller"><button type="button" data-3d-zoom="-1" aria-label="Zoom ud">−</button><button type="button" data-3d-reset aria-label="Nulstil visning">Nulstil</button><button type="button" data-3d-zoom="1" aria-label="Zoom ind">+</button><button type="button" data-3d-auto aria-pressed="true">Auto rotation</button></div></div>`;return b.scrollMode===true?`<section class="pw-scroll3d" data-pw-scroll3d><div class="pw-scroll3d-sticky">${copy}${scene}</div></section>`:`<section class="pw-3d-section">${copy}${scene}</section>`},
-  garage3D:b=>{const models=Array.isArray(b.models)?b.models:[],credits=models.map(m=>m&&m.credit?`<span>${esc(m.credit)} · CC BY 4.0</span>`:'').filter(Boolean).join(' · ');return `<section class="pw-garage-experience" data-pw-garage data-models="${esc(JSON.stringify(models))}"><div class="pw-garage-sticky"><div class="pw-garage-heading"><span>INTERACTIVE WORKSHOP</span><h2>${esc(b.title||'Træd ind i værkstedet')}</h2><p>${esc(b.text||'Scroll for at bevæge dig ind i garagen og udforske bilerne.')}</p></div><div class="pw-garage-loading">Indlæser 3D-garage…</div><div class="pw-garage-credit">3D credits: ${credits}</div><div class="pw-garage-controls"><button type="button" data-garage-lift>Løft bilen</button><button type="button" data-garage-wheel>Afmonter hjul</button><button type="button" data-garage-zoom="out" aria-label="Zoom ud">−</button><button type="button" data-garage-zoom="in" aria-label="Zoom ind">+</button><button type="button" data-garage-add>Tilføj bil</button><span>Scroll frem/tilbage · Træk for at kigge rundt · WASD for at flytte kameraet</span></div></div></section>`},
   contact:b=>`<section class="contact-section"><h2>${esc(b.title||'Kontakt os')}</h2><p>${esc(b.text||'Vi glæder os til at høre fra dig.')}</p><div class="actions">${b.phone?`<a class="btn" href="tel:${esc(String(b.phone).replace(/[^+\\d]/g,''))}">Ring til os · ${esc(b.phone)}</a>`:''}${b.whatsapp&&b.phone?`<a class="btn whatsapp" href="https://wa.me/${esc(String(b.whatsapp).replace(/\\D/g,''))}" target="_blank" rel="noopener">Skriv på WhatsApp</a>`:''}${b.email?`<a class="btn secondary" href="mailto:${esc(b.email)}">Send e-mail</a>`:''}${b.address?`<a class="btn secondary" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.address)}" target="_blank" rel="noopener">Find os på Google Maps</a>`:''}<a class="btn secondary" href="#top">Til toppen ↑</a></div><form id="pw-contact-form" class="contact-form"><h3>Send os en besked</h3><label>Dit navn<input name="name" autocomplete="name" required></label><label>Din e-mail<input name="email" type="email" autocomplete="email" required></label><label>Telefon (valgfrit)<input name="phone" type="tel" autocomplete="tel"></label><label>Hvad kan vi hjælpe med?<textarea name="message" rows="4" required></textarea></label><button class="btn" type="submit">Klargør besked</button><p id="pw-contact-note" class="form-note">Din e-mailapp åbnes med beskeden. Du skal selv trykke Send.</p></form></section>` ,
   reviews:b=>Array.isArray(b.items)&&b.items.length?`<section class="reviews-section"><h2>${esc(b.title||'Det siger vores kunder')}</h2><div class="g">${b.items.slice(0,8).map(x=>`<article class="c review">${Number(x.rating)>=1&&Number(x.rating)<=5?`<div aria-label="${Math.round(Number(x.rating))} ud af 5 stjerner" class="stars">${'★'.repeat(Math.round(Number(x.rating)))}</div>`:''}<p>“${esc(x.text)}”</p><strong>${esc(x.name)}</strong></article>`).join('')}</div></section>`:'' ,
   map:b=>b.address?`<section class="map-section"><h2>${esc(b.title||'Find os')}</h2><p>${esc(b.address)}</p><a class="btn" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.address)}" target="_blank" rel="noopener">Åbn rutevejledning i Google Maps ↗</a></section>`:''};
@@ -357,7 +346,7 @@ const Renderer={html(p){
   .gal{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem}.gal img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:16px}
   details.c{margin-bottom:.7rem}summary{cursor:pointer;font-weight:700}
   ${red?'header,footer{background:'+bg+'}header nav a{color:'+fg+'} .btn{background:#FFFFFF;color:#8F1D2B} .c{background:'+sf+'}':''}
-    .pw-garage-experience{position:relative;height:430vh;min-height:2800px;margin:0;padding:0!important;background:#080d14;color:#fff;border-radius:0!important;overflow:clip}.pw-garage-sticky{position:sticky;top:0;height:100svh;min-height:560px;overflow:hidden;background:radial-gradient(ellipse at 50% 65%,#243548 0%,#0b111a 66%)}.pw-garage-sticky canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}.pw-garage-heading{position:absolute;z-index:2;left:clamp(20px,5vw,76px);top:clamp(24px,7vh,76px);max-width:480px;pointer-events:none;text-shadow:0 2px 24px #000}.pw-garage-heading span{font-size:.7rem;letter-spacing:.2em;font-weight:900;color:#8fb9ff}.pw-garage-heading h2{font-size:clamp(2rem,5vw,4.6rem);line-height:.98;margin:.65rem 0}.pw-garage-heading p{max-width:390px;color:#d4deeb;font-size:clamp(.9rem,1.2vw,1.05rem)}.pw-garage-credit{position:absolute;z-index:3;left:clamp(12px,3vw,34px);bottom:22px;max-width:48%;font-size:9px;line-height:1.45;color:#d1d9e5a8;text-shadow:0 1px 8px #000;pointer-events:auto}.pw-garage-credit span{display:inline}@media(max-width:700px){.pw-garage-credit{left:12px;right:12px;bottom:92px;max-width:none;font-size:8px}}.pw-garage-loading{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;padding:12px 18px;border-radius:999px;background:#111c2bd9;color:#fff;font-weight:700}.pw-garage-experience.pw-garage-ready .pw-garage-loading{display:none}.pw-garage-controls{position:absolute;z-index:3;right:clamp(14px,4vw,50px);bottom:24px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;border:1px solid #ffffff35;border-radius:16px;background:#07111dcc;backdrop-filter:blur(12px)}.pw-garage-controls button{border:1px solid #ffffff40;background:#ffffff18;color:#fff;padding:10px 14px;border-radius:10px;font-weight:800;cursor:pointer}.pw-garage-controls button:hover{background:#ffffff30}.pw-garage-controls span{font-size:.75rem;color:#d2dbe8;padding:0 5px}@media(max-width:700px){.pw-garage-experience{height:340vh;min-height:2200px}.pw-garage-sticky{min-height:520px}.pw-garage-heading{right:20px;top:24px}.pw-garage-heading h2{font-size:2.25rem}.pw-garage-controls{left:12px;right:12px;bottom:12px;justify-content:center}.pw-garage-controls span{flex-basis:100%;text-align:center}}.pw-3d-section{display:grid;grid-template-columns:minmax(0,.9fr) minmax(280px,1.1fr);align-items:center;gap:clamp(1.5rem,4vw,3.5rem);max-width:1200px}.pw-3d-copy{min-width:0}.pw-3d-kicker{display:inline-flex;align-items:center;font-size:.72rem;font-weight:850;letter-spacing:.16em;color:${a};margin-bottom:1rem}.pw-three-scene{position:relative;isolation:isolate;min-width:0;width:100%;height:clamp(280px,36vw,440px);min-height:280px;overflow:hidden;border:1px solid ${ln};border-radius:28px;background:radial-gradient(circle at 50% 42%,${a}28,transparent 58%),linear-gradient(145deg,${sf},${bg});box-shadow:0 28px 80px #00000018;touch-action:pan-y}.pw-three-scene canvas{position:absolute;inset:0;display:block;width:100%;height:100%;outline:none;pointer-events:auto;cursor:grab}.pw-three-scene:active canvas{cursor:grabbing}.pw-three-controls{position:absolute;z-index:2;right:12px;bottom:12px;display:flex;align-items:center;gap:6px;padding:6px;border:1px solid #FFFFFF35;border-radius:14px;background:#111827B8;backdrop-filter:blur(12px)}.pw-three-controls button{min-width:34px;min-height:34px;padding:0 9px;border:1px solid #FFFFFF35;border-radius:9px;background:#FFFFFF18;color:#fff;font:700 14px system-ui;cursor:pointer}.pw-three-controls button[aria-pressed=true]{background:${a};color:${bt}}.pw-three-fallback{position:absolute;inset:8%;display:grid;place-items:center;background:none;filter:none;pointer-events:none;color:${a};opacity:.82}.pw-three-fallback svg{width:88%;height:88%;max-height:340px;overflow:visible;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}.pw-three-ready .pw-three-fallback{display:none}.pw-three-fallback-only .pw-three-fallback{display:grid}@media(max-width:700px){.pw-3d-section{grid-template-columns:1fr;gap:1rem}.pw-three-scene{height:300px;min-height:300px}}
+    .pw-3d-section{display:grid;grid-template-columns:minmax(0,.9fr) minmax(280px,1.1fr);align-items:center;gap:clamp(1.5rem,4vw,3.5rem);max-width:1200px}.pw-3d-copy{min-width:0}.pw-3d-kicker{display:inline-flex;align-items:center;font-size:.72rem;font-weight:850;letter-spacing:.16em;color:${a};margin-bottom:1rem}.pw-three-scene{position:relative;isolation:isolate;min-width:0;width:100%;height:clamp(280px,36vw,440px);min-height:280px;overflow:hidden;border:1px solid ${ln};border-radius:28px;background:radial-gradient(circle at 50% 42%,${a}28,transparent 58%),linear-gradient(145deg,${sf},${bg});box-shadow:0 28px 80px #00000018;touch-action:pan-y}.pw-three-scene canvas{position:absolute;inset:0;display:block;width:100%;height:100%;outline:none;pointer-events:auto;cursor:grab}.pw-three-scene:active canvas{cursor:grabbing}.pw-three-controls{position:absolute;z-index:2;right:12px;bottom:12px;display:flex;align-items:center;gap:6px;padding:6px;border:1px solid #FFFFFF35;border-radius:14px;background:#111827B8;backdrop-filter:blur(12px)}.pw-three-controls button{min-width:34px;min-height:34px;padding:0 9px;border:1px solid #FFFFFF35;border-radius:9px;background:#FFFFFF18;color:#fff;font:700 14px system-ui;cursor:pointer}.pw-three-controls button[aria-pressed=true]{background:${a};color:${bt}}.pw-three-fallback{position:absolute;inset:8%;display:grid;place-items:center;background:none;filter:none;pointer-events:none;color:${a};opacity:.82}.pw-three-fallback svg{width:88%;height:88%;max-height:340px;overflow:visible;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}.pw-three-ready .pw-three-fallback{display:none}.pw-three-fallback-only .pw-three-fallback{display:grid}@media(max-width:700px){.pw-3d-section{grid-template-columns:1fr;gap:1rem}.pw-three-scene{height:300px;min-height:300px}}
 @media(max-width:900px){header{position:relative;top:auto;align-items:center;flex-direction:row;flex-wrap:wrap;gap:.5rem;padding:.9rem 1rem}.pw-menu-toggle{display:flex;margin-left:auto}header nav{display:none;flex:0 0 100%;width:100%;flex-direction:column;align-items:stretch;gap:.25rem;padding:.5rem 0 0;overflow:visible}header nav.is-open{display:flex}header nav a{display:block;padding:.65rem .75rem;font-size:.9rem;white-space:normal;border-radius:9px}.actions{align-items:stretch}.actions .btn{width:100%}.mobile-actions{position:fixed;display:flex;left:0;right:0;bottom:0;z-index:9;gap:.5rem;padding:.65rem;background:${sf}F2;border-top:1px solid ${ln};backdrop-filter:blur(16px)}.mobile-actions a{flex:1;text-align:center;padding:.75rem .4rem;border-radius:12px;background:${a};color:${bt};font-weight:800;text-decoration:none}.wa-float{right:14px;bottom:84px}.contact-form{margin-bottom:2rem}.hero.two,.ab.two{grid-template-columns:1fr;gap:1.5rem}.hero{min-height:0}section{padding:3rem 1.2rem}section:nth-of-type(even){border-radius:18px;margin-top:.8rem;margin-bottom:.8rem}.g{grid-template-columns:1fr}.gal{grid-template-columns:repeat(2,minmax(0,1fr))}.btn{min-height:46px;display:inline-flex;align-items:center;justify-content:center}}@media(max-width:380px){h1{font-size:clamp(2.15rem,12vw,3rem)}header nav a{font-size:.76rem;padding:.35rem .45rem}.gal{grid-template-columns:1fr}}
       .pw-scroll3d{height:360vh;min-height:2400px;margin:0!important;padding:0!important;max-width:none!important;border:0!important;border-radius:0!important;overflow:clip;background:transparent!important}.pw-scroll3d-sticky{position:sticky;top:0;height:100svh;min-height:580px;overflow:hidden;display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);align-items:center;gap:clamp(1.2rem,4vw,4rem);padding:clamp(1.2rem,5vw,5rem);background:radial-gradient(ellipse at 72% 48%,${a}30,transparent 52%),linear-gradient(135deg,${bg},${sf})}.pw-scroll3d .pw-3d-copy{position:relative;z-index:2;max-width:520px}.pw-scroll3d .pw-3d-copy h2{font-size:clamp(2.3rem,5.5vw,5rem)}.pw-scroll3d .pw-three-scene{height:min(76vh,760px);min-height:340px;border-color:${ln};box-shadow:0 35px 100px #00000030}.pw-scroll3d .pw-three-controls{right:14px;bottom:14px}@media(max-width:700px){.pw-scroll3d{height:300vh;min-height:1900px}.pw-scroll3d-sticky{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);align-content:center;gap:.5rem;padding:1.1rem;min-height:540px}.pw-scroll3d .pw-3d-copy{padding:1rem .35rem 0}.pw-scroll3d .pw-3d-copy h2{font-size:clamp(2rem,9vw,3rem);margin-bottom:.6rem}.pw-scroll3d .pw-3d-copy p{font-size:.92rem;margin:.3rem 0}.pw-scroll3d .pw-three-scene{height:54vh;min-height:270px;max-height:440px;border-radius:20px}}@media(prefers-reduced-motion:reduce){.pw-scroll3d{height:auto;min-height:0}.pw-scroll3d-sticky{position:relative;top:auto;height:auto;min-height:0;display:block}.pw-scroll3d .pw-three-scene{height:300px}}\n</style></head><body class="pw-motion-${animLevel}"><header id="top"><a class="brand" href="#top">${esc(s.meta.title)}</a>${nav}</header><main id="pw-home">${body}</main>${pageViews}<footer><strong>${esc(s.meta.title)}</strong><div class="footer-links"><a href="#kontakt">Kontakt</a><a href="#top">Til toppen ↑</a></div><small>© ${new Date().getFullYear()} ${esc(s.meta.title)}</small>${s.blocks.some(b=>b&&b.modelProvider==='Poly Haven')?'<small>3D assets powered by Poly Haven</small>':''}</footer>${contact.phone?`<div class="mobile-actions"><a href="tel:${esc(String(contact.phone).replace(/[^+\\d]/g,''))}">Ring</a>${hasBooking?`<a href="#booking">Book tid</a>`:''}${contact.whatsapp?`<a href="https://wa.me/${esc(String(contact.whatsapp).replace(/\\D/g,''))}" target="_blank" rel="noopener">WhatsApp</a>`:''}</div>`:''}${contact.whatsapp?`<a class="wa-float" href="https://wa.me/${esc(String(contact.whatsapp).replace(/\\D/g,''))}" target="_blank" rel="noopener" aria-label="Skriv på WhatsApp">WhatsApp ↗</a>`:''}<script>(function(){const home=document.getElementById('pw-home');const views=[...document.querySelectorAll('.pw-page-view')];const menuBtn=document.querySelector('.pw-menu-toggle'),siteNav=document.getElementById('pw-site-nav');if(menuBtn&&siteNav){menuBtn.addEventListener('click',()=>{const open=menuBtn.getAttribute('aria-expanded')!=='true';menuBtn.setAttribute('aria-expanded',String(open));menuBtn.setAttribute('aria-label',open?'Luk menu':'Åbn menu');siteNav.classList.toggle('is-open',open)});siteNav.addEventListener('click',e=>{if(e.target.closest('a')){menuBtn.setAttribute('aria-expanded','false');menuBtn.setAttribute('aria-label','Åbn menu');siteNav.classList.remove('is-open')}})}function route(){const m=location.hash.match(/^#page\\/([a-z0-9-]+)/i);const slug=m&&m[1];if(!home)return;if(slug){home.hidden=true;views.forEach(v=>v.hidden=v.dataset.page!==slug);const active=views.find(v=>v.dataset.page===slug);if(active){const h=active.querySelector('.pw-page-heading h1');document.title=(h?h.textContent:'')+' · '+${JSON.stringify(String(s.meta.title||p.name))};window.scrollTo(0,0)}else{home.hidden=false;views.forEach(v=>v.hidden=true)}}else if(location.hash!=='#booking'){home.hidden=false;views.forEach(v=>v.hidden=true)}}window.addEventListener('hashchange',route);route()})();</script><script>(function(){const level='${animLevel}';if(level==='none'||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;const roots=[...document.querySelectorAll('main#pw-home > section, .pw-page-view section')];roots.forEach((el,i)=>{el.classList.add('pw-reveal');el.style.transitionDelay=Math.min(i*70,350)+'ms'});document.querySelectorAll('h1,h2').forEach((el,i)=>{el.classList.add('pw-text-reveal');el.style.transitionDelay=Math.min(i*45,250)+'ms'});const io=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('pw-visible');io.unobserve(entry.target)}}),{threshold:.12,rootMargin:'0px 0px -35px 0px'});document.querySelectorAll('.pw-reveal,.pw-text-reveal').forEach(el=>io.observe(el));if(level==='immersive'&&window.matchMedia('(pointer:fine)').matches){document.querySelectorAll('.pw-motion-immersive .card,.pw-motion-immersive article').forEach(el=>{el.addEventListener('pointermove',e=>{const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;el.style.transform='perspective(1000px) rotateX('+(-y*3)+'deg) rotateY('+(x*3)+'deg) translateY(-3px)'});el.addEventListener('pointerleave',()=>{el.style.transform=''})})}})();</script><script type="module">
 (async()=>{
@@ -805,50 +794,7 @@ hosts.forEach(host=>{
   resize();draw();
  }catch(e){if(raf)cancelAnimationFrame(raf);if(ro)ro.disconnect();if(io)io.disconnect();if(renderer){renderer.dispose();renderer.domElement.remove()}host.classList.add('pw-three-ready');host.dataset.pwThreeStatus='procedural-fallback'}
 });
-})();<\/script><script type="module">(async()=>{
-const hosts=[...document.querySelectorAll('[data-pw-garage]')];if(!hosts.length)return;
-let THREE,GLTFLoader;
-try{THREE=await import('https://esm.sh/three@0.170.0');({GLTFLoader}=await import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js'))}catch(e){hosts.forEach(h=>{const l=h.querySelector('.pw-garage-loading');if(l)l.textContent='3D-garage kunne ikke indlæses på denne enhed.'});return}
-const {Scene,PerspectiveCamera,WebGLRenderer,Color,Fog,AmbientLight,HemisphereLight,DirectionalLight,PlaneGeometry,BoxGeometry,Mesh,MeshStandardMaterial,Group,Vector3,MathUtils}=THREE;
-for(const host of hosts){let renderer,raf=0,ro,visible=true;try{
- const scene=new Scene();scene.background=new Color('#0a111a');scene.fog=new Fog('#0a111a',24,58);
- const camera=new PerspectiveCamera(55,1,.1,100);camera.position.set(0,5,24);
- const stage=host.querySelector('.pw-garage-sticky');renderer=new WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(stage.clientWidth||innerWidth,stage.clientHeight||innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;stage.appendChild(renderer.domElement);
- scene.add(new AmbientLight(0xffffff,.9),new HemisphereLight(0xc9ddf5,0x202833,1.15));
- const key=new DirectionalLight(0xffe0bd,2.1);key.position.set(-7,12,10);scene.add(key);
- const fill=new DirectionalLight(0x8bbcff,1.3);fill.position.set(8,7,-8);scene.add(fill);
- const floorMat=new MeshStandardMaterial({color:'#343c45',roughness:.9}),wallMat=new MeshStandardMaterial({color:'#242d37',roughness:.88}),stripeMat=new MeshStandardMaterial({color:'#d5a33d',roughness:.7}),metalMat=new MeshStandardMaterial({color:'#7d8b99',metalness:.72,roughness:.38}),lightMat=new MeshStandardMaterial({color:'#e7f2ff',emissive:'#c9e4ff',emissiveIntensity:2});
- const floor=new Mesh(new PlaneGeometry(20,42),floorMat);floor.rotation.x=-Math.PI/2;floor.position.set(0,-.08,-2);scene.add(floor);
- const wallL=new Mesh(new BoxGeometry(.35,7,38),wallMat);wallL.position.set(-9.4,3.4,-1);scene.add(wallL);
- const wallR=wallL.clone();wallR.position.x=9.4;scene.add(wallR);
- const back=new Mesh(new BoxGeometry(19,7,.35),wallMat);back.position.set(0,3.4,-20);scene.add(back);
- for(let x=-8;x<=8;x+=4){const beam=new Mesh(new BoxGeometry(.18,.18,38),metalMat);beam.position.set(x,6.5,-1);scene.add(beam);const lamp=new Mesh(new BoxGeometry(1.8,.07,.32),lightMat);lamp.position.set(x,6.25,-1);scene.add(lamp)}
- for(let z=-17;z<=13;z+=5){const line=new Mesh(new BoxGeometry(17,.018,.035),stripeMat);line.position.set(0,.01,z);scene.add(line)}
- const bayLines=new MeshStandardMaterial({color:'#bfc7d0',roughness:.8});for(const x of [-7.7,-2.7,2.7,7.7]){const line=new Mesh(new BoxGeometry(.045,.02,25),bayLines);line.position.set(x,.02,-3);scene.add(line)}
- const loader=new GLTFLoader(),models=JSON.parse(host.dataset.models||'[]'),loaded={},carSpecs=[{asset:'car',x:-5.1,z:0,yaw:0},{asset:'v12-grand-coupe',x:0,z:-5.3,yaw:0},{asset:'realistic-muscle-coupe',x:5.1,z:0,yaw:0},{asset:'car',x:-5.1,z:-12,yaw:0},{asset:'v12-grand-coupe',x:0,z:-16,yaw:0},{asset:'realistic-muscle-coupe',x:5.1,z:-12,yaw:0}];
- const loadAsset=async asset=>{if(loaded[asset])return loaded[asset];const spec=models.find(m=>m.asset===asset);if(!spec)return null;const gltf=await loader.loadAsync(spec.url);loaded[asset]=gltf.scene;return loaded[asset]};
- const cars=[];
- for(const spec of carSpecs){try{const original=await loadAsset(spec.asset);if(!original)continue;const model=original.clone(true);model.position.set(spec.x,0,spec.z);model.rotation.y=spec.yaw;scene.add(model);model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{if(m.map)m.map.colorSpace=THREE.SRGBColorSpace})}});cars.push(model)}catch(e){console.warn('Car model failed:',spec.asset,e)}}
- let liftParts=[],liftHomes=[],liftTarget=0,liftNow=0,turntable=null,wheelTarget=0,wheelNow=0,detached=null,detachedHome=null,liftCar=cars[1]||null;
- const equipment=[{asset:'car-lift',x:0,z:-5.3,scale:1},{asset:'tire-changer',x:7.4,z:-7.8,scale:1},{asset:'rolling-tool-chest',x:-7.4,z:-8,scale:1},{asset:'garage-workbench',x:-7.3,z:-14,scale:1},{asset:'engine-hoist',x:7.2,z:-14,scale:1}];
- for(const spec of equipment){try{const original=await loadAsset(spec.asset);if(!original)continue;const model=original.clone(true);model.position.set(spec.x,0,spec.z);model.scale.setScalar(spec.scale);scene.add(model);if(spec.asset==='car-lift'){['Lift_Carriage_Left','Lift_Carriage_Right'].forEach(n=>{const p=model.getObjectByName(n);if(p)liftParts.push(p)})}if(spec.asset==='tire-changer')turntable=model.getObjectByName('tire-changer_turntable')||model.getObjectByName('Turntable')||null}catch(e){console.warn('Workshop equipment failed:',spec.asset,e)}}
- // Attach a visible standalone V8 display near the tool area.
- try{const original=await loadAsset('v8-engine');if(original){const engine=original.clone(true);engine.position.set(-7.1,0,-3.5);engine.scale.setScalar(.82);scene.add(engine)}}catch(e){}
- liftHomes=liftParts.map(p=>p.position.clone());
- const wheel=cars[1]&&(cars[1].getObjectByName('Wheel_FL')||cars[1].getObjectByName('Wheel_FR'));if(wheel){detached=wheel;detachedHome=wheel.position.clone()}
- const liftBtn=host.querySelector('[data-garage-lift]');if(liftBtn)liftBtn.addEventListener('click',()=>{liftTarget=liftTarget?0:1;liftBtn.textContent=liftTarget?'Sænk bilen':'Løft bilen'});
- const zoomBtnOut=host.querySelector('[data-garage-zoom="out"]'),zoomBtnIn=host.querySelector('[data-garage-zoom="in"]');let zoomOffset=0,panX=0,panZ=0;if(zoomBtnOut)zoomBtnOut.addEventListener('click',()=>{zoomOffset=MathUtils.clamp(zoomOffset+3,-12,14)});if(zoomBtnIn)zoomBtnIn.addEventListener('click',()=>{zoomOffset=MathUtils.clamp(zoomOffset-3,-12,14)});
- const addCarBtn=host.querySelector('[data-garage-add]');let nextCarSlot=3;if(addCarBtn)addCarBtn.addEventListener('click',async()=>{if(nextCarSlot>=carSpecs.length){addCarBtn.textContent='Værkstedet er fuldt';addCarBtn.disabled=true;return}const spec=carSpecs[nextCarSlot];addCarBtn.disabled=true;addCarBtn.textContent='Henter bil…';try{const original=await loadAsset(spec.asset);if(!original)throw new Error('Car model unavailable');const model=original.clone(true);model.position.set(spec.x,0,spec.z);model.rotation.y=spec.yaw;model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{if(m.map)m.map.colorSpace=THREE.SRGBColorSpace})}});scene.add(model);cars.push(model);nextCarSlot++;addCarBtn.textContent=nextCarSlot>=carSpecs.length?'Værkstedet er fuldt':'Tilføj bil ('+(cars.length)+'/6)';addCarBtn.disabled=nextCarSlot>=carSpecs.length}catch(err){console.warn('Could not add workshop car',err);addCarBtn.textContent='Prøv igen';addCarBtn.disabled=false}});
- const wheelBtn=host.querySelector('[data-garage-wheel]');if(wheelBtn)wheelBtn.addEventListener('click',()=>{wheelTarget=wheelTarget?0:1;wheelBtn.textContent=wheelTarget?'Monter hjul':'Afmonter hjul'});
- let progress=0,targetProgress=0,dragging=false,lastX=0,lastY=0,orbitX=0,orbitY=0;renderer.domElement.tabIndex=0;renderer.domElement.setAttribute('aria-label','Interaktivt 3D-værksted. Træk for at kigge rundt, brug WASD til at flytte kameraet.');renderer.domElement.addEventListener('keydown',e=>{const step=e.shiftKey?2:1;if(e.key==='a'||e.key==='ArrowLeft'){panX=MathUtils.clamp(panX-step,-7,7);e.preventDefault()}if(e.key==='d'||e.key==='ArrowRight'){panX=MathUtils.clamp(panX+step,-7,7);e.preventDefault()}if(e.key==='w'||e.key==='ArrowUp'){panZ=MathUtils.clamp(panZ-step,-8,8);e.preventDefault()}if(e.key==='s'||e.key==='ArrowDown'){panZ=MathUtils.clamp(panZ+step,-8,8);e.preventDefault()}});
- const updateProgress=()=>{const r=host.getBoundingClientRect(),travel=Math.max(1,host.offsetHeight-innerHeight);targetProgress=MathUtils.clamp(-r.top/travel,0,1)};updateProgress();window.addEventListener('scroll',updateProgress,{passive:true});
- renderer.domElement.style.touchAction='pan-y';renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;dragging=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointerup',()=>dragging=false);renderer.domElement.addEventListener('pointercancel',()=>dragging=false);renderer.domElement.addEventListener('pointermove',e=>{if(!dragging)return;orbitX=MathUtils.clamp(orbitX+(e.clientX-lastX)*.008,-1.2,1.2);orbitY=MathUtils.clamp(orbitY+(e.clientY-lastY)*.004,-.3,.45);lastX=e.clientX;lastY=e.clientY});
- const resize=()=>{const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)};ro=new ResizeObserver(resize);ro.observe(stage);
- const look=new Vector3();const draw=()=>{raf=0;if(!visible)return;progress+=(targetProgress-progress)*.075;const p=progress;const z=26-27*p+zoomOffset+panZ,y=5-2.5*p,x=orbitX*3+panX;camera.position.set(x,y,z);look.set(orbitX*1.2+panX*.45,1.05-orbitY*1.2,-2.5-3.8*p+panZ*.3);camera.lookAt(look);liftNow+=(liftTarget-liftNow)*.055;cars.forEach((car,i)=>{if(i!==1)car.rotation.y+=Math.sin(p*Math.PI*2+i)*.0008});if(liftCar)liftCar.position.y=1.8*liftNow;liftParts.forEach((part,i)=>{const home=liftHomes[i];part.position.y=home.y+2.2*liftNow});wheelNow+=(wheelTarget-wheelNow)*.08;if(detached&&detachedHome){const side=Math.sign(detachedHome.x)||-1;detached.position.set(detachedHome.x+side*1.1*wheelNow,detachedHome.y-.15*wheelNow,detachedHome.z+.25*wheelNow)}if(turntable&&wheelTarget)turntable.rotation.y+=.08;renderer.render(scene,camera);if(!matchMedia('(prefers-reduced-motion: reduce)').matches)raf=requestAnimationFrame(draw)};
- const io=new IntersectionObserver(es=>{visible=es[0].isIntersecting;if(visible&&!raf)draw();else if(!visible&&raf){cancelAnimationFrame(raf);raf=0}});io.observe(host);resize();host.classList.add('pw-garage-ready');draw();
- }catch(e){console.error('Garage scene failed',e);const l=host.querySelector('.pw-garage-loading');if(l)l.textContent='Værkstedet kunne ikke indlæses.';if(renderer)renderer.dispose();if(ro)ro.disconnect();if(raf)cancelAnimationFrame(raf)}
-}
-})();</script></script>${bookingRuntime(s)}</body></html>`;
+})();<\/script></script>${bookingRuntime(s)}</body></html>`;
 }};
 
 /* ===== Lag 4: UI ===== */
@@ -1425,28 +1371,27 @@ function render0(){
 
 function ensureIndustry3D(site,prompt,previousSite){
   if(!site||!Array.isArray(site.blocks))return site;
-  // The business-specific 3D objects belong inside the single scroll walkthrough,
-  // not in extra standalone orb/chair/car viewer sections.
-  const primary=site.blocks.find(b=>b&&b.type==='threeD'&&b.shape==='walkthrough')||null;
-  const keep=new Map();
-  const remember=(blocks)=>{
-    (Array.isArray(blocks)?blocks:[]).forEach(b=>{
-      if(!b||b.type!=='threeD'||b===primary||(!b.modelData&&!b.modelUrl))return;
-      const key=String(b.id||b.modelName||b.modelUrl||'');
-      if(key)keep.set(key,b);
-    });
-  };
-  remember(site.blocks);
-  remember(previousSite&&previousSite.blocks);
-  site.blocks=site.blocks.filter(b=>!b||b.type!=='threeD'||b===primary||(b.modelData||b.modelUrl));
-  const present=new Set(site.blocks.filter(b=>b&&b.type==='threeD').map(b=>String(b.id||b.modelName||b.modelUrl||'')));
-  keep.forEach((b,key)=>{
-    if(present.has(key))return;
-    const copy=structuredClone(b);
-    const contact=site.blocks.findIndex(x=>x&&x.type==='contact');
-    site.blocks.splice(contact<0?site.blocks.length:contact,0,copy);
-    present.add(key);
-  });
+  // Exactly one immersive 3D walkthrough on the homepage. Industry-specific
+  // objects belong inside that scene, never in separate stacked canvases.
+  const primary=site.blocks.find(b=>b&&b.type==='threeD'&&b.shape==='walkthrough')||
+    site.blocks.find(b=>b&&b.type==='threeD')||null;
+  site.blocks=site.blocks.filter(b=>!b||b.type!=='garage3D');
+  site.blocks=site.blocks.filter(b=>!b||b.type!=='threeD'||b===primary);
+  if(primary){
+    primary.shape='walkthrough';primary.scrollMode=true;
+    primary.modelData='';primary.modelUrl='';primary.modelAsset='';primary.modelName='';
+    primary.modelProvider='';primary.modelLicense='';
+  }else{
+    const words=[prompt,site.meta&&site.meta.title,site.meta&&site.meta.description].join(' ').toLowerCase();
+    const journey=/barber|barbershop|frisør|hairdresser/.test(words)?'barber':
+      /automekaniker|autoværksted|bilværksted|mechanic|auto repair/.test(words)?'automotive':
+      /gym|fitness|træningscenter/.test(words)?'gym':
+      /restaurant|cafe|café|hotel/.test(words)?'restaurant':
+      /maler|painter|elektriker|electrician|vvs|plumber|tømrer|carpenter|håndværker/.test(words)?'trade':'generic';
+    const block={id:uid(),type:'threeD',title:'Oplev virksomheden i 3D',text:'En sammenhængende 3D-oplevelse, skabt til denne virksomhed.',shape:'walkthrough',journey,scrollMode:true,color:'#F53394'};
+    const hero=site.blocks.findIndex(b=>b&&b.type==='hero');
+    site.blocks.splice(hero<0?0:hero+1,0,block);
+  }
   return site;
 }
 // Industry-aware, openly licensed image enrichment. Images are searched on the server;
@@ -1512,95 +1457,9 @@ function imageSearchTerms(prompt) {
   return match?[match[1],brand+' authentic professional workplace photography',brand+' customer-facing service photography']:['professional small business team workplace',brand+' business services'];
 }
 async function enrichIndustryModels(site,prompt){
- if(!site||!Array.isArray(site.blocks))return site;
- const p=String(prompt||'').toLowerCase();
- const barber=/barber|barbershop|barber shop|frisør|frisørsalon|hairdresser|hair salon|hårsalon/.test(p);
- const salon=!barber&&/frisør|frisørsalon|hairdresser|hair salon|skønhedssalon|beauty salon|salon/.test(p);
- const tire=/dæk|bildæk|dækcenter|tire|tyre|fælg|alloy wheel/.test(p);
- const mechanic=/mekaniker|autoværksted|bilværksted|bilmekaniker|autoservice|auto service|auto shop|garage|car service|car repair|auto repair|mechanic|automotive/.test(p)||tire;
- const muscleCar=/mustang|muscle car|muscle coupe|amerikansk muskelbil|amerikansk sportsvogn/.test(p);
- let assets=barber?['barber-chair','barber-pole']:salon?['salon-styling-chair','shampoo-backwash-unit']:mechanic?(tire?['car','alloy-wheel','tire-changer']:muscleCar?['muscle-coupe','v8-engine','car-lift','tire-changer']:['car','v8-engine','car-lift','tire-changer']):[];
- if(!assets.length)return site;
- if(mechanic){
-  const english=String(site.meta&&site.meta.language||'').toLowerCase().startsWith('en');
-  const assets=['car','v12-grand-coupe','realistic-muscle-coupe','v8-engine','car-lift','tire-changer','rolling-tool-chest','garage-workbench','engine-hoist'];
-  const labels={
-   car:english?'Sport sedan':'Sports-sedan',
-   'v12-grand-coupe':'V12 Grand Coupe',
-   'realistic-muscle-coupe':'Muscle Coupe',
-   'v8-engine':'V8 Engine',
-   'car-lift':'Two Post Car Lift',
-   'tire-changer':'Tire Changer',
-   'rolling-tool-chest':'Rolling Tool Chest',
-   'garage-workbench':'Garage Workbench',
-   'engine-hoist':'Engine Hoist'
-  };
-  const credits={
-   car:'"Sport Sedan" by vinish.dev, CC BY 4.0',
-   'v12-grand-coupe':'"V12 Grand Coupe" by vinish.dev, CC BY 4.0',
-   'realistic-muscle-coupe':'"Muscle Coupe" by vinish.dev, CC BY 4.0',
-   'v8-engine':'"V8 Engine" by vinish.dev, CC BY 4.0',
-   'car-lift':'"Two Post Car Lift" by vinish.dev, CC BY 4.0',
-   'tire-changer':'"Tire Changer" by vinish.dev, CC BY 4.0',
-   'rolling-tool-chest':'"Rolling Tool Chest" by vinish.dev, CC BY 4.0',
-   'garage-workbench':'"Garage Workbench" by vinish.dev, CC BY 4.0',
-   'engine-hoist':'"Engine Hoist" by vinish.dev, CC BY 4.0'
-  };
-  // The garage is the single principal automotive 3D experience. Remove only the
-  // two auto-scene blocks generated by ensureIndustry3D; keep all authored scenes,
-  // photography, galleries and unrelated content untouched.
-  const garage=site.blocks.find(x=>x&&x.type==='garage3D')||{id:uid(),type:'garage3D',title:english?'Enter the workshop':'Træd ind i værkstedet',text:english?'Scroll through the workshop, move the camera, add cars and operate the lift.':'Scroll gennem værkstedet, bevæg kameraet, tilføj biler og betjen liften.',models:[]};
-  if(!site.blocks.includes(garage))site.blocks.unshift(garage);
-  site.blocks=site.blocks.filter(block=>!(block&&block.type==='threeD'&&(
-    (block.modelAsset==='car'&&/^(Interactive 3D car|Interaktiv 3D-bil)$/i.test(String(block.title||'')))||
-    (block.modelAsset==='v8-engine'&&/^(Detailed 3D engine|Detaljeret 3D-motor)$/i.test(String(block.title||'')))
-  )));
-  site.meta=site.meta||{};site.meta.pwGarageExperienceVersion=3;site.meta.animation={...(site.meta.animation||{}),level:'immersive',scroll:true,floatingImages:true,threeD:true,animatedText:true};
-  const loaded=await Promise.all(assets.map(async asset=>{
-   try{const r=await fetch('/api/models',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({asset})});if(!r.ok)throw new Error('HTTP '+r.status);const m=await r.json();return m&&m.url?{asset,url:m.url,name:m.name||labels[asset],credit:m.credit||credits[asset],creditUrl:m.creditUrl||'https://vinish.dev/free-3d-models/',license:m.license||'CC BY 4.0'}:null}catch(e){console.warn('Garage model unavailable:',asset,e&&e.message||e);return null}
-  }));
-  garage.models=loaded.filter(Boolean);
-  return site;
- }
- const english=String(site.meta&&site.meta.language||'').toLowerCase().startsWith('en');
- const titles={
-  'barber-chair':english?'Real 3D barber chair':'Ægte 3D-barberstol',
-  'barber-pole':english?'Classic barber pole':'Klassisk barberstang',
-  'salon-styling-chair':english?'Real salon styling chair':'Ægte frisørstol',
-  'shampoo-backwash-unit':english?'Shampoo wash station':'Vaske- og shampoo-station',
-  car:english?'Explore the grey sport sedan in 3D':'Udforsk den grå sports-sedan i 3D',
-  'v8-engine':english?'Detailed V8 engine':'Detaljeret V8-motor',
-  'alloy-wheel':english?'Real tyre and alloy wheel':'Rigtigt bildæk med alufælg',
-  'muscle-coupe':english?'Detailed American muscle coupe':'Detaljeret amerikansk muscle coupé',
-  'car-lift':english?'Two-post workshop car lift':'To-søjlet autolift',
-  'tire-changer':english?'Professional tyre changing machine':'Professionel dækskiftemaskine'
- };
- const descriptions={
-  'barber-chair':'Hydraulic Barber Chair by vinish.dev, CC BY 4.0.',
-  'barber-pole':'Barber Pole by vinish.dev, CC BY 4.0.',
-  'salon-styling-chair':'Salon Styling Chair by vinish.dev, CC BY 4.0.',
-  'shampoo-backwash-unit':'Shampoo Backwash Unit by vinish.dev, CC BY 4.0.',
-  car:'Sport Sedan by vinish.dev, CC BY 4.0.',
-  'v8-engine':'V8 Engine by vinish.dev, CC BY 4.0.',
-  'alloy-wheel':'Alloy Wheel by vinish.dev, CC BY 4.0.',
-  'muscle-coupe':'Shaker Hood Coupe by vinish.dev, CC BY 4.0.',
-  'car-lift':'Two Post Car Lift by vinish.dev, CC BY 4.0.',
-  'tire-changer':'Tire Changer by vinish.dev, CC BY 4.0.'
- };
- for(const asset of assets){
-  const shape=asset==='barber-chair'?'barber-chair':asset==='barber-pole'?'barber-pole':asset==='salon-styling-chair'?'barber-chair':asset==='shampoo-backwash-unit'?'shampoo-bottle':asset==='car'||asset==='muscle-coupe'?'car':asset==='v8-engine'?'engine':asset==='car-lift'?'work-lamp':asset==='tire-changer'?'wheel':'wheel';
-  let block=site.blocks.find(x=>x&&x.type==='threeD'&&(x.modelAsset===asset||x.shape===shape));
-  if(!block){block={id:uid(),type:'threeD',shape};const ci=site.blocks.findIndex(x=>x&&x.type==='contact');site.blocks.splice(ci<0?site.blocks.length:ci,0,block)}
-  block.shape=shape;block.modelData='';block.modelUrl='';block.modelFormat='glb';block.modelAsset=asset;
-  block.modelProvider='vinish.dev';block.modelLicense='CC BY 4.0';
-  block.title=titles[asset];
-  block.text=(english?'Drag to rotate the real 3D model. Use the controls to zoom; scroll the page normally. ':'Træk for at dreje den rigtige 3D-model. Brug knapperne til zoom, og scroll normalt på hjemmesiden. ')+descriptions[asset];
- }
- await Promise.all(site.blocks.filter(x=>x&&x.type==='threeD'&&assets.includes(x.modelAsset)).map(async block=>{
-  try{const r=await fetch('/api/models',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({asset:block.modelAsset})});if(!r.ok)throw new Error('Model API returned '+r.status);const m=await r.json();if(m&&m.url){block.modelUrl=m.url;block.modelFormat='glb';block.modelProvider=m.provider;block.modelLicense=m.license;block.modelCredit=m.credit;block.modelCreditUrl=m.creditUrl;block.modelName=m.name}}
-  catch(e){console.warn('Curated 3D model unavailable:',e&&e.message||e)}
- }));
- return site;
+  // The single Three.js walkthrough builds its scene from the business category.
+  // Avoid a second round of model downloads and standalone 3D viewer blocks.
+  return ensureIndustry3D(site,prompt);
 }
 async function enrichIndustryImages(site,prompt,replaceGeneratedImages=false) {
   if(!site||!Array.isArray(site.blocks))return site;
@@ -1702,12 +1561,10 @@ function enforceImmersiveInvariants(site, promptContext='') {
     /ejendomsmægler|boligsalg|hussalg|real estate|realtor|property/.test(context)?'property':industryJourney;
   const industryShape='walkthrough';
   const ensurePage=(blocks,label,isHome)=>{
-    const list=Array.isArray(blocks)?blocks:[];
-    let first=list.find(b=>b&&b.type==='threeD');
-    const garage=list.find(b=>b&&b.type==='garage3D');
-    // A dedicated garage scene already is the principal Three.js experience.
-    // Do not stack a second generic canvas over the same scroll journey.
-    if(!first&&garage)return list;
+    let list=Array.isArray(blocks)?blocks.filter(b=>!b||b.type!=='garage3D'):[];
+    if(!isHome)return list.filter(b=>!b||b.type!=='threeD');
+    let first=list.find(b=>b&&b.type==='threeD'&&b.shape==='walkthrough')||list.find(b=>b&&b.type==='threeD');
+    list=list.filter(b=>!b||b.type!=='threeD'||b===first);
     if(!first){
       if(homeTemplate){
         first={...structuredClone(homeTemplate),id:uid(),scrollMode:true};
@@ -1747,39 +1604,6 @@ function enforceImmersiveInvariants(site, promptContext='') {
   });
   return site;
 }
-function applyAnimationDirector(site,plan){
-  if(!site||!plan||!Array.isArray(plan.stages)||plan.stages.length!==6)return site;
-  const allowed=['barber','home','clothing','gym','restaurant','automotive','trade','generic'];
-  const apply=blocks=>{
-    (Array.isArray(blocks)?blocks:[]).forEach(block=>{
-      if(!block||block.type!=='threeD'||block.shape!=='walkthrough')return;
-      if(allowed.includes(plan.journey)&&plan.journey===block.journey)block.stages=plan.stages.map(x=>({title:String(x.title||'').slice(0,100),text:String(x.text||'').slice(0,260)}));
-      if(plan.title)block.title=String(plan.title).slice(0,120);
-      if(plan.text)block.text=String(plan.text).slice(0,360);
-    });
-  };
-  apply(site.blocks);
-  (Array.isArray(site.pages)?site.pages:[]).forEach(page=>apply(page&&page.blocks));
-  site.meta=site.meta||{};site.meta.animationDirector='claude';
-  return site;
-}
-async function requestAnimationDirection(site,brief){
-  try{
-    const main=(site&&site.blocks||[]).find(b=>b&&b.type==='threeD'&&b.shape==='walkthrough');
-    const plan=await AI.animate({
-      businessName:brief.name||site&&site.meta&&site.meta.title||'',
-      description:brief.description||'',
-      industry:brief.industry||'',
-      services:brief.services||'',
-      language:site&&site.meta&&site.meta.language||'da',
-      journey:main&&main.journey||'generic'
-    });
-    return applyAnimationDirector(site,plan);
-  }catch(error){
-    console.warn('Claude 3D scene director unavailable; keeping the built-in Three.js journey:',error&&error.message||error);
-    return site;
-  }
-}
 function keepImages(previousSite, nextSite) {
   if (!nextSite || !Array.isArray(nextSite.blocks)) return nextSite;
   const previous = new Map(((previousSite && previousSite.blocks) || [])
@@ -1814,7 +1638,7 @@ async function generate(){
   ensureIndustry3D(site,promptText);
   await enrichIndustryImages(site,promptText,true);await enrichIndustryModels(site,promptText);
   enforceImmersiveInvariants(site,promptText);
-  await requestAnimationDirection(site,{name:f.name,description:f.desc,industry:f.ind,services:f.svc});
+
   Credits.spend('generate');
   const now=Date.now(),p={v:1,id:newProjectId(),ownerId:Session.user().id,workspaceMode:Storage.get('pw.workMode','clients')==='own'?'own':'clients',name:f.name.trim(),status:'draft',domain:null,plan:'free',createdAt:now,updatedAt:now,site,history:[],future:[],chat:[{r:'u',t:f.desc.trim()},{r:'ai',t:(result.reply||'Din hjemmeside er klar. Skriv, hvad du vil ændre.')}]};
   if(result.reply)p.chat=[{r:'u',t:f.desc.trim()},{r:'ai',t:result.reply}];
@@ -1838,7 +1662,7 @@ async function send(t){
     } else {
       r.site=ensureIndustry3D(r.site,t,p.site);keepImages(p.site,r.site);r.site=await enrichIndustryImages(r.site,[p.name,t].join(' '));r.site=await enrichIndustryModels(r.site,[p.name,t].join(' '));
       enforceImmersiveInvariants(r.site,[p.name,t].join(' '));
-      await requestAnimationDirection(r.site,{name:p.name,description:t,industry:p.site&&p.site.meta&&p.site.meta.title});
+
       const reply=String(r.reply||'Færdigt — jeg har opdateret hjemmesiden efter din besked. Kig i previewet, og fortæl mig, hvis du vil have flere ændringer.');
       upd(p.id,q=>{q.chat=Array.isArray(q.chat)?q.chat:[];q.history=[...(q.history||[]),q.site].slice(-30);q.future=[];q.site=r.site;q.chat.push({r:'ai',t:reply});Credits.spend('edit')});
     }
