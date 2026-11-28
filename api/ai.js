@@ -218,7 +218,7 @@ function sanitizeSite(site, fallbackLanguage, businessContext='') {
   // Never create additional model viewers or competing pinned scenes.
   const pageDescription = [businessContext, out.meta.title, ...out.blocks.flatMap(b => [b.title, b.text, ...(Array.isArray(b.items) ? b.items.map(i => i && (i.t + " " + i.d)) : [])])].join(" ").toLowerCase();
   const defaultJourney = /barber|barbershop|barberer|frisør|frisørsalon|hairdresser|hair salon/.test(pageDescription) ? "barber"
-    : /hussalg|boligsalg|ejendomsmægler|architecture|architect|property|real estate|house sale|homes for sale|home builder|house|home|bolig|byggeri|builder|interior|møbel/.test(pageDescription) ? "home"
+    : /hussalg|boligsalg|ejendomsmægler|architecture|architect|property|real estate|house sale|homes for sale|home builder|house builder|real estate agency|bolig|byggeri|byggefirma|ejendomsfirma/.test(pageDescription) ? "home"
     : /clothing|fashion|tøjshop|tøjbutik|modebutik|boutique|apparel|garment|fashion store|clothing store|retail/.test(pageDescription) ? "clothing"
     : /fitnesscenter|fitness centre|fitness|gym|sport|træning|yoga|pilates|personal trainer|personlig træner/.test(pageDescription) ? "gym"
     : /restaurant|cafe|café|hotel|hospitality|food|bistro|takeaway/.test(pageDescription) ? "restaurant"
