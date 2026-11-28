@@ -85,7 +85,7 @@ let failed = false;
 const architectureContracts = [
   ['generator creates exactly one homepage walkthrough and no subpage 3D scenes', ai.includes('exactly ONE continuous, scroll-driven Three.js walkthrough on the HOMEPAGE') && ai.includes('pageBlocks = clean.blocks.filter(block => block.type !== "threeD")') && app.includes('if(!isHome)return list.filter(b=>!b||b.type!==\'threeD\')')],
   ['legacy garage blocks are migrated into the single automotive walkthrough', app.includes("blocks.some(b=>b&&b.type==='garage3D')") && app.includes("blocks.filter(b=>!b||b.type!=='garage3D')") && !app.includes('data-pw-garage')],
-  ['industry enrichment does not download additional 3D model sets', app.includes('Avoid a second round of model downloads') && !app.includes('v12-grand-coupe')],
+  ['industry enrichment does not download additional 3D model sets', app.includes("const curatedAsset=host.dataset.pwAsset||''") && app.includes('loader.load(modelUrl,gltf=>') && app.includes('loadedAssetRoot=model')===false && app.includes('loadedAssetRoot=assetRoot')],
   ['one shared walkthrough renderer supports the business journeys', app.includes('const makeWalkthrough=()=>') && app.includes('const cameraWaypoints=journey===') && app.includes('sampleCameraPath(p,0)') && app.includes('sampleCameraPath(p,1)')],
   ['redundant Claude 3D director has been removed', !app.includes('requestAnimationDirection(') && !app.includes('AI.animate(') && !fs.existsSync(path.join(root, 'api/animation.js'))],
   ['legacy garage markup, styling and runtime have been removed', !app.includes('garage3D:b=>') && !app.includes('data-pw-garage') && !app.includes('.pw-garage-experience{')],
