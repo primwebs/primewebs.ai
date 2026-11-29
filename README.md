@@ -21,7 +21,7 @@ Tilføj disse miljøvariabler i Vercel → Settings → Environment Variables:
 - `ANTHROPIC_MODEL` (valgfri): standard er `claude-sonnet-5`.
 - `SUPABASE_URL` og `SUPABASE_PUBLISHABLE_KEY`: bruges til login, sessionvalidering og cloud-data.
 
-Den nuværende kode bruger ikke `AI_PROVIDER` til at vælge udbyder. Gemini er altid førstevalg; Claude bruges kun som fallback ved midlertidige providerfejl eller ugyldigt Gemini-output. Der er ingen lokal testgenerator eller skjult demo-fallback. Hvis Gemini-nøglen mangler, vises en konfigurationsfejl i stedet for en falsk hjemmeside.
+Den nuværende kode bruger ikke `AI_PROVIDER` til at vælge udbyder. Hvis Gemini-nøglen er sat, er Gemini førstevalg; Claude bruges som fallback ved midlertidige providerfejl eller ugyldigt Gemini-output. Hvis Gemini-nøglen mangler, kan Claude generere direkte, hvis `ANTHROPIC_API_KEY` er sat. Kun hvis begge nøgler mangler, vises en konfigurationsfejl. Der er ingen lokal testgenerator eller skjult demo-fallback.
 
 **Belastningsbeskyttelse:** AI-endpointet begrænser kald pr. IP, tillader højst to samtidige Gemini-kald pr. varm serverinstans og bruger faste timeouts for loginvalidering og modelkald. Begrænsningen er pr. serverinstans – den er ikke en global kvote på tværs af alle Vercel-instanser.
 
