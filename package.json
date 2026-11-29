@@ -6,6 +6,6 @@
     "node": "26.x"
   },
   "scripts": {
-    "test": "node scripts/check-source.js && node scripts/test-cloud-persistence.js && node scripts/test-ai-route.js && node scripts/test-project-dedupe.js"
+    "test": "node scripts/check-source.js && node scripts/test-cloud-persistence.js && node scripts/test-ai-route.js && node scripts/test-project-dedupe.js && node scripts/test-images.js"
   }
 }
