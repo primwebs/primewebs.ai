@@ -105,6 +105,15 @@ const contracts = [
   ['cinematic CSS and JavaScript assets use fresh cache versions', index.includes('styles.css?v=20261129-claude-cinematic-v2') && index.includes('app.js?v=20261129-claude-cinematic-v2')]
 ];
 
+const mediaMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261126230521_create_primewebs_media_bucket.sql'), 'utf8');
+const envExample = fs.readFileSync(path.join(root, '.env.example'), 'utf8');
+contracts.push(
+  ['media migration contains valid quoted GLB MIME types', mediaMigration.includes("'model/gltf-binary'") && mediaMigration.includes("'model/gltf+json'") && !mediaMigration.includes("''model/gltf-binary'")],
+  ['environment example documents active Supabase and owner-login variables', ['SUPABASE_URL=', 'SUPABASE_PUBLISHABLE_KEY=', 'ADMIN_CODE=', 'EDGE_INTERNAL_SECRET='].every(x => envExample.includes(x))],
+  ['light theme covers secondary workspace heroes and AI editor surfaces', ['.main .settings-hero', '.main .pricing-hero', '.main .domain-store-hero', '.main .ed .chat', '.main .builder-ai-chat'].every(x => styles.includes(x))],
+  ['builder idle preview does not show invented sample business metrics', !app.includes('10+</b>Years experience') && !app.includes('5★</b>Client service') && app.includes('Your website preview will appear here'))
+);
+
 let failed = false;
 const architectureContracts = [
   ['generator creates exactly one homepage walkthrough and no subpage 3D scenes', ai.includes('exactly ONE continuous, scroll-driven Three.js walkthrough on the HOMEPAGE') && ai.includes('pageBlocks = clean.blocks.filter(block => block.type !== "threeD")') && app.includes('if(!isHome)return list.filter(b=>!b||b.type!==\'threeD\')')],
