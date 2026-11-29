@@ -117,6 +117,7 @@ contracts.push(
   ['owner and admin roles receive server-side unlimited credits', ai.includes('["owner", "admin"]') && ai.includes('creditAccount.unlimited === true')],
   ['Gemini builds edited sites while Claude writes the editor chat reply', ai.includes('callClaudeConversation') && ai.includes('action === "edit" && websiteProvider === "gemini"') && ai.includes('conversationProvider = "claude"')],
   ['new websites require at least two subpages and a dedicated booking page when booking is requested', ai.includes('pages.length < 2') && ai.includes('hasBookingPage') && ai.includes('slug || ""') && ai.includes('=== "booking"')],
+  ['page slugs strip diacritics before URL normalization', ai.includes('normalize("NFD").replace') && ai.includes('u0300') && ai.includes('u036f')],
   ['AI response updates the local credit display from the server result', app.includes('window.PWDB.updateCredits(data.credits)') && adapter.includes('updateCredits(value)')],
   ['new customer websites never inherit PrimeWebs support contact details', !app.includes("||Settings.get().phone") && !app.includes("||Settings.get().email")],
   ['browser never performs a second credit deduction after the API charge', !app.includes("Credits.spend('generate')") && !app.includes("Credits.spend('edit')")],
