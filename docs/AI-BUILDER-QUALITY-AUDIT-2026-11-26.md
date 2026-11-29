@@ -164,6 +164,7 @@ The following changes were made in the audit branch after inspecting the current
 - **Owner login source:** Retrieved the live `owner-session` Supabase Edge Function and added its source plus `supabase/config.toml` to the repository. Removed unused legacy GitHub cookie-auth endpoints and their obsolete environment variables.
 - **Startup reliability:** Added an immediate workspace loading state, a mounted-state check and a 12-second failure fallback so a slow Supabase session lookup does not trigger a premature three-second startup error. Removed the temporary delete-debug script.
 - **Project actions:** The project-card Delete action is now clearly red, separate from the blue Edit action, and requires confirmation.
+- **Canonical domain:** Vercel redirect rules now send the old `primewebsai.vercel.app` alias and `www.primewebs.site` to `https://primewebs.site`, while the legacy `/dashboard/*` and `/crm/*` prototype paths redirect to the active app. These rules still need a successful Vercel deployment before they become live.
 
 ### Live checks and remaining gaps
 
