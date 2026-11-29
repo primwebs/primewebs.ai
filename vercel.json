@@ -1,6 +1,28 @@
 {
   "redirects": [
     {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "primewebsai.vercel.app"
+        }
+      ],
+      "destination": "https://primewebs.site/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.primewebs.site"
+        }
+      ],
+      "destination": "https://primewebs.site/:path*",
+      "permanent": true
+    },
+    {
       "source": "/dashboard",
       "destination": "/",
       "permanent": false
