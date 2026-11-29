@@ -75,8 +75,8 @@ const contracts = [
   ['Gemini is primary while Claude can generate when Gemini is unavailable', ai.includes('if (!GEMINI_API_KEY && !ANTHROPIC_API_KEY)') && ai.includes('websiteProvider = "claude-fallback"') && ai.includes('conversationProvider = websiteProvider') && ai.includes('Gemini is preferred when configured')],
   ['Claude fallback handles unavailable Gemini model endpoints but not invalid credentials', ai.includes('return !status || [404, 408, 429, 500, 502, 503, 504].includes(status)') && !ai.includes('[401, 403, 404, 408')],
   ['3D walkthrough has one canonical client-side invariant pass per generate/edit flow', !app.includes('function ensureIndustry3D(') && !app.includes('enrichIndustryModels(') && app.includes('enforceImmersiveInvariants(site,promptText)') && app.includes("enforceImmersiveInvariants(r.site,[p.name,t].join(' '))")],
-  ['Gemini timeout leaves time for Claude fallback inside the AI function budget', ai.includes('AbortSignal.timeout(25000)') && ai.includes('AbortSignal.timeout(28000)')],
-  ['Supabase server-side session verification has a hard timeout before provider calls', ai.includes('signal: AbortSignal.timeout(5000)')],
+  ['Gemini timeout leaves time for Claude fallback inside the AI function budget', ai.includes('AbortSignal.timeout(20000)') && ai.includes('AbortSignal.timeout(23000)')],
+  ['Supabase server-side session verification has a hard timeout before provider calls', ai.includes('signal: AbortSignal.timeout(4000)')],
   ['AI browser requests have a bounded total deadline and bounded auth refresh', app.includes('const deadline=Date.now()+58000') && app.includes('signal:controller.signal') && app.includes('Math.min(8000,remaining)') && app.includes('AI-generatoren brugte for lang tid')],
   ['unused local demo website generator and mock templates are removed', !app.includes('DemoAI') && !app.includes('smartSite') && !app.includes('const mk=') && !app.includes('const STYLES=')],
   ['Gemini concurrency limit falls through to the configured Claude fallback', ai.includes('activeGeminiRequests < MAX_GEMINI_CONCURRENCY') && ai.includes('else if (GEMINI_API_KEY)') && ai.includes('primaryError.status = 429') && ai.includes('websiteProvider = "claude-fallback"')],
@@ -115,11 +115,11 @@ contracts.push(
   ['walkthrough editor does not offer incompatible GLB uploads', !app.includes('data-three-model') && app.includes('Eksterne GLB/GLTF-modeller bruges ikke')],
   ['frontend walkthrough invariant clears external model assets', app.includes("first.modelAsset='';") && app.includes("first.modelName='';") && !app.includes("modelAsset:'car',modelName:'Sport Sedan'")],
   ['server sanitizer clears external model assets from walkthroughs', ai.includes('firstThreeD.modelAsset = "";') && ai.includes('firstThreeD.modelName = "";')],
-  ['browser does not perform a second credit deduction after server-side charging', !app.includes("Credits.spend('generate')") && !app.includes("Credits.spend('edit')")],
+  ['browser has no direct credit-spend path; the server owns all deductions', !app.includes('spend(a){') && !app.includes("Credits.spend('generate')") && !app.includes("Credits.spend('edit')") && !adapter.includes('spendCredits(amount')],
   ['AI endpoint checks credit balance before calling a model and deducts through the secure RPC', ai.includes('/rest/v1/credit_accounts?select=balance,unlimited') && ai.includes('/rest/v1/rpc/spend_credits') && ai.includes('creditCost')],
   ['AI response updates the local credit display from the server result', app.includes('window.PWDB.updateCredits(data.credits)') && adapter.includes('updateCredits(value)')],
   ['new customer websites never inherit PrimeWebs support contact details', !app.includes("||Settings.get().phone") && !app.includes("||Settings.get().email")],
-  ['credits are not deducted a second time in the browser after the API charge', !app.includes("Credits.spend('generate')") && !app.includes("Credits.spend('edit')")]
+  ['browser never performs a second credit deduction after the API charge', !app.includes("Credits.spend('generate')") && !app.includes("Credits.spend('edit')")]
 );
 
 let failed = false;
