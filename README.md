@@ -9,23 +9,35 @@
 
 > Bemærk: HTML-filen på GitHub viser kildekoden. For at køre dashboardet som en hjemmeside skal projektet publiceres via en hostingtjeneste.
 
-## Sådan sætter du AI-serveren op (Vercel)
-1. Importér repositoryet i Vercel (Add New → Project).
-2. Under Settings → Environment Variables tilføjer du:
-   - `ANTHROPIC_API_KEY`: din nøgle fra console.anthropic.com
-   - `ACCESS_CODE`: en adgangskode, du selv vælger (lang og svær at gætte)
-   - `ANTHROPIC_MODEL` (valgfri): standard er `claude-sonnet-5-5`
-   - `GEMINI_API_KEY` (valgfri): Gemini API-nøgle fra Google AI Studio
-   - `GEMINI_MODEL` (valgfri): standard er `gemini-3.8-flash`
-   - `AI_PROVIDER` (valgfri): `auto` (standard), `gemini` eller `anthropic`. `auto` vælger Gemini, hvis Gemini-nøglen findes; ellers Anthropic.
-3. Deploy igen. Åbn dashboardet, gå til **Indstillinger**, og skriv samme adgangskode i feltet **AI-adgangskode**.
+## AI-generator og serveropsætning (Vercel)
 
-Uden AI-nøgle kører dashboardet i **demo-tilstand** med testgeneratoren, så alt kan stadig prøves.
+PrimeWebs bruger **Gemini som primær generator** og **Claude som reserve**, hvis Gemini midlertidigt fejler eller returnerer ugyldigt output. Claude er ikke en parallel standardgenerator.
 
-## Sikkerhed
-- Læg aldrig nøgler eller adgangskoder i filerne eller i en chat. Repositoryet er offentligt.
-- `api/ai.js` kræver adgangskoden, begrænser antallet af kald pr. minut og validerer AI'ens svar, før de når dashboardet.
-- Hjemmesider, kunder og indstillinger gemmes i browseren. Brug **Admin Panel → Lav sikkerhedskopi** jævnligt. Adgangskoden er ikke med i sikkerhedskopien.
+Tilføj disse miljøvariabler i Vercel → Settings → Environment Variables:
+
+- `GEMINI_API_KEY`: påkrævet primær nøgle fra Google AI Studio.
+- `ANTHROPIC_API_KEY`: anbefalet reserve-nøgle fra Anthropic Console.
+- `GEMINI_MODEL` (valgfri): standard er `gemini-3.8-flash`.
+- `ANTHROPIC_MODEL` (valgfri): standard er `claude-sonnet-5`.
+- `SUPABASE_URL` og `SUPABASE_PUBLISHABLE_KEY`: bruges til login, sessionvalidering og cloud-data.
+
+Den nuværende kode bruger ikke `AI_PROVIDER` til at vælge udbyder. Gemini er altid førstevalg; Claude bruges kun som fallback ved midlertidige providerfejl eller ugyldigt Gemini-output. Der er ingen lokal testgenerator eller skjult demo-fallback. Hvis Gemini-nøglen mangler, vises en konfigurationsfejl i stedet for en falsk hjemmeside.
+
+**Belastningsbeskyttelse:** AI-endpointet begrænser kald pr. IP, tillader højst to samtidige Gemini-kald pr. varm serverinstans og bruger faste timeouts for loginvalidering og modelkald. Begrænsningen er pr. serverinstans – den er ikke en global kvote på tværs af alle Vercel-instanser.
+
+## Login og sikkerhed
+
+Det private ejerlogin bruger disse Vercel-variabler:
+
+- `ADMIN_CODE`: din hemmelige ejerkode.
+- `SESSION_SECRET`: tilfældig hemmelig tekst på mindst 32 tegn.
+- `EDGE_INTERNAL_SECRET`: intern nøgle mellem Vercel og Supabase owner-session-funktionen.
+
+AI-endpointet kræver en gyldig Supabase access token. API-nøglerne til Gemini og Claude bliver kun læst på serveren og sendes aldrig til browseren.
+
+PrimeWebs synkroniserer projekter og ejerens arbejdsdata med Supabase. Browserens lokale lager bruges som cache og til hurtig visning; det er ikke den eneste lagringskilde.
+
+Læg aldrig nøgler eller adgangskoder i filer eller i en chat. Repositoryet er offentligt.
 
 ## Filer
 - `index.html`, `app.js`, `styles.css`: dashboardet (den version, der er i brug)
