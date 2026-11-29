@@ -96,7 +96,7 @@ const contracts = [
   ['house walkthrough includes distinct living, bedroom, kitchen, terrace and pool areas', app.includes('Bedroom: bed, mattress, headboard') && app.includes('Kitchen: cabinets, worktop, island') && app.includes('waterMat') && app.includes('journey===\'home\'?[')],
   ['walkthrough camera path is scrubbed by the existing single Lenis scroll runtime', app.includes('const cameraWaypoints=journey===') && app.includes("lenis.on('scroll',ScrollTrigger.update)") && app.split('new Lenis(').length === 2]
 ,
-  ['Claude cinematic walkthrough is pinned for six viewport heights', styles.includes('.pw-scroll3d{position:relative') && styles.includes('height:600vh') && styles.includes('.pw-scroll3d-sticky{position:sticky;top:0') && styles.includes('height:100vh')],
+  ['Claude cinematic walkthrough is pinned for six viewport heights inside generated websites', app.includes('.pw-scroll3d{position:relative;display:block;width:100%;height:600vh') && app.includes('.pw-scroll3d-sticky{position:sticky;top:0') && app.includes('height:100vh') && styles.includes('height:600vh')],
   ['all industry camera paths contain nine cinematic beats', app.includes('if(cameraWaypoints.length!==9)') && app.includes('Nine cinematic camera beats')],
   ['house roof panels lift and fade during the walkthrough', app.includes('roofLift=3.4*MathUtils.smoothstep') && app.includes('roofMat.opacity=roofFade') && app.includes('homeRoofLeft.position.y=3.62+roofLift')],
   ['walkthrough stages are normalized to six captions for every industry', ai.includes('function normalizeWalkthroughStages') && ai.includes('Array.from({ length: 6 }') && ai.includes('stages, modelData')],
