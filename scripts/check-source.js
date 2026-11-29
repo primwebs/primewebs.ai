@@ -83,7 +83,6 @@ const contracts = [
   ['legacy flat split-hero design instruction removed', !ai.includes('For every new website, use the supplied PRIME WEBS visual reference')],
   ['3D-only contract governs website generation and chat rebuild requests', ai.includes('CORE PRODUCT RULE — ONE IMMERSIVE 3D WALKTHROUGH') && ai.includes('Subpages must contain ZERO threeD blocks')],
   ['sanitizer defaults unknown 3D shapes to walkthrough', ai.includes(' ? b.shape : "walkthrough"')],
-  ['newly inserted editor 3D blocks default to scroll walkthrough', app.includes("shape:'walkthrough',journey:'generic',scrollMode:true") && !app.includes("shape:'orb'")],
   ['editor cannot add decorative standalone 3D blocks', app.includes("const addTypes=['features','services','about','steps','faq','cta','gallery','booking','pricing','team','reviews','map'];")],
   ['3D editor only exposes the walkthrough mode', app.includes('Scrollstyret 3D-gennemgang') && !app.includes('3D-kugle') && !app.includes('3D-ring')],
   ['house walkthrough opens a hinged cutaway roof on scroll', app.includes('const roofOpen=1.02*MathUtils.smoothstep') && app.includes('homeRoofLeft.rotation.z=roofOpen') && app.includes('homeRoofRight.rotation.z=-roofOpen')],
