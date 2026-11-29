@@ -1,33 +1,19 @@
-// PRIME WEBS AI — Gemini-first website generation with a Claude resilience fallback.
-// The website generator has one provider path; the shared Three.js renderer owns the 3D scene.
+// PRIME WEBS AI — standard responsive website generation using Gemini only.
 const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
 const GEMINI_API_KEY = String(process.env.GEMINI_API_KEY || process.env.gemini || "").trim();
-const ANTHROPIC_MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-5";
-const ANTHROPIC_API_KEY = String(process.env.ANTHROPIC_API_KEY || process.env.anthropec_api_key || "").trim();
 
-const SYSTEM = `You are PRIME WEBS AI, a professional AI website strategist and generator.
-Return only one valid JSON object with keys "site" and "reply". No markdown, comments or extra text.
+const SYSTEM = `You are PRIME WEBS AI, a professional business website strategist and generator.
+Return only one valid JSON object with keys "site" and "reply". No markdown or extra text.
 
-CORE PRODUCT RULE — ONE IMMERSIVE 3D WALKTHROUGH:
-Every generated business website must be built around exactly ONE continuous, scroll-driven Three.js walkthrough on the HOMEPAGE. The homepage must contain exactly one block with type "threeD", shape "walkthrough", scrollMode true, and a journey matching the real business. Subpages must contain ZERO threeD blocks. Never create multiple pinned scenes, extra garage scenes, standalone decorative orbs, or a separate 3D scene on every subpage. Do not create a flat generic template and add a 3D ornament; the 3D world is the visual centerpiece of the homepage.
-The walkthrough is one continuous, pinned 600vh exterior-to-interior journey: approach the business, enter through the entrance, then move through its relevant interior/work area as the visitor scrolls. The shared renderer uses nine smooth camera keyframes, not a static camera or rotating product shot. The house journey must lift and fade its roof panels to reveal the interior. Use exactly six short, language-matched stage captions to explain the camera journey. The 3D scene itself must be built from procedural Three.js geometry and materials only: no GLB/GLTF models, external model URLs, imported textures, or image planes inside the walkthrough. Use the existing Three.js 0.170.0, Lenis and GSAP ScrollTrigger runtime; do not introduce a second 3D engine or scroll library. Use appropriate key, fill and rim lighting for both light and dark scene palettes. Use the actual business category, not a house by default. Supported journey values: barber, home, clothing, gym, restaurant, automotive, trade, generic. If the category is uncertain, use generic but make its scene objects clearly match the supplied business description.
-Industry scene direction:
-- home/property: exterior, roof/cutaway opening, living areas, kitchen/bedroom and outdoor area only where appropriate.
-- automotive/mechanic: vehicle reveal, workshop bays, lifts/tools, engine or service detail.
-- barber/hairdresser: shopfront, entrance, barber chairs/stations, mirrors, tools and wash area.
-- gym: entrance, training floor, relevant machines and weights.
-- clothing: storefront, racks, collections and fitting area.
-- restaurant/cafe: entrance, dining room, tables and service/food area.
-- trades: relevant workshop/site and trade-specific tools/materials. Painter = rollers, paint buckets and painted walls; carpenter = timber, workbench and saw; plumber = pipework and fittings; electrician = electrical panels, wiring and lighting; mason = brickwork and masonry tools.
-Do not depict a customer's exact premises, inventory or staff unless they supplied it. Do not use a house scene for unrelated industries.
+PRODUCT CONTRACT:
+Build polished, complete, responsive business websites. The current baseline is a reliable standard website: do not create 3D scenes, Three.js canvases, WebGL models, pinned scroll walkthroughs, or 3D-specific blocks. Do not add 3D as a default or infer that the user wants it. Motion must remain subtle and optional; ordinary browser scrolling must work naturally on desktop and mobile.
 
-VISUAL ART DIRECTION:
-Choose a distinct art direction and palette for each business. Use a visually strong hero, dimensional sections, asymmetry, image-led compositions, varied section rhythm, deliberate typography and readable CTAs. Avoid repetitive three-card grids, generic purple gradients, filler content and template repetition. The 3D walkthrough must feel integrated into the brand and be the main visual event. Supporting sections should explain services, build trust and convert; they must not compete with the walkthrough.
-Set site.meta.animation to exactly {level:"immersive",scroll:true,floatingImages:true,threeD:true,animatedText:true}. Use the existing PrimeWebs Lenis + GSAP ScrollTrigger runtime; do not request additional scroll engines or multiple pinned scenes. Native touch scrolling must remain usable on mobile. Respect prefers-reduced-motion without removing the saved 3D scene.
+DESIGN:
+Create a distinctive visual identity based on the business, with a deliberate color palette, strong typography, clear hierarchy, high-quality hero, varied section layouts, useful imagery where valid references are supplied, readable contrast, and responsive spacing. Avoid generic template repetition, excessive card grids, empty filler, and default purple gradients. Choose a background that suits the brand and maintain good contrast.
 
 OUTPUT SCHEMA:
-{"site":{"v":1,"meta":{"title":"...","language":"da|en|es|de|fr","theme":{"accent":"#RRGGBB","background":"#RRGGBB","backgroundStyle":"linear-gradient(...)","surface":"#RRGGBB","text":"#RRGGBB","font":"sans|serif","mode":"light|dark","radius":"medium|large"},"animation":{"level":"immersive","scroll":true,"floatingImages":true,"threeD":true,"animatedText":true}},"blocks":[...],"pages":[{"id":"...","title":"...","slug":"...","blocks":[...]}]},"reply":"short reply in the user's language"}
-Homepage blocks are stored in site.blocks. Independently navigable subpages are stored in site.pages. Use exactly one homepage walkthrough and no subpage walkthroughs.
+{"site":{"v":1,"meta":{"title":"...","language":"da|en|es|de|fr","theme":{"accent":"#RRGGBB","background":"#RRGGBB","backgroundStyle":"linear-gradient(...)","surface":"#RRGGBB","text":"#RRGGBB","font":"sans|serif","mode":"light|dark","radius":"medium|large"},"animation":{"level":"standard","scroll":false,"floatingImages":false,"threeD":false,"animatedText":true}},"blocks":[...],"pages":[{"id":"...","title":"...","slug":"...","blocks":[...]}]},"reply":"short reply in the user's language"}
+Homepage blocks are stored in site.blocks. Independently navigable subpages are stored in site.pages.
 
 SUPPORTED BLOCKS:
 - hero: {id,type:"hero",title,text,cta,image?}
@@ -44,71 +30,24 @@ SUPPORTED BLOCKS:
 - map: {id,type:"map",title,address}
 - pricing: {id,type:"pricing",title,items:[{t,d,price}]}
 - team: {id,type:"team",title,items:[{t,d}]}
-- threeD: {id,type:"threeD",title,text,shape:"walkthrough",journey:"barber|home|clothing|gym|restaurant|automotive|trade|generic",color:"#RRGGBB",scrollMode:true,stages:[{title,text},{title,text},{title,text},{title,text},{title,text},{title,text}]} (exactly six concise camera-stage captions in the website language; the 3D scene uses procedural geometry only)
-Do not emit unsupported block types or fields. Do not add a threeD block to subpages. Do not add empty or duplicate blocks.
+Never emit unsupported block types or fields.
 
-NEW WEBSITE GENERATION:
-Create a complete, persuasive business website with a coherent homepage and 3–6 useful subpages when the business warrants them. Prefer homepage sections in this order: hero, the single threeD walkthrough, features, services, about, steps, FAQ, CTA, contact. Adapt the sections to the business; do not force irrelevant content. Add dedicated pages such as services, about, gallery, booking, pricing or contact only when they provide useful unique content. Booking requests must have a dedicated page with slug "booking" and a booking block, plus a homepage booking CTA. Never imply that a booking is confirmed unless a real-time booking integration confirms it.
-Write natural, specific copy that explains what the business does, who it serves, its services and the next step. Avoid generic AI filler and repeated CTA wording. Keep all copy in one consistent language. Detect the website language from the user's explicit choice or business brief; support Danish and English especially, plus Spanish, German and French. Reply in the user's latest language.
-Use genuine, supplied business facts only. Never invent contact details, addresses, prices, opening hours, staff, reviews, ratings, certifications, awards, guarantees, years of experience or social links. Only add a map for an explicitly supplied full address. Only add reviews when actual review text, names and ratings were supplied. Only add pricing when exact prices were supplied. Only add team members when names and roles were supplied. Add WhatsApp only when the user confirms the supplied phone number is WhatsApp-enabled.
+GENERATION:
+Create a complete website with a coherent homepage and 3–6 useful subpages when the business warrants them. Prefer a homepage flow of hero, features, services, about, process/steps, FAQ, CTA and contact, adapting to the business. Add dedicated pages only when they contain useful unique content. Booking requests require a dedicated booking page and booking block, plus a homepage CTA. Never imply that a booking is confirmed unless a real integration confirms it.
+Write specific, natural copy explaining what the business does, who it serves, its services and the next step. Keep all copy in one consistent language. Support Danish, English, Spanish, German and French; detect the requested language and reply in the user's latest language.
+Use supplied business facts only. Never invent contact details, addresses, prices, opening hours, staff, reviews, ratings, certifications, awards, guarantees, years of experience or social links. Only add a map for an explicitly supplied full address. Only add reviews, pricing or team members when the relevant real details were supplied. Add WhatsApp only when the user confirms the supplied phone number is WhatsApp-enabled.
 Images: use only existing or valid supplied image references/URLs. Never invent image URLs, fake premises or irrelevant stock imagery. Preserve real image references on edits.
 
 EDITING:
-Use the latest request together with the conversation context. Short replies such as "yes", "all", "everything" or "do that" refer to the immediately preceding proposal. For targeted edits, preserve unrelated blocks, IDs, pages, slugs, contact details and working features. For a full redesign, update the complete visual system and relevant site content, not just buttons. Return the complete updated site JSON, including all pages. Preserve IDs and slugs where possible. Do not claim a change unless it appears in the returned JSON.
+Use the latest request with conversation context. Short replies such as "yes", "all", "everything" or "do that" refer to the immediately preceding proposal. For targeted edits, preserve unrelated blocks, IDs, pages, slugs, contact details and working features. For a full redesign, update the complete visual system and relevant content, not just buttons. Return the complete updated site JSON, including all pages. Preserve IDs and slugs where possible. Do not claim a change unless it appears in the returned JSON.
 
-QUALITY CHECK BEFORE RETURNING:
-1. Correct business category and matching 3D journey; one homepage walkthrough only, zero subpage 3D blocks.
-2. The scene tells a clear exterior-to-interior story and uses category-specific props, not a generic house or orb.
-3. No competing pinned scenes or scroll engines.
-4. Consistent language, useful content, accurate facts, coherent page navigation and working CTAs supported by the renderer.
-5. Distinct art direction, readable contrast, responsive mobile composition and varied section layouts.
-6. Valid complete JSON only. `;
-
-const CLAUDE_WEBSITE_SYSTEM = SYSTEM.replace(
-  "You are PRIME WEBS AI, a professional AI website strategist and generator.",
-  "You are Claude, the backup website-generation engine for PRIME WEBS AI. Gemini is the primary provider. Use this backup only when Gemini is temporarily unavailable or returns invalid output. Preserve the same single-homepage-walkthrough product contract."
-) + "\\nReturn only a valid JSON object with keys site and reply. Do not include markdown fences.";
-
-function validateWebsiteResponse(rawText, provider) {
-  const parsed = extractJSON(rawText);
-  if (!parsed.site || !Array.isArray(parsed.site.blocks) || !parsed.site.meta) {
-    throw new Error(provider + " returnerede en ufuldstændig hjemmeside.");
-  }
-  return parsed;
-}
-
-function canUseClaudeFallback(error) {
-  // Claude is a paid resilience fallback for temporary failures, quota limits,
-  // and unavailable model endpoints. Invalid credentials (401/403) remain visible.
-  const status = Number(error && error.status || 0);
-  return !status || [404, 408, 429, 500, 502, 503, 504].includes(status);
-}
-
-async function callClaudeWebsite(task) {
-  if (!ANTHROPIC_API_KEY) throw new Error("Claude-fallback mangler ANTHROPIC_API_KEY i Vercel.");
-  const upstream = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "x-api-key": ANTHROPIC_API_KEY,
-      "anthropic-version": "2023-06-01"
-    },
-    body: JSON.stringify({
-      model: ANTHROPIC_MODEL,
-      max_tokens: 8192,
-      system: CLAUDE_WEBSITE_SYSTEM,
-      messages: [{ role: "user", content: task }]
-    }),
-    signal: AbortSignal.timeout(28000)
-  });
-  const result = await upstream.json().catch(() => ({}));
-  if (!upstream.ok) {
-    const error = new Error(result && result.error && result.error.message || "Claude kunne ikke generere hjemmesiden.");
-    error.status = upstream.status;
-    throw error;
-  }
-  return (result.content || []).filter(part => part.type === "text").map(part => part.text || "").join("\\n");
-}
+QUALITY CHECK:
+1. No 3D blocks, WebGL, Three.js or pinned walkthroughs.
+2. Valid complete JSON and all supported fields.
+3. Correct business category, factual content and consistent language.
+4. Coherent page navigation and working CTAs supported by the renderer.
+5. Distinct design, readable contrast and responsive mobile composition.
+6. Do not report success for incomplete or invalid output.`;
 
 function extractJSON(text) {
   const cleaned = String(text || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
@@ -166,81 +105,6 @@ function classifyBusinessJourney(description) {
   return "generic";
 }
 
-const WALKTHROUGH_STAGE_FALLBACKS = {
-  home: [
-    ["Ankomst","Se ejendommen udefra, og nærm dig indgangen."],
-    ["Facade","Få overblik over arkitekturen og indgangspartiet."],
-    ["Taget åbner","Tagfladerne løftes, så rummene kommer til syne."],
-    ["Opholdsrum","Bevæg dig ind i boligens centrale opholdsareal."],
-    ["Soveværelse","Se soveværelsets indretning og materialer."],
-    ["Køkken og afslutning","Fortsæt gennem køkkenet og oplev helheden."]
-  ],
-  automotive: [
-    ["Ankomst","Kom ind fra vejen og se værkstedets facade."],
-    ["Indkørsel","Følg kameraet gennem porten til værkstedsområdet."],
-    ["Modtagelse","Se området hvor bilen modtages og klargøres."],
-    ["Værkstedsplads","Bevæg dig ind mellem lifte og arbejdsstationer."],
-    ["Serviceområde","Se værktøj og udstyr til bilens service."],
-    ["Motor og afslutning","Kom tæt på det tekniske arbejde og se værkstedet samlet."]
-  ],
-  barber: [
-    ["Ankomst","Se salonen udefra og nærm dig indgangen."],
-    ["Indgang","Træd ind i salonens velkomstområde."],
-    ["Barberstole","Se stolene og de vigtigste arbejdsstationer."],
-    ["Spejle og stationer","Bevæg dig forbi spejle og stylingpladser."],
-    ["Vask og pleje","Oplev området til hårvask og pleje."],
-    ["Salonen samlet","Få et samlet overblik over salonens indretning."]
-  ],
-  gym: [
-    ["Ankomst","Se træningsstedet udefra og nærm dig indgangen."],
-    ["Indgang","Træd ind i receptionen og velkomstområdet."],
-    ["Cardio","Se løbebånd og konditionsområdet."],
-    ["Styrketræning","Bevæg dig gennem maskiner og vægte."],
-    ["Frie vægte","Kom tæt på håndvægte og træningsstationer."],
-    ["Træningsgulvet","Få et samlet overblik over træningsmiljøet."]
-  ],
-  clothing: [
-    ["Ankomst","Se butikken udefra og nærm dig indgangen."],
-    ["Indgang","Træd ind i butikkens første udstillingsområde."],
-    ["Kollektioner","Se tøjstativer og udvalgte kollektioner."],
-    ["Udstilling","Bevæg dig gennem butikkens centrale område."],
-    ["Prøverum","Se prøverumsområdet og detaljerne."],
-    ["Butikken samlet","Få et samlet overblik over butikkens univers."]
-  ],
-  restaurant: [
-    ["Ankomst","Se restauranten udefra og nærm dig indgangen."],
-    ["Indgang","Træd ind i restaurantens velkomstområde."],
-    ["Spiseområde","Se borde og siddepladser i restauranten."],
-    ["Bar og servering","Bevæg dig forbi baren og serveringsområdet."],
-    ["Køkken","Kom tættere på køkkenets arbejdsområde."],
-    ["Gæsteoplevelsen","Få et samlet overblik over restaurantens atmosfære."]
-  ],
-  trade: [
-    ["Ankomst","Se virksomheden udefra og nærm dig arbejdsstedet."],
-    ["Indgang","Træd ind i værkstedet eller arbejdsområdet."],
-    ["Materialer","Se de materialer og løsninger arbejdet kræver."],
-    ["Arbejdsstation","Bevæg dig gennem det centrale arbejdsområde."],
-    ["Værktøj","Kom tæt på værktøjet og håndværket."],
-    ["Arbejdet samlet","Få et samlet overblik over virksomhedens arbejdsområde."]
-  ],
-  generic: [
-    ["Ankomst","Se virksomheden udefra og nærm dig indgangen."],
-    ["Indgang","Træd ind i virksomhedens velkomstområde."],
-    ["Hovedområde","Se det centrale område og dets vigtigste funktioner."],
-    ["Detaljer","Bevæg dig tættere på de vigtigste elementer."],
-    ["Arbejdsområde","Oplev området hvor virksomheden udfører sit arbejde."],
-    ["Helhedsindtryk","Få et samlet overblik over virksomhedens miljø."]
-  ]
-};
-function normalizeWalkthroughStages(value, journey) {
-  const fallback = WALKTHROUGH_STAGE_FALLBACKS[journey] || WALKTHROUGH_STAGE_FALLBACKS.generic;
-  return Array.from({ length: 6 }, (_, index) => {
-    const item = Array.isArray(value) ? value[index] : null;
-    const base = fallback[index];
-    return { title: str(item && item.title || base[0], 80), text: str(item && item.text || base[1], 240) };
-  });
-}
-
 function sanitizeSite(site, fallbackLanguage, businessContext='') {
   const meta = site.meta || {};
   const t = meta.theme || {};
@@ -259,8 +123,8 @@ function sanitizeSite(site, fallbackLanguage, businessContext='') {
         mode: t.mode === "dark" ? "dark" : "light",
         radius: t.radius === "large" ? "large" : "medium"
       },
-      // 3D-first is a platform invariant, not an optional generator preference.
-      animation: { level: "immersive", scroll: true, floatingImages: true, threeD: true, animatedText: true }
+      // Stable baseline: ordinary pages and native browser scrolling; no 3D runtime.
+      animation: { level: "standard", scroll: false, floatingImages: false, threeD: false, animatedText: true }
     },
     blocks: []
   };
@@ -291,16 +155,6 @@ function sanitizeSite(site, fallbackLanguage, businessContext='') {
     } else if (b.type === "map") {
       const address = str(b.address, 300).trim();
       if (address) out.blocks.push({ id, type: "map", title: str(b.title || "Find os", 160), address });
-    } else if (b.type === "threeD") {
-      const shape = ["orb", "torus", "box", "knot", "barber-pole", "shampoo-bottle", "scissors", "barber-chair", "car", "wheel", "engine", "paint-roller", "paint-bucket", "work-lamp", "ceiling-lamp", "walkthrough"].includes(b.shape) ? b.shape : "walkthrough";
-      const journey = ["barber", "home", "clothing", "gym", "restaurant", "automotive", "trade", "generic"].includes(b.journey) ? b.journey : "generic";
-      const color = /^#[0-9a-fA-F]{6}$/.test(b.color || "") ? b.color : "#6D7CFF";
-      const isWalkthrough = shape === "walkthrough";
-      const modelData = !isWalkthrough && typeof b.modelData === "string" && /^data:model\/(gltf-binary|gltf\+json);base64,/i.test(b.modelData) && b.modelData.length <= 2800000 ? b.modelData : "";
-      const modelUrl = !isWalkthrough && typeof b.modelUrl === "string" && /^https:\/\/dl\.polyhaven\.org\//i.test(b.modelUrl) ? str(b.modelUrl, 1000) : "";
-      const modelAsset = !isWalkthrough && ["barber-chair","barber-pole","salon-styling-chair","shampoo-backwash-unit","car","executive-sedan","grand-tourer","realistic-muscle-coupe","v12-grand-coupe","muscle-coupe","double-garage","car-lift","rolling-tool-chest","hydraulic-floor-jack","wheel-balancer","garage-workbench","engine-hoist","mechanic-creeper","v8-engine","alloy-wheel"].includes(b.modelAsset) ? b.modelAsset : "";
-      const stages = normalizeWalkthroughStages(b.stages, journey);
-      out.blocks.push({ id, type: "threeD", title: str(b.title || "Oplev det i 3D", 160), text: str(b.text || "", 500), shape, journey, color, scrollMode: b.scrollMode === true, stages, modelData, modelUrl, modelAsset, modelProvider: modelAsset ? "vinish.dev" : (modelUrl ? "Poly Haven" : ""), modelLicense: modelAsset ? "CC BY 4.0" : (modelUrl ? "CC0" : ""), modelFormat: b.modelFormat === "gltf" ? "gltf" : "glb", modelName: str(b.modelName || "", 120) });
     } else if (b.type === "booking") {
       out.blocks.push({ id, type: "booking", title: str(b.title || "Book en tid", 160), text: str(b.text || "Vælg en ydelse og ønsket tidspunkt.", 600), cta: str(b.cta || "Book en tid", 80) });
     } else if (b.type === "gallery") {
@@ -312,29 +166,9 @@ function sanitizeSite(site, fallbackLanguage, businessContext='') {
       out.blocks.push(o);
     }
   }
-  // Keep exactly one scroll-driven Three.js walkthrough on the homepage.
-  // Never create additional model viewers or competing pinned scenes.
-  const pageDescription = [businessContext, out.meta.title, ...out.blocks.flatMap(b => [b.title, b.text, ...(Array.isArray(b.items) ? b.items.map(i => i && (i.t + " " + i.d)) : [])])].join(" ").toLowerCase();
-  const defaultJourney = classifyBusinessJourney(pageDescription)
-  let firstThreeD = out.blocks.find(block => block.type === "threeD") || null;
-  out.blocks = out.blocks.filter(block => block.type !== "threeD" || block === firstThreeD);
-  if (!firstThreeD) {
-    const isEnglish = out.meta.language === "en";
-    const title = isEnglish ? "Experience the business in 3D" : "Oplev virksomheden i 3D";
-    const text = isEnglish ? "Explore the business in one immersive 3D scene as you scroll." : "Oplev virksomheden i én sammenhængende 3D-scene, mens du scroller.";
-    firstThreeD = { id: "pw-3d-" + Math.random().toString(36).slice(2, 9), type: "threeD", title, text, shape: "walkthrough", journey: defaultJourney, color: out.meta.theme.accent || "#F53394", scrollMode: true };
-    const heroIndex = out.blocks.findIndex(block => block.type === "hero");
-    out.blocks.splice(heroIndex >= 0 ? heroIndex + 1 : 0, 0, firstThreeD);
-  } else {
-    firstThreeD.shape = "walkthrough";
-    firstThreeD.journey = defaultJourney;
-    firstThreeD.modelData = "";
-    firstThreeD.modelUrl = "";
-    firstThreeD.modelProvider = "";
-    firstThreeD.modelLicense = "";
-    firstThreeD.scrollMode = true;
-  }
-  out.meta.animation = { level: "immersive", scroll: true, floatingImages: true, threeD: true, animatedText: true };
+  // Standard-builder baseline: reject all legacy 3D blocks and keep animation optional.
+  out.blocks = out.blocks.filter(block => block.type !== "threeD" && block.type !== "garage3D");
+  out.meta.animation = { level: "standard", scroll: false, floatingImages: false, threeD: false, animatedText: true };
   if (!out.blocks.length) throw new Error("AI'en returnerede ingen gyldige blokke.");
   // Preserve and sanitize independently navigable pages returned by the AI.
   out.pages = (Array.isArray(site.pages) ? site.pages : []).slice(0, 8).map((page, index) => {
@@ -344,7 +178,7 @@ function sanitizeSite(site, fallbackLanguage, businessContext='') {
       .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 50);
     if (!slug) return null;
     const clean = sanitizeSite({ meta: { title: str(page.title || slug, 120), language: out.meta.language, theme: out.meta.theme }, blocks: page.blocks }, out.meta.language);
-    const pageBlocks = clean.blocks.filter(block => block.type !== "threeD");
+    const pageBlocks = clean.blocks.filter(block => block.type !== "threeD" && block.type !== "garage3D");
     return { id: str(page.id, 40) || Math.random().toString(36).slice(2, 9), title: str(page.title || slug, 120), slug, blocks: pageBlocks };
   }).filter(Boolean);
   return out;
@@ -391,7 +225,7 @@ module.exports = async (req, res) => {
   } catch (_) {
     return res.status(503).json({ error: "Kunne ikke kontrollere din Supabase-session." });
   }
-  // Gemini is the required primary provider. Claude is a paid emergency fallback only.
+  // Gemini is the only configured AI provider.
   const body = req.body || {};
   const action = body.action;
   if (!["generate", "edit"].includes(action)) return res.status(400).json({ error: "Ukendt AI-handling." });
@@ -401,81 +235,61 @@ module.exports = async (req, res) => {
   if (action === "edit" && (!body.site || !body.message)) {
     return res.status(400).json({ error: "Hjemmeside eller ændringsbesked mangler." });
   }
-  if (!GEMINI_API_KEY && !ANTHROPIC_API_KEY) {
-    return res.status(503).json({ error: "AI-generatoren er ikke konfigureret. Tilføj GEMINI_API_KEY eller ANTHROPIC_API_KEY i Vercel." });
+  if (!GEMINI_API_KEY) {
+    return res.status(503).json({ error: "AI-generatoren er ikke konfigureret. Tilføj GEMINI_API_KEY i Vercel." });
   }
 
   const task = action === "generate"
-    ? "Create a complete PRIME WEBS 3D-FIRST BUSINESS WEBSITE. This is not a normal flat website request. The primary deliverable is a cinematic, scroll-driven Three.js walkthrough (shape walkthrough, scrollMode true) plus the supporting business pages and functions. Return the complete site JSON.\\nBusiness: " + String(body.name).slice(0, 160) +
+    ? "Create a complete, polished, responsive business website using the standard PrimeWebs website format. Do not create any 3D, Three.js, WebGL, pinned scroll scenes or 3D blocks. Return the complete site JSON.\\nBusiness: " + String(body.name).slice(0, 160) +
       "\\nDescription: " + String(body.description || "").slice(0, 5000) +
       "\\nStyle preference: " + String(body.style || "Moderne").slice(0, 40) + extra(body)
-    : "Act as PRIME WEBS 3D website builder and chat. The product only creates immersive, scroll-driven 3D websites. If the user says build/rebuild/redesign the website, rebuild the current project as a complete 3D-first business experience; never turn it into an ordinary flat site. For targeted edits preserve unrelated content and functions, and always retain/repair the primary walkthrough scene. Return the complete updated site JSON.\\nCurrent site: " +
+    : "Act as the PrimeWebs standard website builder and editor. The product baseline is a reliable responsive business website, not a 3D builder. Never add or preserve 3D blocks, Three.js, WebGL or pinned walkthroughs. For targeted edits preserve unrelated content and functions. Return the complete updated site JSON.\\nCurrent site: " +
       JSON.stringify(body.site).slice(0, 24000) + "\\nRecent conversation context (oldest first): " + JSON.stringify(Array.isArray(body.history) ? body.history.slice(-14).map(x => ({ role: x.r === "u" ? "user" : "assistant", text: String(x.t || "").slice(0, 1600) })) : []).slice(0, 16000) + "\\nLatest user request: " + String(body.message).slice(0, 3000);
 
   try {
-    let parsed = null;
-    let websiteProvider = "";
-    let primaryError = null;
-
-    if (GEMINI_API_KEY && activeGeminiRequests < MAX_GEMINI_CONCURRENCY) {
-      activeGeminiRequests++;
-      try {
-        try {
-          const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(GEMINI_MODEL) + ":generateContent?key=" + encodeURIComponent(GEMINI_API_KEY), {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({
-              systemInstruction: { parts: [{ text: SYSTEM + "\\nReturn only a JSON object with keys site and reply." }] },
-              contents: [{ role: "user", parts: [{ text: task }] }],
-              generationConfig: { responseMimeType: "application/json", temperature: 0.6, maxOutputTokens: 8192 }
-            }),
-            // One bounded attempt; no automatic retry storm against Gemini.
-            signal: AbortSignal.timeout(25000)
-          });
-          const result = await upstream.json().catch(() => ({}));
-          if (!upstream.ok) {
-            const error = new Error(result && result.error && result.error.message || "Gemini afviste forespørgslen.");
-            error.status = upstream.status;
-            throw error;
-          }
-          const raw = (result.candidates || []).flatMap(candidate => candidate.content && candidate.content.parts || []).map(part => part.text || "").join("\\n");
-          parsed = validateWebsiteResponse(raw, "Gemini");
-          websiteProvider = "gemini";
-        } catch (error) {
-          primaryError = error;
-        }
-      } finally {
-        activeGeminiRequests = Math.max(0, activeGeminiRequests - 1);
-      }
-    } else if (GEMINI_API_KEY) {
-      // A local concurrency limit must not block the configured Claude fallback.
-      primaryError = new Error("Gemini har allerede det maksimale antal samtidige forespørgsler.");
-      primaryError.status = 429;
+    if (activeGeminiRequests >= MAX_GEMINI_CONCURRENCY) {
+      return res.status(429).json({ error: "Generatoren er optaget lige nu. Vent et øjeblik, og prøv igen." });
     }
-
-    if (!parsed) {
-      if (!ANTHROPIC_API_KEY) {
-        throw new Error((primaryError && primaryError.message || "Gemini er utilgængelig.") + " Claude-fallback er ikke konfigureret.");
+    activeGeminiRequests++;
+    let parsed;
+    try {
+      const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(GEMINI_MODEL) + ":generateContent?key=" + encodeURIComponent(GEMINI_API_KEY), {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: SYSTEM + "\\nReturn only a JSON object with keys site and reply." }] },
+          contents: [{ role: "user", parts: [{ text: task }] }],
+          generationConfig: { responseMimeType: "application/json", temperature: 0.6, maxOutputTokens: 8192 }
+        }),
+        signal: AbortSignal.timeout(25000)
+      });
+      const result = await upstream.json().catch(() => ({}));
+      if (!upstream.ok) {
+        const error = new Error(result && result.error && result.error.message || "Gemini afviste forespørgslen.");
+        error.status = upstream.status;
+        throw error;
       }
-      if (primaryError && !canUseClaudeFallback(primaryError)) throw primaryError;
-      const claudeRaw = await callClaudeWebsite(task);
-      parsed = validateWebsiteResponse(claudeRaw, "Claude");
-      websiteProvider = "claude-fallback";
+      const raw = (result.candidates || []).flatMap(candidate => candidate.content && candidate.content.parts || []).map(part => part.text || "").join("\\n");
+      parsed = validateWebsiteResponse(raw, "Gemini");
+    } finally {
+      activeGeminiRequests = Math.max(0, activeGeminiRequests - 1);
     }
+    const websiteProvider = "gemini";
 
     const businessContext = action === "generate"
       ? [body.name, body.description, body.industry, body.services].filter(Boolean).join(" ")
       : [body.site && body.site.meta && body.site.meta.title, body.message, ...((body.site && body.site.blocks) || []).flatMap(b => [b && b.title, b && b.text])].filter(Boolean).join(" ");
     const safeSite = sanitizeSite(parsed.site, action === "generate" ? body.language : (body.site && body.site.meta && body.site.meta.language), businessContext);
     const reply = String(parsed.reply || (action === "generate" ? "Din hjemmeside er genereret. Fortæl mig, hvad du vil ændre." : "Ændringerne er udført.")).slice(0, 1000);
-    const conversationProvider = websiteProvider;
+    const conversationProvider = "gemini";
     return res.status(200).json({
       site: safeSite,
       reply,
-      providers: { website: websiteProvider, conversation: conversationProvider }
+      providers: { website: "gemini", conversation: "gemini" }
     });
   } catch (error) {
-    return res.status(500).json({ error: error.message || "Der opstod en fejl i AI-generatoren." });
+    const status = Number(error && error.status);
+    return res.status(status >= 400 && status < 600 ? status : 500).json({ error: error.message || "Der opstod en fejl i AI-generatoren." });
   }
 };
 
