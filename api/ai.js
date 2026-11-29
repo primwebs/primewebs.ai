@@ -427,7 +427,8 @@ module.exports = async (req, res) => {
             body: JSON.stringify({
               systemInstruction: { parts: [{ text: SYSTEM + "\\nReturn only a JSON object with keys site and reply." }] },
               contents: [{ role: "user", parts: [{ text: task }] }],
-              generationConfig: { responseMimeType: "application/json", temperature: 0.6, maxOutputTokens: 8192 }
+              // Gemini 3.8 removed temperature/topP/topK sampling parameters. Keep this config API-compatible.
+              generationConfig: { responseMimeType: "application/json", maxOutputTokens: 8192 }
             }),
             // One bounded attempt; no automatic retry storm against Gemini.
             signal: AbortSignal.timeout(25000)
