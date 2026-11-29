@@ -37,7 +37,7 @@ const Session={user:()=>({id:window.PWDB&&window.PWDB.user&&window.PWDB.user.id,
 const Credits={cost:{generate:6,edit:1},
   unlimited:()=>Session.can()||!!(window.PWDB&&window.PWDB.credits&&window.PWDB.credits.unlimited),
   balance(){return this.unlimited()?Infinity:(window.PWDB&&window.PWDB.credits?window.PWDB.credits.balance:Storage.get('pw.credits',50))},
-  async spend(a){if(this.unlimited())return true;const b=this.balance(),c=this.cost[a];if(b<c)return false;if(window.PWDB&&window.PWDB.spendCredits){const ok=await window.PWDB.spendCredits(c,a,'PRIME WEBS AI '+a);if(!ok)return false}else Storage.set('pw.credits',b-c);return true}};
+};
 // Projects: repository, samme interface mod database senere
 function projectContentKey(p){
   // IDs are deliberately excluded: this key detects the same saved website
