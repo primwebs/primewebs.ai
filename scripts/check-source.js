@@ -18,7 +18,8 @@ walk(root);
 
 for (const file of files) {
   execFileSync(process.execPath, ['--check', file], { stdio: 'inherit' });
-  process.stdout.write('✓ ' + path.relative(root, file) + '\n');
+  process.stdout.write('✓ ' + path.relative(root, file) + '
+');
 }
 
 const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
@@ -35,7 +36,11 @@ const contracts = [
   ['car repair businesses map to automotive scenes', classifyBusinessJourney('Build a website for a car repair garage') === 'automotive'],
   ['Spanish peluquería and barbería businesses map to barber scenes', classifyBusinessJourney('Peluquería y barbería en Málaga') === 'barber'],
   ['Spanish painter and plumber businesses map to trade scenes', classifyBusinessJourney('Pintor y fontanero') === 'trade'],
-  ['Spanish restaurant and gym businesses map to their own scenes', classifyBusinessJourney('Restaurante') === 'restaurant' && classifyBusinessJourney('Gimnasio') === 'gym'],\n  ['Europa in a mechanic business name never triggers the Spanish clothing word ropa', classifyBusinessJourney('Mechanic workshop Europa — car service and repairs') === 'automotive' && classifyBusinessJourney('Europa Mechanic Garage') === 'automotive'],\n  ['Europa in an unrelated business description never triggers clothing', classifyBusinessJourney('A café in Europa with a mechanic workshop next door') === 'restaurant'],\n  ['ropa remains recognized as a standalone Spanish clothing category', classifyBusinessJourney('Tienda de ropa en Málaga') === 'clothing'],\n  ['server-inserted walkthrough stages always contain six industry-specific captions', normalizeWalkthroughStages([], 'automotive').length === 6 && normalizeWalkthroughStages([], 'automotive')[3].title === 'Værkstedsplads' && normalizeWalkthroughStages([], 'trade')[4].title === 'Værktøj'],
+  ['Spanish restaurant and gym businesses map to their own scenes', classifyBusinessJourney('Restaurante') === 'restaurant' && classifyBusinessJourney('Gimnasio') === 'gym'],
+  ['Europa in a mechanic business name never triggers the Spanish clothing word ropa', classifyBusinessJourney('Mechanic workshop Europa — car service and repairs') === 'automotive' && classifyBusinessJourney('Europa Mechanic Garage') === 'automotive'],
+  ['Europa in an unrelated business description never triggers clothing', classifyBusinessJourney('A café in Europa with a mechanic workshop next door') === 'restaurant'],
+  ['ropa remains recognized as a standalone Spanish clothing category', classifyBusinessJourney('Tienda de ropa en Málaga') === 'clothing'],
+  ['server-inserted walkthrough stages always contain six industry-specific captions', normalizeWalkthroughStages([], 'automotive').length === 6 && normalizeWalkthroughStages([], 'automotive')[3].title === 'Værkstedsplads' && normalizeWalkthroughStages([], 'trade')[4].title === 'Værktøj'],
   ['client scene variants recognize Spanish trade specialties', app.includes('pintor|pintura') && app.includes('fontanero|fontaner') && app.includes('electricista') && app.includes('carpintero') && app.includes('albañil')],
   ['homepage wording alone never maps an unrelated business to home scenes', classifyBusinessJourney('Build a homepage for a dog groomer') === 'generic'],
   ['property businesses still map to home scenes', classifyBusinessJourney('Build a website for a real estate agency') === 'home'],
@@ -115,13 +120,16 @@ const architectureContracts = [
   ['legacy garage markup, styling and runtime have been removed', !app.includes('garage3D:b=>') && !app.includes('data-pw-garage') && !app.includes('.pw-garage-experience{')],
 ];
 for (const [name, ok] of architectureContracts) {
-  process.stdout.write((ok ? '✓ ' : '✗ ') + name + '\\n');
+  process.stdout.write((ok ? '✓ ' : '✗ ') + name + '\
+');
   if (!ok) failed = true;
 }
 
 for (const [name, ok] of contracts) {
-  process.stdout.write((ok ? '✓ ' : '✗ ') + name + '\n');
+  process.stdout.write((ok ? '✓ ' : '✗ ') + name + '
+');
   if (!ok) failed = true;
 }
 if (failed) process.exitCode = 1;
-else process.stdout.write('All source checks passed.\n');
+else process.stdout.write('All source checks passed.
+');
