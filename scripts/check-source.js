@@ -24,7 +24,6 @@ for (const file of files) {
 const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
 const adapter = fs.readFileSync(path.join(root, 'pw-supabase.js'), 'utf8');
 const ai = fs.readFileSync(path.join(root, 'api/ai.js'), 'utf8');
-const models = fs.readFileSync(path.join(root, 'api/models.js'), 'utf8');
 const { classifyBusinessJourney } = require(path.join(root, 'api/ai.js'));
 const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const styles = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
@@ -81,11 +80,8 @@ const contracts = [
   ['unused local demo website generator and mock templates are removed', !app.includes('DemoAI') && !app.includes('smartSite') && !app.includes('const mk=') && !app.includes('const STYLES=')],
   ['Gemini concurrency limit falls through to the configured Claude fallback', ai.includes('activeGeminiRequests < MAX_GEMINI_CONCURRENCY') && ai.includes('else if (GEMINI_API_KEY)') && ai.includes('primaryError.status = 429') && ai.includes('websiteProvider = "claude-fallback"')],
   ['website provider metadata reports when Claude handled generation and chat', ai.includes('website: websiteProvider, conversation: conversationProvider') && !ai.includes('sceneDirector')],
-  ['uploaded GLB walkthroughs retain the procedural scene as a visible fallback', app.includes("const hosts=[...document.querySelectorAll('[data-pw-three]')];") && app.includes("host.dataset.pwGlbLoaded==='true'") && app.includes("host.removeAttribute('data-model-src')")],
-  ['GLB takeover disposes the procedural WebGL renderer and its event handlers', app.includes('host.__pwDisposeProcedural=()=>{events.abort();') && app.includes("if(typeof host.__pwDisposeProcedural==='function')host.__pwDisposeProcedural()") && app.includes('signal:events.signal') && app.includes("host.addEventListener('pointerdown'")],
+  ['procedural walkthrough has no external GLB loader or public model proxy', !app.includes('GLTFLoader') && !app.includes('/api/models?asset=') && !app.includes('data-model-src')],
   ['one global smooth-scroll controller is used', app.split('new Lenis(').length === 2 && app.includes('lenis.on(\'scroll\',ScrollTrigger.update)')],
-  ['all automotive scene assets exist in the curated model catalogue', ['car','v12-grand-coupe','realistic-muscle-coupe','v8-engine','car-lift','rolling-tool-chest','garage-workbench','engine-hoist'].every(asset => models.includes('"'+asset+'"'))],
-  ['unavailable tire changer asset and dedicated dead controls are removed', !models.includes('"tire-changer"') && !app.includes('tire-changer_turntable') && !ai.includes('tire-changer')],
   ['one shared walkthrough renderer supports all industry journeys', app.includes("const makeWalkthrough=()=>") && app.includes('const cameraWaypoints=journey===') && app.includes('sampleCameraPath(p,0)') && app.includes('sampleCameraPath(p,1)') && app.includes("journey==='barber'") && app.includes("journey==='home'") && app.includes("journey==='clothing'") && app.includes("journey==='gym'") && app.includes("journey==='restaurant'") && app.includes("journey==='automotive'")],
   ['legacy flat split-hero design instruction removed', !ai.includes('For every new website, use the supplied PRIME WEBS visual reference')],
   ['3D-only contract governs website generation and chat rebuild requests', ai.includes('CORE PRODUCT RULE — ONE IMMERSIVE 3D WALKTHROUGH') && ai.includes('Subpages must contain ZERO threeD blocks')],
@@ -100,7 +96,7 @@ const contracts = [
   ['all industry camera paths contain nine cinematic beats', app.includes('if(cameraWaypoints.length!==9)') && app.includes('Nine cinematic camera beats')],
   ['house roof panels lift and fade during the walkthrough', app.includes('roofLift=3.4*MathUtils.smoothstep') && app.includes('roofMat.opacity=roofFade') && app.includes('homeRoofLeft.position.y=3.62+roofLift')],
   ['walkthrough stages are normalized to six captions for every industry', ai.includes('function normalizeWalkthroughStages') && ai.includes('Array.from({ length: 6 }') && ai.includes('stages, modelData')],
-  ['walkthrough scenes do not load external GLB or texture assets', ai.includes('const isWalkthrough = shape === "walkthrough"') && ai.includes('!isWalkthrough && typeof b.modelData') && app.includes("if(b.shape==='walkthrough')b={...b,modelAsset:'',modelData:'',modelUrl:''}")],
+  ['walkthrough scenes do not load external GLB or texture assets', ai.includes('const isWalkthrough = shape === "walkthrough"') && ai.includes('!isWalkthrough && typeof b.modelData') && app.includes("if(b.shape==='walkthrough')b={...b,modelAsset:'',modelData:'',modelUrl:''}") && app.includes("first.modelData='';") && app.includes("first.modelUrl='';")],
   ['PrimeWebs workspace restores its previous light blue and white palette', styles.includes('--bg:#f5f7fb!important') && styles.includes('--sf:#ffffff!important') && styles.includes('--ac:#5689d7!important') && styles.includes('.sd-dashboard .sd-welcome{background:#fff!important')],
   ['cinematic CSS and JavaScript assets use fresh cache versions', index.includes('styles.css?v=20261129-foundation-audit-v3') && index.includes('app.js?v=20261129-foundation-audit-v3')]
 ];
