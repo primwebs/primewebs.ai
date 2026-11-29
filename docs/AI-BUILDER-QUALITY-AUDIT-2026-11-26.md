@@ -1,4 +1,4 @@
- # PRIME WEBS AI — AI Builder and product quality audit
+# PRIME WEBS AI — AI Builder and product quality audit
 **Historical audit date:** 2026-11-26
 
 > This document began as a 26 November snapshot. The current implementation status is appended at the end; use `docs/AI-GENERATOR-CONTRACT.md` as the active generator rules.  
@@ -16,9 +16,9 @@
 - The server supports Gemini generation with Anthropic fallback, and an optional Anthropic conversational reply layer when Gemini is the active website provider.
 - Edit requests include the current site JSON and recent chat history.
 - The renderer already supports multi-page site data and blocks including hero, features, about, services, pricing, team, steps, FAQ, CTA, gallery, booking, contact, reviews, map and threeD.
-- Existing `ensureIndustry3D` adds industry-matched built-in 3D shapes (for example barber chair/pole, salon bottle/scissors, car/engine); `ensureIndustryImages` validates supplied image URLs/data and `keepImages` preserves existing images during edits. None of these functions retrieves new stock photographs or realistic 3D model files.
-- Hero/about images and gallery images can render when valid image URLs or stored image references already exist.
-- A Three.js scene renderer exists. It supports built-in shapes and can load an uploaded GLB/GLTF model supplied as data.
+- The active frontend invariant normalizes one procedural walkthrough for the business industry. Openverse stock-image retrieval is handled separately by `api/images.js`; it is not AI image generation.
+- Hero/about/service images can also be enriched from Openverse after the editor opens; existing user images are preserved. Galleries are not added automatically.
+- The active Three.js walkthrough is procedural-only. The dormant GLTFLoader, public model proxy and GLB upload UI were removed on 2026-11-29 because they conflicted with the current walkthrough contract.
 - The app has local project helpers, project deduplication logic, browser storage, and a Supabase persistence adapter.
 - Supabase tables include profiles, credit_accounts, projects, customers, user_settings, credit_transactions and booking_requests (verify exact live schema before any migration).
 - Existing UI modules include finance/invoice screens, lead tools and domain screens; their presence does not prove external payment, lead-data or hosting integrations exist.
@@ -39,13 +39,13 @@
 
 ### Visual quality, images and 3D
 11. **Real stock-image retrieval — PARTIAL.** `api/images.js` uses Openverse with commercial-use filtering, attribution metadata, a per-IP rate limit and a bounded timeout. This retrieves stock imagery; it is not AI image generation.
-12. **Image intent and placement — NEXT AFTER PROVIDER.** Search by business type, service, location/style and section; select relevant hero/service/gallery images rather than random decoration.
-13. **Image quality and licensing metadata — NEXT AFTER PROVIDER.** Keep source, creator/credit and source URL where required; reject broken, irrelevant or low-resolution results.
+12. **Image intent and placement — PARTIAL.** Openverse queries use industry/service terms and enrich selected image slots; per-section semantic ranking and more detailed visual QA remain next.
+13. **Image quality and licensing metadata — PARTIAL.** Openverse attribution, license and source URL are retained; relevance and resolution still need browser-level QA.
 14. **Responsive image delivery — NEXT.** Use suitable image sizes, lazy loading, aspect ratios and fallbacks; avoid huge base64 images in saved project JSON.
 15. **Background-image support — PARTIAL.** The current hero/about renderer supports an image beside content, but there is no confirmed general-purpose section background-image schema. Add it only with explicit sanitizer and renderer support.
 16. **External GLB catalog — REMOVED FROM ACTIVE WALKTHROUGH.** The current generator contract is procedural Three.js only. The unused public model proxy and dormant GLTFLoader runtime have been removed; the editor no longer offers a GLB upload that the walkthrough could not use.sting Three.js scene, rather than creating another canvas. Other categories continue to use their dedicated procedural environments until verified models are added.
-17. **Realistic 3D defaults — PARTIAL.** Barber and automotive journeys have a curated GLB path with procedural fallback. The house, gym, clothing, restaurant and trade environments remain procedural; their geometry and art direction still need visual QA and additional realistic assets.
-18. **3D loading and failure states — SOURCE IMPLEMENTED, RUNTIME QA REQUIRED.** The primary walkthrough imports the matching GLTFLoader, normalizes loaded model bounds, places the model inside the shared scene, and retains the procedural fallback on load failure. CDN availability, actual model responses, WebGL fallback, memory cleanup and mobile performance still require browser testing.
+17. **Procedural 3D defaults — PARTIAL.** All active industry journeys use procedural geometry and materials. Realism, richer props and scene art direction still need visual QA; external GLB assets are intentionally not used.
+18. **3D loading and failure states — PROCEDURAL RUNTIME.** The active walkthrough does not load external models. WebGL fallback, reduced-motion behavior, memory cleanup and mobile performance still require browser testing.
 19. **Motion/accessibility controls — PARTIAL.** Animation preferences and reduced-motion guidance exist. Verify every animation respects reduced motion and does not block scrolling, text or CTAs.
 20. **Visual design system — NEXT.** Improve varied section composition, typography, contrast, spacing and industry-specific art direction while preserving the current supported block schema.
 
@@ -92,10 +92,10 @@ The connected project was inspected without changing schema or data.
 
 
 ## Additional confirmed source-level findings
-- **Resolved on main (2026-11-26):** the Website Studio now reads `S.miniTab` and provides working Design, Billeder, Preview and Versioner panels. Design controls update the site theme and animation settings; Billeder lists hero/about/gallery image references and lets the user replace URLs; Preview supports desktop/mobile; Versioner can restore a snapshot. The media panel is not a stock-photo search or upload provider.
-- **Resolved/expanded on main (2026-11-26):** the existing visual section editor is now visible below the AI chat and live preview, with add/reorder/remove controls and editable fields. The GLB/GLTF upload input is now wired to FileReader and saves an embedded model up to 2 MB; external GLTF textures/files remain unsupported. This is still not a curated 3D asset library.
+- **Resolved on main (2026-11-26):** the Website Studio now reads `S.miniTab` and provides working Design, Billeder, Preview and Versioner panels. Design controls update the site theme and animation settings; Billeder lists hero/about/gallery image references and lets the user replace URLs; Preview supports desktop/mobile; Versioner can restore a snapshot. The media panel can upload supported images to Supabase Storage; Openverse stock-photo search is a separate API feature.
+- **Resolved/expanded on main (2026-11-26):** the existing visual section editor is now visible below the AI chat and live preview, with add/reorder/remove controls and editable fields. The earlier GLB/GLTF upload control was removed on 2026-11-29 because the required homepage walkthrough is procedural-only and the uploaded model was not rendered by the active scene.
 - The current 3D built-in barber chair is assembled from `BoxGeometry` and `CylinderGeometry` primitives. That explains why it can look blocky even though a Three.js scene and rotation controls exist. A realistic barber chair requires a proper model asset, not another primitive shape.
-- **Partially resolved on main (2026-11-26):** the Billeder panel is now a working manager for existing image URLs across the homepage and subpages. Automatic stock-photo retrieval, licensing metadata, image upload/storage optimization and image search are still not connected.
+- **Partially resolved on main (2026-11-26):** the Billeder panel is now a working manager for existing image URLs across the homepage and subpages. Openverse stock-photo retrieval and attribution metadata are now connected; automatic image optimization and detailed visual relevance QA remain open.
 - The generated contact form currently prepares a `mailto:` message and asks the visitor to press Send in their email app. It is not a server-delivered contact form. Booking requests, by contrast, have a Supabase RPC and a booking-request table.
 - Statistics currently describe local workspace/project counts and AI edit activity; they are not real visitor analytics from Google Analytics or another traffic provider.
 - The Domains UI explicitly says its search service is not active; displayed example TLD prices are static UI content and must not be treated as live quotes.
@@ -108,14 +108,14 @@ The connected project was inspected without changing schema or data.
 - **Workspace data:** finance records, leads, image references, saved invoices, invoice draft, invoice lines, finance profile, billing-period preference and work-mode preference are included in the existing owner user_settings JSON payload. Invoice draft writes occur on change/blur rather than on every keystroke.
 - **RLS performance:** applied migration 20261126225829_optimize_rls_auth_calls, wrapping stable auth helper calls in scalar SELECT expressions for nine policies. The performance advisor no longer reports the nine per-row auth re-evaluation warnings. Four unused indexes remain intentionally untouched because the workspace has low row counts and two indexes support admin rate-limit tables.
 - **Website Studio:** exposed the pre-existing visual section editor, added working Design/Billeder/Preview/Versioner tabs, made the 3D upload input functional, added multiline text editing and retained the existing chat/preview layout. Dashboard card typography and spacing received a restrained polish; the existing overall visual direction was preserved.
-- **Supabase media storage:** created the public-read `primewebs-media` bucket (20 MB file limit) with authenticated user-folder write/update/delete policies and owner access. The Billeder panel can upload JPG/PNG/WebP/GIF assets for hero/about/gallery and service-card images, and the 3D editor can upload GLB/GLTF files; project JSON stores public asset URLs rather than large image/model data URIs. Stock-photo search, automatic optimization and attribution management remain open.
+- **Supabase media storage:** created the public-read `primewebs-media` bucket (20 MB file limit) with authenticated user-folder write/update/delete policies and owner access. The Billeder panel can upload JPG/PNG/WebP/GIF assets for hero/about/gallery and service-card images; project JSON stores public asset URLs rather than large image data URIs. The 3D editor no longer offers GLB/GLTF uploads. Openverse stock search preserves attribution metadata.
 - **AI model and image discipline:** switched the default Claude fallback to the currently active `claude-sonnet-5` API model. The image pipeline no longer creates a gallery on every new website; by default it uses a small set of relevant unique images, and only adds a gallery when the user explicitly asks for images or an existing gallery needs filling. Automotive sites are excluded from generic stock imagery and generic 3D blocks; the dedicated garage experience remains their only animation.
 - **Automated checks:** added npm test source validation and a GitHub Actions workflow on pushes and pull requests. This is syntax and source-contract validation, not a substitute for browser-level end-to-end testing.
 
 ## Updated SiteDrop parity gaps
 
 Based on SiteDrop's public November 2026 product notes, the largest remaining gaps are:
-1. Stock-photo search/provider and automatic image optimization; direct user uploads now use Supabase Storage, with attribution preserved for sourced photos.
+1. Automatic image optimization and richer relevance QA; direct user uploads use Supabase Storage and Openverse stock results retain attribution.
 2. Full publication/hosting with isolated site URLs, custom-domain purchase/connection, DNS, SSL and rollback.
 3. A provider-backed Lead Finder with real business results, website-presence filtering, deduplication and export.
 4. A real contact-form inbox/server delivery and visitor analytics.
@@ -137,12 +137,12 @@ Do not count these as implemented until the provider/backend action is connected
 ## Generator architecture cleanup and 3D walkthrough update (2026-11-29)
 
 - Consolidated the oversized AI system prompt into one canonical 3D contract. The previous prompt contained conflicting instructions: one section required one homepage walkthrough and no subpage scenes, while a later section requested a walkthrough on every generated subpage. The sanitizer already removed subpage 3D blocks. The prompt now consistently requires exactly one homepage walkthrough and zero subpage 3D blocks.
-- Removed stale wording about a separate Claude 3D scene director and removed the unused `sceneDirector` provider metadata. Gemini remains the primary website generator and Claude remains the fallback website/chat provider.
+- Removed stale wording about a separate Claude 3D scene director and removed the unused `sceneDirector` provider metadata. Gemini is the preferred website JSON generator; Claude is the fallback/direct generator and provides the short editor chat reply after Gemini edits when configured.
 - Extracted business-to-3D journey classification into a testable helper. This fixes false matches caused by generic words such as “home” and the substring “car” in “carpenter”; regression cases now cover carpenters, car repair, homepages for unrelated businesses, and real-estate businesses.
-- Connected the existing curated GLB catalog to the shared walkthrough renderer for barber and automotive sites. One selected GLB is loaded into the same scene/camera journey; it does not create a second Three.js canvas. The renderer uses the same Three.js module source for the GLTF loader and the primary scene. Procedural scene geometry remains the fallback.
-- The model catalog's external source URLs and every model file have not yet been verified from a live browser session. Do not treat the curated GLB path as production-validated until barber and automotive websites are generated and inspected in a browser.
+- An earlier GLB catalog integration was removed on 2026-11-29. It conflicted with the procedural-only walkthrough rule and the loader path was dormant in the active runtime.
+- The active generator no longer depends on external model URLs or model downloads.
 - GitHub Actions source and quality checks passed on commit `4fa33045a8bccd27bc1adb5f0a704fdfbcf84c61`. These checks validate JavaScript syntax, source contracts and existing cloud-persistence regression tests; they are not browser-based visual or WebGL tests.
-- Vercel production deployment for that commit reported READY. A live visual test of the custom domain, GLB downloads, mobile rendering and all business journeys remains outstanding.
+- Vercel production deployment for the earlier commit reported READY. Mobile visual QA and all business journeys remain outstanding.
 
 
 ## Current verification update — 2026-11-29
