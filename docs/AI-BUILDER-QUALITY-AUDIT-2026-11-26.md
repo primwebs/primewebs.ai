@@ -1,5 +1,7 @@
-# PRIME WEBS AI — AI Builder and product quality audit
-**Date:** 2026-11-26  
+ # PRIME WEBS AI — AI Builder and product quality audit
+**Historical audit date:** 2026-11-26
+
+> This document began as a 26 November snapshot. The current implementation status is appended at the end; use `docs/AI-GENERATOR-CONTRACT.md` as the active generator rules.  
 **Scope:** Existing main-branch implementation, with the current AI editor context improvement recorded on `feature/ai-visual-chat-upgrade-20261126`. This is an implementation audit, not a claim that every item has passed browser-level QA.
 
 ## Guardrails
@@ -36,12 +38,12 @@
 10. **Regression prompt suite — NEXT.** Add repeatable Danish and English test cases for generation, short follow-ups, targeted edits, full redesigns, booking and multi-page preservation.
 
 ### Visual quality, images and 3D
-11. **Real stock-image retrieval — BLOCKED BY MISSING PROVIDER.** The renderer accepts image URLs, but the AI prompt currently forbids inventing URLs and only permits existing images. There is no confirmed stock-image search provider/API in the current server code. Add a server-side image provider (for example Pexels/Unsplash with a server-side key) before promising automatic real photos.
+11. **Real stock-image retrieval — PARTIAL.** `api/images.js` uses Openverse with commercial-use filtering, attribution metadata, a per-IP rate limit and a bounded timeout. This retrieves stock imagery; it is not AI image generation.
 12. **Image intent and placement — NEXT AFTER PROVIDER.** Search by business type, service, location/style and section; select relevant hero/service/gallery images rather than random decoration.
 13. **Image quality and licensing metadata — NEXT AFTER PROVIDER.** Keep source, creator/credit and source URL where required; reject broken, irrelevant or low-resolution results.
 14. **Responsive image delivery — NEXT.** Use suitable image sizes, lazy loading, aspect ratios and fallbacks; avoid huge base64 images in saved project JSON.
 15. **Background-image support — PARTIAL.** The current hero/about renderer supports an image beside content, but there is no confirmed general-purpose section background-image schema. Add it only with explicit sanitizer and renderer support.
-16. **Curated 3D asset catalog — IMPLEMENTED IN SOURCE, EXTERNAL AVAILABILITY UNVERIFIED.** `api/models.js` contains licensed barber and automotive GLB entries. The active walkthrough renderer now selects one relevant curated asset for barber and automotive journeys and loads it into the existing Three.js scene, rather than creating another canvas. Other categories continue to use their dedicated procedural environments until verified models are added.
+16. **External GLB catalog — REMOVED FROM ACTIVE WALKTHROUGH.** The current generator contract is procedural Three.js only. The unused public model proxy and dormant GLTFLoader runtime have been removed; the editor no longer offers a GLB upload that the walkthrough could not use.sting Three.js scene, rather than creating another canvas. Other categories continue to use their dedicated procedural environments until verified models are added.
 17. **Realistic 3D defaults — PARTIAL.** Barber and automotive journeys have a curated GLB path with procedural fallback. The house, gym, clothing, restaurant and trade environments remain procedural; their geometry and art direction still need visual QA and additional realistic assets.
 18. **3D loading and failure states — SOURCE IMPLEMENTED, RUNTIME QA REQUIRED.** The primary walkthrough imports the matching GLTFLoader, normalizes loaded model bounds, places the model inside the shared scene, and retains the procedural fallback on load failure. CDN availability, actual model responses, WebGL fallback, memory cleanup and mobile performance still require browser testing.
 19. **Motion/accessibility controls — PARTIAL.** Animation preferences and reduced-motion guidance exist. Verify every animation respects reduced motion and does not block scrolling, text or CTAs.
@@ -141,3 +143,30 @@ Do not count these as implemented until the provider/backend action is connected
 - The model catalog's external source URLs and every model file have not yet been verified from a live browser session. Do not treat the curated GLB path as production-validated until barber and automotive websites are generated and inspected in a browser.
 - GitHub Actions source and quality checks passed on commit `4fa33045a8bccd27bc1adb5f0a704fdfbcf84c61`. These checks validate JavaScript syntax, source contracts and existing cloud-persistence regression tests; they are not browser-based visual or WebGL tests.
 - Vercel production deployment for that commit reported READY. A live visual test of the custom domain, GLB downloads, mobile rendering and all business journeys remains outstanding.
+
+
+## Current verification update — 2026-11-29
+
+The following changes were made in the audit branch after inspecting the current source and live Supabase project:
+
+- **Generator rules consolidated:** `docs/AI-GENERATOR-CONTRACT.md` is now the active rule document. It records the procedural-only 3D walkthrough, industry-specific scenes, six captions, nine camera beats, multi-page site rules, no invented business facts, and the actual Gemini/Claude responsibilities.
+- **Gemini/Claude responsibilities:** Gemini remains the preferred website JSON generator. Claude is the fallback/direct generator when required and now provides the concise editor chat reply after Gemini edits when the Anthropic key is configured. Claude must not hide invalid Gemini credentials.
+- **3D consistency:** Removed the dead GLTFLoader module, the unused public `/api/models` proxy, the GLB upload control and stale model assignments. Both server and client normalize the homepage to one procedural walkthrough; subpages have no walkthrough blocks.
+- **Build speed:** Optional Openverse enrichment now runs after the project opens in the editor and is skipped if the user has edited the project in the meantime. It no longer delays the first usable preview.
+- **Builder honesty:** Removed the fabricated idle sample site and invented experience/review metrics. The idle preview now states that the real site will appear after generation.
+- **Contact accuracy:** New customer websites no longer inherit PRIME WEBS support phone/email when the customer has not supplied contact information.
+- **Credit enforcement:** The AI API checks the signed-in user's credit account before calling a model and charges through `spend_credits` after a successful response. Generate costs 6; edit costs 1. Owner/admin roles are unlimited server-side; the browser no longer performs a second deduction.
+- **Project duplicates:** Exact duplicate website content now collapses to one card while preserving the most complete history/chat/future arrays. Distinct site versions remain separate. No database rows are deleted.
+- **Workspace theme:** Added final light-blue/white overrides for secondary page heroes and AI editor surfaces; generated customer-site themes remain isolated.
+- **Image endpoint:** Openverse requests are rate-limited per IP and have a six-second upstream timeout aligned with the client.
+- **CI:** Added AI route and project-deduplication tests and removed the duplicate workflow that ran the same `npm test` suite twice.
+
+### Live checks and remaining gaps
+
+- Live Supabase was inspected read-only. The `primewebs-media` bucket exists and has the intended allowed MIME types. The malformed quote in the tracked migration has been corrected.
+- The live database records six migrations, but only two migration SQL files are tracked. The initial core schema and four historical migrations are missing from the repository. See `docs/SUPABASE-MIGRATION-DRIFT-2026-11-29.md`. This remains a recovery/reproducibility gap; no production DDL was applied.
+- The security advisor flags the public `submit_booking` SECURITY DEFINER RPC. It is intentionally callable by `anon` for public booking forms and validates the site key and input, but it still needs a dedicated abuse/rate-limit layer.
+- Supabase Auth leaked-password protection is disabled. Enable it in Auth settings.
+- A logged-in production Build has not yet been run in the real owner session. CI tests exercise the API route with mocked Supabase/Gemini/Claude responses; they do not prove the live keys, live account credits and production generation all work together.
+- Domain/DNS/SSL publishing, full lead-data retrieval, payments/subscriptions, visitor analytics, booking availability and automatic booking notifications remain incomplete.
+
