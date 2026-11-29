@@ -121,7 +121,11 @@ function extractJSON(text) {
 // --- Sikkerhed: begrænsning og validering ---
 const hits = new Map();
 const WINDOW_MS = 60 * 1000;
-const MAX_PER_WINDOW = 12;
+const MAX_PER_WINDOW = 8;
+// Vercel may run several warm instances; this cap limits simultaneous Gemini
+// requests per instance so bursts do not stampede the upstream model.
+const MAX_GEMINI_CONCURRENCY = 2;
+let activeGeminiRequests = 0;
 function rateLimited(ip) {
   const now = Date.now();
   const list = (hits.get(ip) || []).filter(t => now - t < WINDOW_MS);
@@ -335,29 +339,37 @@ module.exports = async (req, res) => {
     let primaryError = null;
 
     if (GEMINI_API_KEY) {
+      if (activeGeminiRequests >= MAX_GEMINI_CONCURRENCY) {
+        return res.status(429).json({ error: "AI-generatoren har travlt lige nu. Vent 10 sekunder, og prøv igen." });
+      }
+      activeGeminiRequests++;
       try {
-        const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(GEMINI_MODEL) + ":generateContent?key=" + encodeURIComponent(GEMINI_API_KEY), {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: SYSTEM + "\\nReturn only a JSON object with keys site and reply." }] },
-            contents: [{ role: "user", parts: [{ text: task }] }],
-            generationConfig: { responseMimeType: "application/json", temperature: 0.6, maxOutputTokens: 8192 }
-          }),
-          // Reserve enough of the 60-second function budget for Claude to take over.
-          signal: AbortSignal.timeout(25000)
-        });
-        const result = await upstream.json().catch(() => ({}));
-        if (!upstream.ok) {
-          const error = new Error(result && result.error && result.error.message || "Gemini afviste forespørgslen.");
-          error.status = upstream.status;
-          throw error;
+        try {
+          const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(GEMINI_MODEL) + ":generateContent?key=" + encodeURIComponent(GEMINI_API_KEY), {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: SYSTEM + "\\nReturn only a JSON object with keys site and reply." }] },
+              contents: [{ role: "user", parts: [{ text: task }] }],
+              generationConfig: { responseMimeType: "application/json", temperature: 0.6, maxOutputTokens: 8192 }
+            }),
+            // One bounded attempt; no automatic retry storm against Gemini.
+            signal: AbortSignal.timeout(25000)
+          });
+          const result = await upstream.json().catch(() => ({}));
+          if (!upstream.ok) {
+            const error = new Error(result && result.error && result.error.message || "Gemini afviste forespørgslen.");
+            error.status = upstream.status;
+            throw error;
+          }
+          const raw = (result.candidates || []).flatMap(candidate => candidate.content && candidate.content.parts || []).map(part => part.text || "").join("\\n");
+          parsed = validateWebsiteResponse(raw, "Gemini");
+          websiteProvider = "gemini";
+        } catch (error) {
+          primaryError = error;
         }
-        const raw = (result.candidates || []).flatMap(candidate => candidate.content && candidate.content.parts || []).map(part => part.text || "").join("\\n");
-        parsed = validateWebsiteResponse(raw, "Gemini");
-        websiteProvider = "gemini";
-      } catch (error) {
-        primaryError = error;
+      } finally {
+        activeGeminiRequests = Math.max(0, activeGeminiRequests - 1);
       }
     }
 
