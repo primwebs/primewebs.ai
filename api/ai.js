@@ -67,7 +67,8 @@ QUALITY CHECK BEFORE RETURNING:
 const CLAUDE_WEBSITE_SYSTEM = SYSTEM.replace(
   "You are PRIME WEBS AI, a professional AI website strategist and generator.",
   "You are Claude, the backup website-generation engine for PRIME WEBS AI. Gemini is the primary provider. Use this backup only when Gemini is temporarily unavailable or returns invalid output. Preserve the same single-homepage-walkthrough product contract."
-) + "\\nReturn only a valid JSON object with keys site and reply. Do not include markdown fences.";
+) + "\
+Return only a valid JSON object with keys site and reply. Do not include markdown fences.";
 
 function validateWebsiteResponse(rawText, provider) {
   const parsed = extractJSON(rawText);
@@ -107,7 +108,8 @@ async function callClaudeWebsite(task) {
     error.status = upstream.status;
     throw error;
   }
-  return (result.content || []).filter(part => part.type === "text").map(part => part.text || "").join("\\n");
+  return (result.content || []).filter(part => part.type === "text").map(part => part.text || "").join("\
+");
 }
 
 function extractJSON(text) {
@@ -362,7 +364,9 @@ function extra(b) {
   if (/^#[0-9a-fA-F]{6}$/.test(t("background", 7))) parts.push("Use exactly this page background color in theme.background: " + t("background", 7));
   const em = t("email", 120), ph = t("phone", 40);
   parts.push("Contact block: " + (em || ph ? "use exactly this email '" + em + "' and phone '" + ph + "' and do not invent any other contact details" : "do not invent contact details; leave email and phone as empty strings"));
-  return "\n" + parts.join("\n");
+  return "
+" + parts.join("
+");
 }
 
 module.exports = async (req, res) => {
@@ -406,11 +410,17 @@ module.exports = async (req, res) => {
   }
 
   const task = action === "generate"
-    ? "Create a complete PRIME WEBS 3D-FIRST BUSINESS WEBSITE. This is not a normal flat website request. The primary deliverable is a cinematic, scroll-driven Three.js walkthrough (shape walkthrough, scrollMode true) plus the supporting business pages and functions. Return the complete site JSON.\\nBusiness: " + String(body.name).slice(0, 160) +
-      "\\nDescription: " + String(body.description || "").slice(0, 5000) +
-      "\\nStyle preference: " + String(body.style || "Moderne").slice(0, 40) + extra(body)
-    : "Act as PRIME WEBS 3D website builder and chat. The product only creates immersive, scroll-driven 3D websites. If the user says build/rebuild/redesign the website, rebuild the current project as a complete 3D-first business experience; never turn it into an ordinary flat site. For targeted edits preserve unrelated content and functions, and always retain/repair the primary walkthrough scene. Return the complete updated site JSON.\\nCurrent site: " +
-      JSON.stringify(body.site).slice(0, 24000) + "\\nRecent conversation context (oldest first): " + JSON.stringify(Array.isArray(body.history) ? body.history.slice(-14).map(x => ({ role: x.r === "u" ? "user" : "assistant", text: String(x.t || "").slice(0, 1600) })) : []).slice(0, 16000) + "\\nLatest user request: " + String(body.message).slice(0, 3000);
+    ? "Create a complete PRIME WEBS 3D-FIRST BUSINESS WEBSITE. This is not a normal flat website request. The primary deliverable is a cinematic, scroll-driven Three.js walkthrough (shape walkthrough, scrollMode true) plus the supporting business pages and functions. Return the complete site JSON.\
+Business: " + String(body.name).slice(0, 160) +
+      "\
+Description: " + String(body.description || "").slice(0, 5000) +
+      "\
+Style preference: " + String(body.style || "Moderne").slice(0, 40) + extra(body)
+    : "Act as PRIME WEBS 3D website builder and chat. The product only creates immersive, scroll-driven 3D websites. If the user says build/rebuild/redesign the website, rebuild the current project as a complete 3D-first business experience; never turn it into an ordinary flat site. For targeted edits preserve unrelated content and functions, and always retain/repair the primary walkthrough scene. Return the complete updated site JSON.\
+Current site: " +
+      JSON.stringify(body.site).slice(0, 24000) + "\
+Recent conversation context (oldest first): " + JSON.stringify(Array.isArray(body.history) ? body.history.slice(-14).map(x => ({ role: x.r === "u" ? "user" : "assistant", text: String(x.t || "").slice(0, 1600) })) : []).slice(0, 16000) + "\
+Latest user request: " + String(body.message).slice(0, 3000);
 
   try {
     let parsed = null;
@@ -425,7 +435,8 @@ module.exports = async (req, res) => {
             method: "POST",
             headers: { "content-type": "application/json" },
             body: JSON.stringify({
-              systemInstruction: { parts: [{ text: SYSTEM + "\\nReturn only a JSON object with keys site and reply." }] },
+              systemInstruction: { parts: [{ text: SYSTEM + "\
+Return only a JSON object with keys site and reply." }] },
               contents: [{ role: "user", parts: [{ text: task }] }],
               generationConfig: { responseMimeType: "application/json", temperature: 0.6, maxOutputTokens: 8192 }
             }),
@@ -438,7 +449,8 @@ module.exports = async (req, res) => {
             error.status = upstream.status;
             throw error;
           }
-          const raw = (result.candidates || []).flatMap(candidate => candidate.content && candidate.content.parts || []).map(part => part.text || "").join("\\n");
+          const raw = (result.candidates || []).flatMap(candidate => candidate.content && candidate.content.parts || []).map(part => part.text || "").join("\
+");
           parsed = validateWebsiteResponse(raw, "Gemini");
           websiteProvider = "gemini";
         } catch (error) {
@@ -479,4 +491,5 @@ module.exports = async (req, res) => {
   }
 };
 
-module.exports.classifyBusinessJourney = classifyBusinessJourney;\nmodule.exports.normalizeWalkthroughStages = normalizeWalkthroughStages;
+module.exports.classifyBusinessJourney = classifyBusinessJourney;
+module.exports.normalizeWalkthroughStages = normalizeWalkthroughStages;
