@@ -384,18 +384,19 @@ module.exports = async (req, res) => {
     return res.status(503).json({ error: "Supabase-serverkonfigurationen mangler i Vercel." });
   }
   if (!token) return res.status(401).json({ error: "Log ind for at bruge AI-generatoren." });
+  let verifiedUser = null;
   try {
     const verified = await fetch(supabaseUrl + "/auth/v1/user", {
       headers: { apikey: publishableKey, Authorization: "Bearer " + token },
       signal: AbortSignal.timeout(4000)
     });
     if (!verified.ok) return res.status(401).json({ error: "Din session er udløbet. Log ind igen." });
-    const verifiedUser = await verified.json().catch(() => ({}));
+    verifiedUser = await verified.json().catch(() => ({}));
     if (!verifiedUser || !verifiedUser.id) return res.status(401).json({ error: "Supabase-sessionen indeholder ikke en gyldig bruger." });
   } catch (_) {
     return res.status(503).json({ error: "Kunne ikke kontrollere din Supabase-session." });
   }
-  // Gemini is the required primary provider. Claude is a paid emergency fallback only.
+  // Gemini is preferred when configured. Claude can also run alone when Gemini is absent.
   const body = req.body || {};
   const action = body.action;
   if (!["generate", "edit"].includes(action)) return res.status(400).json({ error: "Ukendt AI-handling." });
