@@ -18,6 +18,7 @@ const website = {
       { id: 'services-test', type: 'services', title: 'Ydelser', items: [{ t: 'Indendørs maling', d: 'Maling af vægge og lofter' }] }
     ],
     pages: [
+      { id: 'services-test', title: 'Ydelser', slug: 'services', blocks: [{ id: 'services-page-block', type: 'services', title: 'Vores ydelser', items: [{ t: 'Indendørs maling', d: 'Maling af vægge og lofter' }] }] },
       { id: 'booking-test', title: 'Booking', slug: 'booking', blocks: [{ id: 'booking-block', type: 'booking', title: 'Send en forespørgsel', text: 'Vi vender tilbage.' }] }
     ]
   },
@@ -75,11 +76,11 @@ async function invoke(body, ip, authorization = 'Bearer test-session') {
       throw new Error('Unexpected upstream request: ' + target);
     };
 
-    const missingSession = await invoke({ action: 'generate', name: 'Test Malerfirma', description: 'Malerfirma i Danmark' }, '198.51.100.11', '');
+    const missingSession = await invoke({ action: 'generate', name: 'Test Malerfirma', description: 'Malerfirma i Danmark med online booking' }, '198.51.100.11', '');
     assert.equal(missingSession.statusCode, 401, 'AI generation must reject missing sessions');
     assert.equal(state.calls.gemini, 0, 'providers must not be called without a valid session');
 
-    const success = await invoke({ action: 'generate', name: 'Test Malerfirma', description: 'Malerfirma i Danmark', industry: 'Maler' }, '198.51.100.12');
+    const success = await invoke({ action: 'generate', name: 'Test Malerfirma', description: 'Malerfirma i Danmark med online booking', industry: 'Maler' }, '198.51.100.12');
     assert.equal(success.statusCode, 200, 'Gemini success should return HTTP 200');
     assert.equal(success.payload.providers.website, 'gemini', 'Gemini should be reported as primary');
     assert.equal(state.lastGeminiBody.generationConfig.maxOutputTokens, 65536, 'Gemini must have enough output headroom for full multi-page 3D sites');
@@ -91,10 +92,12 @@ async function invoke(body, ip, authorization = 'Bearer test-session') {
     assert.equal(success.payload.site.blocks.find(block => block.type === 'threeD').journey, 'trade', 'painter brief should map to the trade journey');
     assert.ok(!success.payload.site.blocks.find(block => block.type === 'threeD').modelAsset, 'walkthroughs must not retain an external model asset');
     assert.ok(!success.payload.site.blocks.find(block => block.type === 'threeD').modelData, 'walkthroughs must not retain uploaded model data');
+    assert.ok(success.payload.site.pages.length >= 2, 'new websites must have at least two subpages');
+    assert.ok(success.payload.site.pages.some(page => page.slug === 'booking' && page.blocks.some(block => block.type === 'booking')), 'booking requests must have a dedicated booking page');
     assert.equal(success.payload.site.pages.some(page => page.blocks.some(block => block.type === 'threeD')), false, 'subpages must not contain 3D walkthrough blocks');
 
     state.geminiStatus = 503;
-    const fallback = await invoke({ action: 'generate', name: 'Test Malerfirma', description: 'Malerfirma i Danmark', industry: 'Maler' }, '198.51.100.13');
+    const fallback = await invoke({ action: 'generate', name: 'Test Malerfirma', description: 'Malerfirma i Danmark med online booking', industry: 'Maler' }, '198.51.100.13');
     assert.equal(fallback.statusCode, 200, 'temporary Gemini failure should use Claude fallback');
     assert.equal(fallback.payload.providers.website, 'claude-fallback', 'fallback provider must be reported');
     assert.equal(state.calls.claude, 1);
@@ -102,7 +105,7 @@ async function invoke(body, ip, authorization = 'Bearer test-session') {
     assert.equal(fallback.payload.credits.balance, 38);
 
     state.geminiStatus = 400;
-    const badRequestFallback = await invoke({ action: 'generate', name: 'Test Malerfirma', description: 'Malerfirma i Danmark', industry: 'Maler' }, '198.51.100.18');
+    const badRequestFallback = await invoke({ action: 'generate', name: 'Test Malerfirma', description: 'Malerfirma i Danmark med online booking', industry: 'Maler' }, '198.51.100.18');
     assert.equal(badRequestFallback.statusCode, 200, 'Gemini request validation errors should be allowed to fall back to Claude');
     assert.equal(badRequestFallback.payload.providers.website, 'claude-fallback');
     assert.equal(state.calls.claude, 2);
@@ -111,7 +114,7 @@ async function invoke(body, ip, authorization = 'Bearer test-session') {
 
     state.geminiStatus = 503;
     state.claudeStatus = 503;
-    const bothFailed = await invoke({ action: 'generate', name: 'Test Malerfirma', description: 'Malerfirma i Danmark' }, '198.51.100.19');
+    const bothFailed = await invoke({ action: 'generate', name: 'Test Malerfirma', description: 'Malerfirma i Danmark med online booking' }, '198.51.100.19');
     assert.equal(bothFailed.statusCode, 500);
     assert.match(bothFailed.payload.error, /Gemini fejlede: Gemini test error/);
     assert.match(bothFailed.payload.error, /Claude-fallback fejlede: Claude test error/);
@@ -120,7 +123,7 @@ async function invoke(body, ip, authorization = 'Bearer test-session') {
     state.geminiStatus = 401;
     state.claudeStatus = 200;
     const spendBeforeInvalidKey = state.calls.spend;
-    const invalidKey = await invoke({ action: 'generate', name: 'Test Malerfirma', description: 'Malerfirma i Danmark' }, '198.51.100.14');
+    const invalidKey = await invoke({ action: 'generate', name: 'Test Malerfirma', description: 'Malerfirma i Danmark med online booking' }, '198.51.100.14');
     assert.equal(invalidKey.statusCode, 500, 'invalid Gemini credentials should remain visible');
     assert.equal(state.calls.claude, 3, 'Claude must not hide an invalid Gemini credential');
     assert.equal(state.calls.spend, spendBeforeInvalidKey, 'failed provider requests must not charge credits');
@@ -128,7 +131,7 @@ async function invoke(body, ip, authorization = 'Bearer test-session') {
     state.geminiStatus = 200;
     state.balance = 0;
     const callsBeforeNoCredits = state.calls.gemini;
-    const insufficient = await invoke({ action: 'generate', name: 'Test Malerfirma', description: 'Malerfirma i Danmark' }, '198.51.100.15');
+    const insufficient = await invoke({ action: 'generate', name: 'Test Malerfirma', description: 'Malerfirma i Danmark med online booking' }, '198.51.100.15');
     assert.equal(insufficient.statusCode, 402, 'insufficient credit accounts must be rejected before provider calls');
     assert.equal(state.calls.gemini, callsBeforeNoCredits);
     assert.equal(state.calls.spend, spendBeforeInvalidKey);
