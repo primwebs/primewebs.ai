@@ -1398,31 +1398,6 @@ function render0(){
   const mq=$('[data-q]');if(searchWasFocused&&mq){mq.focus();mq.setSelectionRange(mq.value.length,mq.value.length)}
 }
 
-function ensureIndustry3D(site,prompt,previousSite){
-  if(!site||!Array.isArray(site.blocks))return site;
-  // Exactly one immersive 3D walkthrough on the homepage. Industry-specific
-  // objects belong inside that scene, never in separate stacked canvases.
-  const primary=site.blocks.find(b=>b&&b.type==='threeD'&&b.shape==='walkthrough')||
-    site.blocks.find(b=>b&&b.type==='threeD')||null;
-  site.blocks=site.blocks.filter(b=>!b||b.type!=='garage3D');
-  site.blocks=site.blocks.filter(b=>!b||b.type!=='threeD'||b===primary);
-  if(primary){
-    primary.shape='walkthrough';primary.scrollMode=true;
-    primary.modelData='';primary.modelUrl='';primary.modelAsset='';primary.modelName='';
-    primary.modelProvider='';primary.modelLicense='';
-  }else{
-    const words=[prompt,site.meta&&site.meta.title,site.meta&&site.meta.description].join(' ').toLowerCase();
-    const journey=/barber|barbershop|frisør|hairdresser/.test(words)?'barber':
-      /automekaniker|autoværksted|bilværksted|mechanic|auto repair/.test(words)?'automotive':
-      /gym|fitness|træningscenter/.test(words)?'gym':
-      /restaurant|cafe|café|hotel/.test(words)?'restaurant':
-      /maler|painter|elektriker|electrician|vvs|plumber|tømrer|carpenter|håndværker/.test(words)?'trade':'generic';
-    const block={id:uid(),type:'threeD',title:'Oplev virksomheden i 3D',text:'En sammenhængende 3D-oplevelse, skabt til denne virksomhed.',shape:'walkthrough',journey,scrollMode:true,color:'#F53394'};
-    const hero=site.blocks.findIndex(b=>b&&b.type==='hero');
-    site.blocks.splice(hero<0?0:hero+1,0,block);
-  }
-  return site;
-}
 // Industry-aware, openly licensed image enrichment. Images are searched on the server;
 // only commercial-use licenses are requested and each image keeps visible attribution.
 function ensureIndustryImages(site, prompt) {
@@ -1484,11 +1459,6 @@ function imageSearchTerms(prompt) {
   const match=groups.find(([re])=>re.test(p));
   const brand=String(prompt||'').slice(0,120);
   return match?[match[1],brand+' authentic professional workplace photography',brand+' customer-facing service photography']:['professional small business team workplace',brand+' business services'];
-}
-async function enrichIndustryModels(site,prompt){
-  // The single Three.js walkthrough builds its scene from the business category.
-  // Avoid a second round of model downloads and standalone 3D viewer blocks.
-  return ensureIndustry3D(site,prompt);
 }
 async function enrichIndustryImages(site,prompt,replaceGeneratedImages=false) {
   if(!site||!Array.isArray(site.blocks))return site;
@@ -1657,8 +1627,7 @@ async function generate(){
   site.meta=site.meta&&typeof site.meta==='object'?site.meta:{};
   site.meta.language=({Dansk:'da',English:'en',Español:'es',Deutsch:'de',Français:'fr'})[f.lang||'Dansk']||'da';
   const promptText=[f.name,f.desc,f.ind,f.svc].filter(Boolean).join(' ');
-  ensureIndustry3D(site,promptText);
-  await enrichIndustryImages(site,promptText,true);await enrichIndustryModels(site,promptText);
+  await enrichIndustryImages(site,promptText,true);
   enforceImmersiveInvariants(site,promptText);
 
   Credits.spend('generate');
@@ -1682,7 +1651,7 @@ async function send(t){
       const reply=String(r&&r.reply||'Jeg kunne ikke bekræfte, at ændringen blev gennemført. Prøv at formulere ønsket lidt anderledes.');
       upd(p.id,q=>{q.chat=Array.isArray(q.chat)?q.chat:[];q.chat.push({r:'ai',t:reply})});
     } else {
-      r.site=ensureIndustry3D(r.site,t,p.site);keepImages(p.site,r.site);r.site=await enrichIndustryImages(r.site,[p.name,t].join(' '));r.site=await enrichIndustryModels(r.site,[p.name,t].join(' '));
+      keepImages(p.site,r.site);r.site=await enrichIndustryImages(r.site,[p.name,t].join(' '));
       enforceImmersiveInvariants(r.site,[p.name,t].join(' '));
 
       const reply=String(r.reply||'Færdigt — jeg har opdateret hjemmesiden efter din besked. Kig i previewet, og fortæl mig, hvis du vil have flere ændringer.');
