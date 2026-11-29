@@ -1579,10 +1579,8 @@ async function generate(){
 
     // Keep the 3D/business structure valid before optional media enrichment.
     enforceImmersiveInvariants(site,promptText);
-    // Image enrichment is optional. Its own requests are time-bounded below.
-    await enrichIndustryImages(site,promptText,true);
-    enforceImmersiveInvariants(site,promptText);
-
+    // Optional Openverse searches run after the editor opens. A slow image provider
+    // must never hold the primary AI build flow or block the first usable preview.
     const now=Date.now();
     const p={
       v:1,id:newProjectId(),ownerId:Session.user().id,
@@ -1597,7 +1595,7 @@ async function generate(){
     // queue here: the editor must open even if the cloud is slow or unavailable.
     const cloudSave=Projects.save([p,...Projects.all()]);
     S.id=p.id;Storage.set('pw.activeProject',p.id);
-    S.form={name:'',desc:'',style:'Moderne'};
+    S.form={name:'',desc:'',style:'Moderne'};S.dashPrompt='';
     S.busy=false;S.view='builder';S.miniTab='edit';render();
 
     Promise.resolve(cloudSave)
@@ -1610,6 +1608,21 @@ async function generate(){
         window.__pwCloudError=saveError.message||'Projektet kunne ikke synkroniseres til skyen.';
         banner('Hjemmesiden er oprettet og gemt lokalt. Cloud-gemningen prøver igen senere.');
       });
+
+    // Fill images in the background only if the user has not edited this project
+    // in the meantime; never overwrite a newer chat edit with an older snapshot.
+    Promise.resolve().then(async()=>{
+      try{
+        const enriched=await enrichIndustryImages(structuredClone(p.site),promptText,true);
+        enforceImmersiveInvariants(enriched,promptText);
+        const current=Projects.all().find(x=>String(x.id)===String(p.id));
+        if(!current||Number(current.updatedAt)!==Number(p.updatedAt))return;
+        if(JSON.stringify(enriched)===JSON.stringify(current.site))return;
+        upd(p.id,q=>{q.site=enriched});
+        if(window.PWDB&&window.PWDB.flush)await window.PWDB.flush();
+        render();
+      }catch(imageError){console.warn('Background image enrichment skipped:',imageError&&imageError.message||imageError)}
+    });
   } catch(error) {
     console.error('Website generation failed:',error);
     S.busy=false;
