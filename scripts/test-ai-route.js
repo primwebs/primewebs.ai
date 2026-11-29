@@ -44,7 +44,7 @@ async function invoke(body, ip, authorization = 'Bearer test-session') {
   const state = {
     balance: 50, unlimited: false, role: 'user',
     geminiStatus: 200, claudeStatus: 200,
-    calls: { gemini: 0, claude: 0, spend: 0 }
+    calls: { gemini: 0, claude: 0, spend: 0 }, lastGeminiBody: null
   };
   try {
     global.fetch = async (url, options = {}) => {
@@ -61,6 +61,7 @@ async function invoke(body, ip, authorization = 'Bearer test-session') {
       }
       if (target.includes('generativelanguage.googleapis.com')) {
         state.calls.gemini++;
+        state.lastGeminiBody = JSON.parse(options.body || '{}');
         if (state.geminiStatus !== 200) return upstreamResponse(state.geminiStatus, { error: { message: 'Gemini test error' } });
         return upstreamResponse(200, { candidates: [{ content: { parts: [{ text: JSON.stringify(website) }] } }] });
       }
@@ -81,6 +82,9 @@ async function invoke(body, ip, authorization = 'Bearer test-session') {
     const success = await invoke({ action: 'generate', name: 'Test Malerfirma', description: 'Malerfirma i Danmark', industry: 'Maler' }, '198.51.100.12');
     assert.equal(success.statusCode, 200, 'Gemini success should return HTTP 200');
     assert.equal(success.payload.providers.website, 'gemini', 'Gemini should be reported as primary');
+    assert.equal(state.lastGeminiBody.generationConfig.maxOutputTokens, 65536, 'Gemini must have enough output headroom for full multi-page 3D sites');
+    assert.equal(state.lastGeminiBody.generationConfig.thinkingConfig.thinkingLevel, 'LOW', 'Gemini reasoning effort should be bounded for generation latency');
+    assert.equal(Object.hasOwn(state.lastGeminiBody.generationConfig, 'temperature'), false, 'Gemini request must omit unsupported sampling overrides');
     assert.equal(success.payload.credits.balance, 44, 'server must deduct six credits for a new website');
     assert.equal(state.calls.spend, 1, 'server must charge a successful generation exactly once');
     assert.equal(success.payload.site.blocks.filter(block => block.type === 'threeD').length, 1, 'sanitizer must enforce exactly one homepage walkthrough');
@@ -97,11 +101,28 @@ async function invoke(body, ip, authorization = 'Bearer test-session') {
     assert.equal(state.calls.spend, 2, 'fallback generation must also be charged exactly once');
     assert.equal(fallback.payload.credits.balance, 38);
 
+    state.geminiStatus = 400;
+    const badRequestFallback = await invoke({ action: 'generate', name: 'Test Malerfirma', description: 'Malerfirma i Danmark', industry: 'Maler' }, '198.51.100.18');
+    assert.equal(badRequestFallback.statusCode, 200, 'Gemini request validation errors should be allowed to fall back to Claude');
+    assert.equal(badRequestFallback.payload.providers.website, 'claude-fallback');
+    assert.equal(state.calls.claude, 2);
+    assert.equal(state.calls.spend, 3);
+    assert.equal(badRequestFallback.payload.credits.balance, 32);
+
+    state.geminiStatus = 503;
+    state.claudeStatus = 503;
+    const bothFailed = await invoke({ action: 'generate', name: 'Test Malerfirma', description: 'Malerfirma i Danmark' }, '198.51.100.19');
+    assert.equal(bothFailed.statusCode, 500);
+    assert.match(bothFailed.payload.error, /Gemini fejlede: Gemini test error/);
+    assert.match(bothFailed.payload.error, /Claude-fallback fejlede: Claude test error/);
+    assert.equal(state.calls.spend, 3, 'failed provider attempts must not charge credits');
+
     state.geminiStatus = 401;
+    state.claudeStatus = 200;
     const spendBeforeInvalidKey = state.calls.spend;
     const invalidKey = await invoke({ action: 'generate', name: 'Test Malerfirma', description: 'Malerfirma i Danmark' }, '198.51.100.14');
     assert.equal(invalidKey.statusCode, 500, 'invalid Gemini credentials should remain visible');
-    assert.equal(state.calls.claude, 1, 'Claude must not hide an invalid Gemini credential');
+    assert.equal(state.calls.claude, 3, 'Claude must not hide an invalid Gemini credential');
     assert.equal(state.calls.spend, spendBeforeInvalidKey, 'failed provider requests must not charge credits');
 
     state.geminiStatus = 200;
@@ -119,7 +140,7 @@ async function invoke(body, ip, authorization = 'Bearer test-session') {
     assert.equal(edit.payload.providers.website, 'gemini', 'Gemini should continue to build the website');
     assert.equal(edit.payload.providers.conversation, 'claude', 'Claude should handle the natural editor chat reply');
     assert.equal(edit.payload.reply, 'Jeg har opdateret teksten.');
-    assert.equal(state.calls.claude, 2, 'Claude should be called once for fallback and once for the editor conversation');
+    assert.equal(state.calls.claude, 4, 'Claude should be called for both eligible fallbacks and the editor conversation');
     assert.equal(state.calls.spend, spendBeforeInvalidKey + 1, 'edits must cost one credit');
 
     state.role = 'admin';
@@ -130,7 +151,7 @@ async function invoke(body, ip, authorization = 'Bearer test-session') {
     assert.equal(admin.payload.credits.unlimited, true);
     assert.equal(state.calls.spend, spendsBeforeAdmin, 'owner/admin unlimited requests must not debit credit balance');
 
-    process.stdout.write('AI route auth, provider fallback, server-side credits, admin bypass and 3D sanitization checks passed.\\n');
+    process.stdout.write('AI route auth, Gemini settings, 400/503 fallback, combined provider errors, server-side credits, admin bypass and 3D sanitization checks passed.\\n');
   } finally {
     global.fetch = originalFetch;
   }
