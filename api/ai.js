@@ -99,7 +99,7 @@ async function callClaudeWebsite(task) {
       system: CLAUDE_WEBSITE_SYSTEM,
       messages: [{ role: "user", content: task }]
     }),
-    signal: AbortSignal.timeout(28000)
+    signal: AbortSignal.timeout(23000)
   });
   const result = await upstream.json().catch(() => ({}));
   if (!upstream.ok) {
@@ -376,7 +376,7 @@ module.exports = async (req, res) => {
   if (rateLimited(ip)) {
     return res.status(429).json({ error: "For mange forespørgsler. Vent et minut, og prøv igen." });
   }
-  const supabaseUrl = String(process.env.SUPABASE_URL || "").trim();
+  const supabaseUrl = String(process.env.SUPABASE_URL || "").trim().replace(/\/+$/, "");
   const publishableKey = String(process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY || "").trim();
   const authorization = String((req.headers || {}).authorization || "");
   const token = authorization.toLowerCase().startsWith("bearer ") ? authorization.slice(7).trim() : "";
@@ -387,9 +387,11 @@ module.exports = async (req, res) => {
   try {
     const verified = await fetch(supabaseUrl + "/auth/v1/user", {
       headers: { apikey: publishableKey, Authorization: "Bearer " + token },
-      signal: AbortSignal.timeout(5000)
+      signal: AbortSignal.timeout(4000)
     });
     if (!verified.ok) return res.status(401).json({ error: "Din session er udløbet. Log ind igen." });
+    const verifiedUser = await verified.json().catch(() => ({}));
+    if (!verifiedUser || !verifiedUser.id) return res.status(401).json({ error: "Supabase-sessionen indeholder ikke en gyldig bruger." });
   } catch (_) {
     return res.status(503).json({ error: "Kunne ikke kontrollere din Supabase-session." });
   }
@@ -405,6 +407,26 @@ module.exports = async (req, res) => {
   }
   if (!GEMINI_API_KEY && !ANTHROPIC_API_KEY) {
     return res.status(503).json({ error: "AI-generatoren er ikke konfigureret. Tilføj GEMINI_API_KEY eller ANTHROPIC_API_KEY i Vercel." });
+  }
+
+  // Credit checks and deductions are server-authoritative. The browser balance is
+  // only a display hint and must never authorize a paid generation by itself.
+  const creditCost = action === "generate" ? 6 : 1;
+  let creditAccount;
+  try {
+    const creditResponse = await fetch(supabaseUrl + "/rest/v1/credit_accounts?select=balance,unlimited&user_id=eq." + encodeURIComponent(verifiedUser.id), {
+      headers: { apikey: publishableKey, Authorization: "Bearer " + token },
+      signal: AbortSignal.timeout(4000)
+    });
+    if (!creditResponse.ok) return res.status(503).json({ error: "Kunne ikke kontrollere din credit-konto." });
+    const creditRows = await creditResponse.json().catch(() => []);
+    creditAccount = Array.isArray(creditRows) ? creditRows[0] : null;
+    if (!creditAccount) return res.status(403).json({ error: "Der er ikke oprettet en credit-konto til denne bruger." });
+    if (creditAccount.unlimited !== true && Number(creditAccount.balance || 0) < creditCost) {
+      return res.status(402).json({ error: "Du har ikke nok credits til denne handling.", credits: { balance: Number(creditAccount.balance || 0), unlimited: false } });
+    }
+  } catch (_) {
+    return res.status(503).json({ error: "Credit-kontrollen svarede ikke i tide." });
   }
 
   const task = action === "generate"
@@ -432,7 +454,7 @@ module.exports = async (req, res) => {
               generationConfig: { responseMimeType: "application/json", temperature: 0.6, maxOutputTokens: 8192 }
             }),
             // One bounded attempt; no automatic retry storm against Gemini.
-            signal: AbortSignal.timeout(25000)
+            signal: AbortSignal.timeout(20000)
           });
           const result = await upstream.json().catch(() => ({}));
           if (!upstream.ok) {
@@ -471,9 +493,23 @@ module.exports = async (req, res) => {
     const safeSite = sanitizeSite(parsed.site, action === "generate" ? body.language : (body.site && body.site.meta && body.site.meta.language), businessContext);
     const reply = String(parsed.reply || (action === "generate" ? "Din hjemmeside er genereret. Fortæl mig, hvad du vil ændre." : "Ændringerne er udført.")).slice(0, 1000);
     const conversationProvider = websiteProvider;
+    const spendResponse = await fetch(supabaseUrl + "/rest/v1/rpc/spend_credits", {
+      method: "POST",
+      headers: {
+        apikey: publishableKey,
+        Authorization: "Bearer " + token,
+        "content-type": "application/json"
+      },
+      body: JSON.stringify({ p_amount: creditCost, p_kind: action, p_description: "PRIME WEBS AI " + action }),
+      signal: AbortSignal.timeout(4000)
+    });
+    const spent = await spendResponse.json().catch(() => ({}));
+    if (!spendResponse.ok) return res.status(503).json({ error: "Hjemmesiden blev genereret, men credits kunne ikke registreres. Kontakt support, før du prøver igen." });
+    if (!spent || spent.success !== true) return res.status(402).json({ error: "Der er ikke nok credits til at gemme denne AI-handling.", credits: { balance: Number(spent && spent.balance || 0), unlimited: Boolean(spent && spent.unlimited) } });
     return res.status(200).json({
       site: safeSite,
       reply,
+      credits: { balance: spent.balance, unlimited: Boolean(spent.unlimited) },
       providers: { website: websiteProvider, conversation: conversationProvider }
     });
   } catch (error) {
