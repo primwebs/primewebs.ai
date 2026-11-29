@@ -71,9 +71,10 @@ function projectFingerprint(p){
 }
 const Projects={
   all(){
-    const result=normalizeProjectIds(Storage.get('pw.projects',[]).map(fixP).filter(Boolean));
+    const raw=Storage.get('pw.projects',[]);
+    const result=normalizeProjectIds((Array.isArray(raw)?raw:[]).map(fixP).filter(Boolean));
     const unique=dedupeProjectRecords(result.projects);
-    if(result.changed||unique.length!==result.projects.length)Storage.set('pw.projects',unique);
+    if(result.changed||JSON.stringify(raw)!==JSON.stringify(unique))Storage.set('pw.projects',unique);
     return unique;
   },
   save(list){
@@ -87,9 +88,14 @@ function fixP(value){
   const p={...value};
   p.id=String(p.id||'');
   p.name=String(p.name||'Untitled website');
-  p.site=p.site&&typeof p.site==='object'?p.site:{};
-  p.site.blocks=Array.isArray(p.site.blocks)?p.site.blocks:[];
-  p.site.meta=p.site.meta&&typeof p.site.meta==='object'?p.site.meta:{};
+  p.site=p.site&&typeof p.site==='object'?{...p.site}:{};
+  p.site.blocks=(Array.isArray(p.site.blocks)?p.site.blocks:[]).filter(b=>b&&b.type!=='threeD'&&b.type!=='garage3D');
+  if(Array.isArray(p.site.pages))p.site.pages=p.site.pages.map(page=>({
+    ...page,
+    blocks:(Array.isArray(page&&page.blocks)?page.blocks:[]).filter(b=>b&&b.type!=='threeD'&&b.type!=='garage3D')
+  }));
+  p.site.meta=p.site.meta&&typeof p.site.meta==='object'?{...p.site.meta}:{};
+  p.site.meta.animation={level:'standard',scroll:false,floatingImages:false,threeD:false,animatedText:true};
   p.chat=Array.isArray(p.chat)?p.chat:[];
   return p;
 }
