@@ -15,8 +15,8 @@ function rateLimited(ip){
 module.exports = async (req,res) => {
   res.setHeader("Cache-Control","public, max-age=300, stale-while-revalidate=3600");
   if(req.method!=="POST")return res.status(405).json({error:"Use POST."});
-  const token=String((req.headers||{}).authorization||"").replace(/^Bearer\\s+/i,"").trim();
-  const supabaseUrl=String(process.env.SUPABASE_URL||"").trim().replace(/\\/+$/,"");
+  const token=String((req.headers||{}).authorization||"").replace(/^Bearer\s+/i,"").trim();
+  const supabaseUrl=String(process.env.SUPABASE_URL||"").trim().replace(/\/+$/,"");
   const publishableKey=String(process.env.SUPABASE_PUBLISHABLE_KEY||process.env.SUPABASE_ANON_KEY||"").trim();
   if(!token)return res.status(401).json({error:"Log ind for at søge efter billeder.",images:[]});
   if(!supabaseUrl||!publishableKey)return res.status(503).json({error:"Billedsøgning er ikke konfigureret.",images:[]});
