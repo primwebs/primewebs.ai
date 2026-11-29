@@ -306,7 +306,8 @@ module.exports = async (req, res) => {
   if (!token) return res.status(401).json({ error: "Log ind for at bruge AI-generatoren." });
   try {
     const verified = await fetch(supabaseUrl + "/auth/v1/user", {
-      headers: { apikey: publishableKey, Authorization: "Bearer " + token }
+      headers: { apikey: publishableKey, Authorization: "Bearer " + token },
+      signal: AbortSignal.timeout(5000)
     });
     if (!verified.ok) return res.status(401).json({ error: "Din session er udløbet. Log ind igen." });
   } catch (_) {
