@@ -63,4 +63,4 @@ Older ChatGPT/Claude handovers and project notes are retained as historical cont
 
 ## Archived prototypes
 
-The old local dashboard and CRM prototypes remain in the repository as reference material, but Vercel redirects their old `/dashboard/*` and `/crm/*` URLs to the active application. They are not loaded by the current PrimeWebs workspace.
+The old local dashboard and CRM prototypes remain in the repository as reference material, but Vercel redirects their old `/dashboard/*` and `/crm/*` URLs to the active application. The default `primewebsai.vercel.app` host and `www.primewebs.site` are also configured to redirect to the canonical `https://primewebs.site`. These redirect rules become live with the next successful deployment. The prototypes are not loaded by the current PrimeWebs workspace.
