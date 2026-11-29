@@ -7,9 +7,9 @@ This file consolidates the generator rules so older Claude/ChatGPT handover note
 
 ## 1. Website output
 
-- Generate a complete business website, not a generic one-page demo.
+- Generate a complete business website, not a generic one-page demo. New builds must include at least two independently navigable subpages; add three to six when the business has enough distinct content.
 - Use multiple pages when the business needs them: services, about, contact, booking, menu, pricing, portfolio, team, etc.
-- Navigation and calls to action must point to the relevant page or action. A booking CTA must lead to the booking page/form, not a dead button.
+- Navigation and calls to action must point to the relevant page or action. If booking is requested or the homepage includes a booking CTA/block, require a dedicated page with slug `booking` and a booking block.
 - Use the supplied business facts, service list, location, contact information, images and brand preferences.
 - Never invent years of experience, ratings, reviews, customer counts, certifications, addresses, prices or business claims.
 - Do not insert PRIME WEBS support email or phone details into a customer's website when the customer has not supplied contact information.
