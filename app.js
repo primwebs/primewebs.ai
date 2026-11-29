@@ -1483,7 +1483,7 @@ function enforceImmersiveInvariants(site, promptContext='') {
   const context=[promptContext,site.meta.title,site.meta.description,...homeBlocks.flatMap(b=>[b&&b.title,b&&b.text])].join(' ').toLowerCase();
   const industryJourney=/barber|barbershop|barber shop|barber[ií]a|barbero|peluquer[ií]a|peluquero|frisør|frisørsalon|hairdresser|hair salon|hårsalon/.test(context)?'barber':
     /hussalg|boligsalg|ejendomsmægler|inmobiliaria|agente inmobiliario|bienes raíces|venta de casas|bolig|ejendom|property|real estate|architect|arquitecto|arquitectura|arkitekt|house sale|homes for sale|home builder|byggefirma/.test(context)?'home':
-    /clothing|fashion|tøjshop|tøjbutik|modebutik|tienda de ropa|ropa|moda|boutique|apparel|garment|fashion store|clothing store|retail brand/.test(context)?'clothing':
+    /clothing|fashion|tøjshop|tøjbutik|modebutik|tienda de ropa|(?:^|[^a-z])ropa(?:$|[^a-z])|moda|boutique|apparel|garment|fashion store|clothing store|retail brand/.test(context)?'clothing':
     /gym|fitness|fitnesscenter|fitness centre|gimnasio|entrenamiento|entrenador personal|yoga|pilates|sportsklub|sports club|træningscenter|personlig træner|personal trainer/.test(context)?'gym':
     /restaurant|restaurante|cafe|café|cafeter[ií]a|hotel|hospitality|food|comida|bistro|bistr[oó]|takeaway/.test(context)?'restaurant':
     /autoværksted|automekaniker|bilværksted|bilmekaniker|mekaniker|taller mec[aá]nico|mec[aá]nico|concesionario|coche|coches|autom[oó]vil|mechanic|automotive|garage|car dealer|auto repair|car repair/.test(context)?'automotive':
