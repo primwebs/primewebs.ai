@@ -65,12 +65,13 @@ function dedupeProjectRecords(list){
     const chooseArray=(a,b)=>{
       const left=Array.isArray(a)?a:[],right=Array.isArray(b)?b:[];
       if(left.length!==right.length)return left.length>right.length?left:right;
-      return pIsNewer?right:left;
+      return (Number(canonical.updatedAt)||0)>=(Number(other.updatedAt)||0)?left:right;
     };
     canonical.history=chooseArray(canonical.history,other.history);
     canonical.future=chooseArray(canonical.future,other.future);
     canonical.chat=chooseArray(canonical.chat,other.chat);
-    canonical.createdAt=Math.min(Number(canonical.createdAt)||Infinity,Number(other.createdAt)||Infinity);
+    const createdTimes=[Number(canonical.createdAt)||0,Number(other.createdAt)||0].filter(Boolean);
+    if(createdTimes.length)canonical.createdAt=Math.min(...createdTimes);
     canonical.updatedAt=Math.max(Number(canonical.updatedAt)||0,Number(other.updatedAt)||0);
     byContent.set(key,canonical);
   }
