@@ -130,7 +130,7 @@ const AI={mode:'api',
   async request(action,payload){
     const controller=new AbortController();
     const deadline=Date.now()+58000;
-    const timeout=setTimeout(()=>controller.abort(),58000);
+    const timeout=setTimeout(()=>controller.abort(),290000);
     const authCall=async operation=>{
       const remaining=deadline-Date.now();
       if(remaining<=0)throw new Error('AI-forbindelsen tog for lang tid. Prøv igen.');
