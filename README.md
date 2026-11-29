@@ -52,3 +52,11 @@ Læg aldrig nøgler eller adgangskoder i filer eller i en chat. Repositoryet er 
 ## Ældre GitHub OAuth-endpoints
 
 Filerne `api/auth/login.js` og `api/auth/callback.js` er bevaret fra et tidligere login-flow. Det nuværende dashboard bruger dem ikke. GitHub OAuth erstatter derfor ikke den Supabase-session, som AI-endpointet kræver. Brug ejerlogin med admin-kode til den aktive PrimeWebs-version.
+
+## Current technical references
+
+- [Active AI generator contract](docs/AI-GENERATOR-CONTRACT.md)
+- [Current AI builder quality audit](docs/AI-BUILDER-QUALITY-AUDIT-2026-11-26.md)
+- [Supabase migration drift and recovery notes](docs/SUPABASE-MIGRATION-DRIFT-2026-11-29.md)
+
+Older ChatGPT/Claude handovers and project notes are retained as historical context. They are not the current source of truth.
