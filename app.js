@@ -394,7 +394,8 @@ const Renderer={html(p){
  }
 })();
 </script><script type="module">(async()=>{
-const hosts=[...document.querySelectorAll('[data-pw-three]')].filter(h=>!h.dataset.modelSrc);
+// Start the procedural renderer for every walkthrough first. If an uploaded GLB loads, the model renderer replaces this canvas; if it fails, this remains the visible fallback.
+const hosts=[...document.querySelectorAll('[data-pw-three]')];
 if(!hosts.length)return;
 const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 let T;
