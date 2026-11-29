@@ -296,8 +296,8 @@ function sanitizeSite(site, fallbackLanguage, businessContext='') {
       const journey = ["barber", "home", "clothing", "gym", "restaurant", "automotive", "trade", "generic"].includes(b.journey) ? b.journey : "generic";
       const color = /^#[0-9a-fA-F]{6}$/.test(b.color || "") ? b.color : "#6D7CFF";
       const isWalkthrough = shape === "walkthrough";
-      const modelData = !isWalkthrough && typeof b.modelData === "string" && /^data:model\\/(gltf-binary|gltf\\+json);base64,/i.test(b.modelData) && b.modelData.length <= 2800000 ? b.modelData : "";
-      const modelUrl = !isWalkthrough && typeof b.modelUrl === "string" && /^https:\\/\\/dl\\.polyhaven\\.org\\//i.test(b.modelUrl) ? str(b.modelUrl, 1000) : "";
+      const modelData = !isWalkthrough && typeof b.modelData === "string" && /^data:model\/(gltf-binary|gltf\+json);base64,/i.test(b.modelData) && b.modelData.length <= 2800000 ? b.modelData : "";
+      const modelUrl = !isWalkthrough && typeof b.modelUrl === "string" && /^https:\/\/dl\.polyhaven\.org\//i.test(b.modelUrl) ? str(b.modelUrl, 1000) : "";
       const modelAsset = !isWalkthrough && ["barber-chair","barber-pole","salon-styling-chair","shampoo-backwash-unit","car","executive-sedan","grand-tourer","realistic-muscle-coupe","v12-grand-coupe","muscle-coupe","double-garage","car-lift","rolling-tool-chest","hydraulic-floor-jack","wheel-balancer","garage-workbench","engine-hoist","mechanic-creeper","v8-engine","alloy-wheel"].includes(b.modelAsset) ? b.modelAsset : "";
       const stages = normalizeWalkthroughStages(b.stages, journey);
       out.blocks.push({ id, type: "threeD", title: str(b.title || "Oplev det i 3D", 160), text: str(b.text || "", 500), shape, journey, color, scrollMode: b.scrollMode === true, stages, modelData, modelUrl, modelAsset, modelProvider: modelAsset ? "vinish.dev" : (modelUrl ? "Poly Haven" : ""), modelLicense: modelAsset ? "CC BY 4.0" : (modelUrl ? "CC0" : ""), modelFormat: b.modelFormat === "gltf" ? "gltf" : "glb", modelName: str(b.modelName || "", 120) });
