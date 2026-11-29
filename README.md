@@ -34,7 +34,7 @@ Det aktive ejerlogin bruger:
 - `SUPABASE_URL` og `SUPABASE_PUBLISHABLE_KEY` i Vercel.
 - Supabase Edge Function secrets: `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ANON_KEY` og den samme `EDGE_INTERNAL_SECRET`.
 
-`SESSION_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` og `ALLOWED_EMAIL` hører kun til de arkiverede GitHub OAuth-endpoints og er ikke nødvendige for det aktive dashboard-login.
+De gamle GitHub OAuth-sessionnøgler bruges ikke længere af det aktive dashboard.
 
 AI-endpointet kræver en gyldig Supabase access token. API-nøglerne til Gemini og Claude bliver kun læst på serveren og sendes aldrig til browseren.
 
@@ -49,9 +49,9 @@ Læg aldrig nøgler eller adgangskoder i filer eller i en chat. Repositoryet er 
 - `website/primewebs.html`, `primewebs.html`: salgssiden
 - `docs/`: projektnoter
 
-## Ældre GitHub OAuth-endpoints
+## Login-arkitektur
 
-Filerne `api/auth/login.js` og `api/auth/callback.js` er bevaret fra et tidligere login-flow. Det nuværende dashboard bruger dem ikke. GitHub OAuth erstatter derfor ikke den Supabase-session, som AI-endpointet kræver. Brug ejerlogin med admin-kode til den aktive PrimeWebs-version.
+Det aktive login bruger Supabase Auth via e-mailkode eller det beskyttede ejerlogin. Ejerlogin går gennem `api/auth/admin-code.js` og den source-kontrollerede Supabase Edge Function `supabase/functions/owner-session/index.ts`. Det gamle GitHub-cookie-login er fjernet fra repositoryet.
 
 ## Current technical references
 
