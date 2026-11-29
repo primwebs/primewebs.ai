@@ -1698,7 +1698,8 @@ async function send(t){
   } catch(error) {
     upd(p.id,q=>{q.chat=Array.isArray(q.chat)?q.chat:[];q.chat.push({r:'ai',t:'Jeg kunne ikke gennemføre ændringen: '+(error.message||'AI-forbindelsen svarede ikke. Din hjemmeside er ikke ændret.')})});
   }
-  S.busy=false;S.chatStatus='';if(window.PWDB&&window.PWDB.flush){try{await window.PWDB.flush();window.__pwCloudError=null;}catch(syncError){window.__pwCloudError=syncError.message||'Cloud sync failed';banner('Ændringen er gemt lokalt, men kunne ikke synkroniseres til skyen. Den prøver igen ved næste synkronisering.')}}render();
+  S.busy=false;S.chatStatus='';render();
+  if(window.PWDB&&window.PWDB.flush){Promise.resolve().then(()=>window.PWDB.flush()).then(()=>{window.__pwCloudError=null;}).catch(syncError=>{window.__pwCloudError=syncError.message||'Cloud sync failed';banner('Ændringen er gemt lokalt, men cloud-sync er forsinket. Den prøver igen senere.');});}
 }
 async function hist(a){upd(S.id,q=>{const from=a==='undo'?q.history:q.future,to=a==='undo'?q.future:q.history;if(!from.length)return;to.push(q.site);q.site=from.pop()});if(window.PWDB&&window.PWDB.flush){try{await window.PWDB.flush()}catch(e){banner('Versionen er ændret lokalt, men cloud-sync fejlede.')}}}
 
