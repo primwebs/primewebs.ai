@@ -168,7 +168,7 @@ The following changes were made in the audit branch after inspecting the current
 
 ### Live checks and remaining gaps
 
-- Live Supabase was inspected read-only. The `primewebs-media` bucket exists and has the intended allowed MIME types. The malformed quote in the tracked migration has been corrected.
+- Live Supabase was inspected read-only. The `primewebs-media` bucket exists, but its current allowlist still contains legacy GLB/JSON/octet-stream types. The repository now restricts new uploads to JPG/PNG/WebP/GIF and includes a follow-up migration to narrow the live bucket. The malformed quote in the tracked migration has been corrected; no production DDL was applied.
 - The live database records six migrations, but only two migration SQL files are tracked. The initial core schema and four historical migrations are missing from the repository. See `docs/SUPABASE-MIGRATION-DRIFT-2026-11-29.md`. This remains a recovery/reproducibility gap; no production DDL was applied.
 - The security advisor flags the public `submit_booking` SECURITY DEFINER RPC. It is intentionally callable by `anon` for public booking forms and validates the site key and input, but it still needs a dedicated abuse/rate-limit layer.
 - Supabase Auth leaked-password protection is disabled. Enable it in Auth settings.
