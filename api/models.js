@@ -17,7 +17,6 @@ const CATALOG={
  "car-lift":{name:"Two Post Car Lift",path:"garage-and-workshop/two-post-car-lift.glb",credit:'"Two Post Car Lift" by vinish.dev',creditUrl:CREDIT+"garage-and-workshop",license:"CC BY 4.0"},
  "rolling-tool-chest":{name:"Rolling Tool Chest",path:"garage-and-workshop/rolling-tool-chest.glb",credit:'"Rolling Tool Chest" by vinish.dev',creditUrl:CREDIT+"garage-and-workshop",license:"CC BY 4.0"},
  "hydraulic-floor-jack":{name:"Hydraulic Floor Jack",path:"garage-and-workshop/hydraulic-floor-jack.glb",credit:'"Hydraulic Floor Jack" by vinish.dev',creditUrl:CREDIT+"garage-and-workshop",license:"CC BY 4.0"},
- "tire-changer":{name:"Tire Changer",path:"garage-and-workshop/tire-changer.glb",credit:'"Tire Changer" by vinish.dev',creditUrl:CREDIT+"garage-and-workshop",license:"CC BY 4.0"},
  "wheel-balancer":{name:"Wheel Balancer",path:"garage-and-workshop/wheel-balancer.glb",credit:'"Wheel Balancer" by vinish.dev',creditUrl:CREDIT+"garage-and-workshop",license:"CC BY 4.0"},
  "garage-workbench":{name:"Garage Workbench",path:"garage-and-workshop/garage-workbench.glb",credit:'"Garage Workbench" by vinish.dev',creditUrl:CREDIT+"garage-and-workshop",license:"CC BY 4.0"},
  "engine-hoist":{name:"Engine Hoist",path:"garage-and-workshop/engine-hoist.glb",credit:'"Engine Hoist" by vinish.dev',creditUrl:CREDIT+"garage-and-workshop",license:"CC BY 4.0"},
