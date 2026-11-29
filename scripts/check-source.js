@@ -101,7 +101,7 @@ const contracts = [
   ['walkthrough stages are normalized to six captions for every industry', ai.includes('function normalizeWalkthroughStages') && ai.includes('Array.from({ length: 6 }') && ai.includes('stages, modelData')],
   ['walkthrough scenes do not load external GLB or texture assets', ai.includes('const isWalkthrough = shape === "walkthrough"') && ai.includes('!isWalkthrough && typeof b.modelData') && app.includes("if(b.shape==='walkthrough')b={...b,modelAsset:'',modelData:'',modelUrl:''}") && app.includes("first.modelData='';") && app.includes("first.modelUrl='';")],
   ['PrimeWebs workspace restores its previous light blue and white palette', styles.includes('--bg:#f5f7fb!important') && styles.includes('--sf:#ffffff!important') && styles.includes('--ac:#5689d7!important') && styles.includes('.sd-dashboard .sd-welcome{background:#fff!important')],
-  ['cinematic CSS and JavaScript assets use fresh cache versions', index.includes('styles.css?v=20261129-foundation-audit-v8') && index.includes('app.js?v=20261129-foundation-audit-v8') && index.includes('pw-supabase.js?v=20261129-foundation-audit-v8')]
+  ['cinematic CSS and JavaScript assets use fresh cache versions', index.includes('styles.css?v=20261129-foundation-audit-v9') && index.includes('app.js?v=20261129-foundation-audit-v9') && index.includes('pw-supabase.js?v=20261129-foundation-audit-v9')]
 ];
 
 const mediaMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261126230521_create_primewebs_media_bucket.sql'), 'utf8');
@@ -125,7 +125,9 @@ contracts.push(
   ['AI response updates the local credit display from the server result', app.includes('window.PWDB.updateCredits(data.credits)') && adapter.includes('updateCredits(value)')],
   ['new customer websites never inherit PrimeWebs support contact details', !app.includes("||Settings.get().phone") && !app.includes("||Settings.get().email")],
   ['browser never performs a second credit deduction after the API charge', !app.includes("Credits.spend('generate')") && !app.includes("Credits.spend('edit')")],
-  ['identical project content is deduplicated without ignoring distinct website versions', app.includes('function projectContentKey(p){') && !app.includes('p.history||[],p.future||[],p.chat||[]') && app.includes('canonical.history=chooseArray') && app.includes('canonical.chat=chooseArray')]
+  ['identical project content is deduplicated without ignoring distinct website versions', app.includes('function projectContentKey(p){') && !app.includes('p.history||[],p.future||[],p.chat||[]') && app.includes('canonical.history=chooseArray') && app.includes('canonical.chat=chooseArray')],
+  ['project cards expose a red delete action with an explicit confirmation', app.includes('class="sd-delete-project"') && app.includes("window.confirm('Delete") && styles.includes('.main .sd-project-actions .sd-delete-project')],
+  ['startup loading state cannot be replaced by a premature failure banner', index.includes('window.__pwMounted') && index.includes('}},12000)</script>') && app.includes('window.__pwMounted=true') && !index.includes('debug-delete.js') && !fs.existsSync(path.join(root, 'debug-delete.js'))]
 );
 
 let failed = false;
