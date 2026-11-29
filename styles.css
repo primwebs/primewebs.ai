@@ -2298,3 +2298,11 @@ a{color:#5689d7}a:hover{color:#3f70bd}
 .main .pw-section-editor h1,.main .pw-section-editor h2,.main .pw-section-editor h3{
   color:#344258!important;
 }
+
+.main .pw-build-empty-state{
+  display:flex;min-height:320px;flex-direction:column;align-items:center;justify-content:center;
+  gap:10px;padding:32px;text-align:center;background:#fff;color:#344258;
+  border:1px dashed #dce6f2;border-radius:14px;
+}
+.main .pw-build-empty-state h2{margin:0;color:#344258;font-size:1.2rem}
+.main .pw-build-empty-state p{max-width:38ch;margin:0;color:#8994a7;font-size:.86rem}
