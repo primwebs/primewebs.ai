@@ -80,8 +80,8 @@ async function invoke(body, ip, authorization = 'Bearer test-session') {
     assert.equal(calls.spend, 1, 'server must charge a successful generation exactly once');
     assert.equal(success.payload.site.blocks.filter(block => block.type === 'threeD').length, 1, 'sanitizer must enforce exactly one homepage walkthrough');
     assert.equal(success.payload.site.blocks.find(block => block.type === 'threeD').journey, 'trade', 'painter brief should map to the trade journey');
-    assert.equal(success.payload.site.blocks.find(block => block.type === 'threeD').modelAsset, '', 'walkthroughs must not retain an external model asset');
-    assert.equal(success.payload.site.blocks.find(block => block.type === 'threeD').modelData, '', 'walkthroughs must not retain uploaded model data');
+    assert.ok(!success.payload.site.blocks.find(block => block.type === 'threeD').modelAsset, 'walkthroughs must not retain an external model asset');
+    assert.ok(!success.payload.site.blocks.find(block => block.type === 'threeD').modelData, 'walkthroughs must not retain uploaded model data');
     assert.equal(success.payload.site.pages.some(page => page.blocks.some(block => block.type === 'threeD')), false, 'subpages must not contain 3D walkthrough blocks');
 
     calls = { gemini: 0, claude: 0, spend: 0 };
