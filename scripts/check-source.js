@@ -34,7 +34,7 @@ const contracts = [
   ['client standard invariant is applied after generation and edits', app.includes('function enforceStandardSiteInvariants(site)') && app.includes('enforceStandardSiteInvariants(site)') && app.includes('enforceStandardSiteInvariants(r.site)')],
   ['renderer defaults to standard browser scrolling', app.includes("const animLevel='standard';")],
   ['no old forced immersive invariant remains', !app.includes('enforceImmersiveInvariants(')],
-  ['stable UUID validator', /[89ab][0-9a-f]{3}-[0-9a-f]{12}/i.test(adapter)],
+  ['stable UUID validator', /[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/i.test(adapter)],
   ['local/cloud project reconciliation', adapter.includes('cloudProjectsById')],
   ['generated project opens without waiting for cloud sync', app.includes('const cloudSave=Projects.save([p,...Projects.all()])') && app.includes('Promise.resolve(cloudSave)') && app.includes("S.busy=false;S.view='builder'")],
   ['AI editor renders response before cloud flush completes', app.includes("S.busy=false;S.chatStatus='';render();") && app.includes("Promise.resolve().then(()=>window.PWDB.flush())")],
