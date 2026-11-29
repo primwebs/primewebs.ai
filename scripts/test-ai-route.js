@@ -19,6 +19,7 @@ const website = {
     ],
     pages: [
       { id: 'services-test', title: 'Ydelser', slug: 'services', blocks: [{ id: 'services-page-block', type: 'services', title: 'Vores ydelser', items: [{ t: 'Indendørs maling', d: 'Maling af vægge og lofter' }] }] },
+      { id: 'about-test', title: 'Peluquería', slug: 'peluquería', blocks: [{ id: 'about-page-block', type: 'about', title: 'Sobre nosotros', text: 'Conoce nuestro negocio.' }] },
       { id: 'booking-test', title: 'Booking', slug: 'booking', blocks: [{ id: 'booking-block', type: 'booking', title: 'Send en forespørgsel', text: 'Vi vender tilbage.' }] }
     ]
   },
@@ -93,6 +94,7 @@ async function invoke(body, ip, authorization = 'Bearer test-session') {
     assert.ok(!success.payload.site.blocks.find(block => block.type === 'threeD').modelAsset, 'walkthroughs must not retain an external model asset');
     assert.ok(!success.payload.site.blocks.find(block => block.type === 'threeD').modelData, 'walkthroughs must not retain uploaded model data');
     assert.ok(success.payload.site.pages.length >= 2, 'new websites must have at least two subpages');
+    assert.ok(success.payload.site.pages.some(page => page.slug === 'peluqueria'), 'accented page slugs must normalize to ASCII');
     assert.ok(success.payload.site.pages.some(page => page.slug === 'booking' && page.blocks.some(block => block.type === 'booking')), 'booking requests must have a dedicated booking page');
     assert.equal(success.payload.site.pages.some(page => page.blocks.some(block => block.type === 'threeD')), false, 'subpages must not contain 3D walkthrough blocks');
 
