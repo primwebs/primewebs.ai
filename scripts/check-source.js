@@ -25,7 +25,7 @@ const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
 const adapter = fs.readFileSync(path.join(root, 'pw-supabase.js'), 'utf8');
 const ai = fs.readFileSync(path.join(root, 'api/ai.js'), 'utf8');
 const models = fs.readFileSync(path.join(root, 'api/models.js'), 'utf8');
-const { classifyBusinessJourney } = require(path.join(root, 'api/ai.js'));
+const { classifyBusinessJourney, normalizeWalkthroughStages } = require(path.join(root, 'api/ai.js'));
 const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const styles = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
 
@@ -35,7 +35,7 @@ const contracts = [
   ['car repair businesses map to automotive scenes', classifyBusinessJourney('Build a website for a car repair garage') === 'automotive'],
   ['Spanish peluquería and barbería businesses map to barber scenes', classifyBusinessJourney('Peluquería y barbería en Málaga') === 'barber'],
   ['Spanish painter and plumber businesses map to trade scenes', classifyBusinessJourney('Pintor y fontanero') === 'trade'],
-  ['Spanish restaurant and gym businesses map to their own scenes', classifyBusinessJourney('Restaurante') === 'restaurant' && classifyBusinessJourney('Gimnasio') === 'gym'],
+  ['Spanish restaurant and gym businesses map to their own scenes', classifyBusinessJourney('Restaurante') === 'restaurant' && classifyBusinessJourney('Gimnasio') === 'gym'],\n  ['Europa in a mechanic business name never triggers the Spanish clothing word ropa', classifyBusinessJourney('Mechanic workshop Europa — car service and repairs') === 'automotive' && classifyBusinessJourney('Europa Mechanic Garage') === 'automotive'],\n  ['Europa in an unrelated business description never triggers clothing', classifyBusinessJourney('A café in Europa with a mechanic workshop next door') === 'restaurant'],\n  ['ropa remains recognized as a standalone Spanish clothing category', classifyBusinessJourney('Tienda de ropa en Málaga') === 'clothing'],\n  ['server-inserted walkthrough stages always contain six industry-specific captions', normalizeWalkthroughStages([], 'automotive').length === 6 && normalizeWalkthroughStages([], 'automotive')[3].title === 'Værkstedsplads' && normalizeWalkthroughStages([], 'trade')[4].title === 'Værktøj'],
   ['client scene variants recognize Spanish trade specialties', app.includes('pintor|pintura') && app.includes('fontanero|fontaner') && app.includes('electricista') && app.includes('carpintero') && app.includes('albañil')],
   ['homepage wording alone never maps an unrelated business to home scenes', classifyBusinessJourney('Build a homepage for a dog groomer') === 'generic'],
   ['property businesses still map to home scenes', classifyBusinessJourney('Build a website for a real estate agency') === 'home'],
