@@ -72,6 +72,8 @@ async function invoke(body, ip, authorization = 'Bearer test-session') {
     assert.equal(success.payload.providers.website, 'gemini', 'Gemini should be reported as primary');
     assert.equal(success.payload.site.blocks.filter(block => block.type === 'threeD').length, 1, 'sanitizer must enforce exactly one homepage walkthrough');
     assert.equal(success.payload.site.blocks.find(block => block.type === 'threeD').journey, 'trade', 'painter brief should map to the trade journey');
+    assert.equal(success.payload.site.blocks.find(block => block.type === 'threeD').modelAsset, '', 'walkthroughs must not retain an external model asset');
+    assert.equal(success.payload.site.blocks.find(block => block.type === 'threeD').modelData, '', 'walkthroughs must not retain uploaded model data');
     assert.equal(success.payload.site.pages.some(page => page.blocks.some(block => block.type === 'threeD')), false, 'subpages must not contain 3D walkthrough blocks');
 
     providerCalls = { gemini: 0, claude: 0 };
