@@ -1,9 +1,6 @@
-// PRIME WEBS AI — Gemini-first website generation with a Claude resilience fallback.
-// The website generator has one provider path; the shared Three.js renderer owns the 3D scene.
+// PRIME WEBS AI — standard responsive website generation using Gemini only.
 const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
 const GEMINI_API_KEY = String(process.env.GEMINI_API_KEY || process.env.gemini || "").trim();
-const ANTHROPIC_MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-5";
-const ANTHROPIC_API_KEY = String(process.env.ANTHROPIC_API_KEY || process.env.anthropec_api_key || "").trim();
 
 const SYSTEM = `You are PRIME WEBS AI, a professional business website strategist and generator.
 Return only one valid JSON object with keys "site" and "reply". No markdown or extra text.
@@ -51,52 +48,6 @@ QUALITY CHECK:
 4. Coherent page navigation and working CTAs supported by the renderer.
 5. Distinct design, readable contrast and responsive mobile composition.
 6. Do not report success for incomplete or invalid output.`;
-
-const CLAUDE_WEBSITE_SYSTEM = SYSTEM.replace(
-  "You are PRIME WEBS AI, a professional AI website strategist and generator.",
-  "You are Claude, the backup website-generation engine for PRIME WEBS AI. Gemini is the primary provider. Use this backup only when Gemini is temporarily unavailable or returns invalid output. Preserve the same single-homepage-walkthrough product contract."
-) + "\\nReturn only a valid JSON object with keys site and reply. Do not include markdown fences.";
-
-function validateWebsiteResponse(rawText, provider) {
-  const parsed = extractJSON(rawText);
-  if (!parsed.site || !Array.isArray(parsed.site.blocks) || !parsed.site.meta) {
-    throw new Error(provider + " returnerede en ufuldstændig hjemmeside.");
-  }
-  return parsed;
-}
-
-function canUseClaudeFallback(error) {
-  // Claude is a paid resilience fallback for temporary failures, quota limits,
-  // and unavailable model endpoints. Invalid credentials (401/403) remain visible.
-  const status = Number(error && error.status || 0);
-  return !status || [404, 408, 429, 500, 502, 503, 504].includes(status);
-}
-
-async function callClaudeWebsite(task) {
-  if (!ANTHROPIC_API_KEY) throw new Error("Claude-fallback mangler ANTHROPIC_API_KEY i Vercel.");
-  const upstream = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "x-api-key": ANTHROPIC_API_KEY,
-      "anthropic-version": "2023-06-01"
-    },
-    body: JSON.stringify({
-      model: ANTHROPIC_MODEL,
-      max_tokens: 8192,
-      system: CLAUDE_WEBSITE_SYSTEM,
-      messages: [{ role: "user", content: task }]
-    }),
-    signal: AbortSignal.timeout(28000)
-  });
-  const result = await upstream.json().catch(() => ({}));
-  if (!upstream.ok) {
-    const error = new Error(result && result.error && result.error.message || "Claude kunne ikke generere hjemmesiden.");
-    error.status = upstream.status;
-    throw error;
-  }
-  return (result.content || []).filter(part => part.type === "text").map(part => part.text || "").join("\\n");
-}
 
 function extractJSON(text) {
   const cleaned = String(text || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
@@ -247,8 +198,8 @@ function sanitizeSite(site, fallbackLanguage, businessContext='') {
         mode: t.mode === "dark" ? "dark" : "light",
         radius: t.radius === "large" ? "large" : "medium"
       },
-      // 3D-first is a platform invariant, not an optional generator preference.
-      animation: { level: "immersive", scroll: true, floatingImages: true, threeD: true, animatedText: true }
+      // Stable baseline: ordinary pages and native browser scrolling; no 3D runtime.
+      animation: { level: "standard", scroll: false, floatingImages: false, threeD: false, animatedText: true }
     },
     blocks: []
   };
@@ -359,8 +310,8 @@ module.exports = async (req, res) => {
   if (action === "edit" && (!body.site || !body.message)) {
     return res.status(400).json({ error: "Hjemmeside eller ændringsbesked mangler." });
   }
-  if (!GEMINI_API_KEY && !ANTHROPIC_API_KEY) {
-    return res.status(503).json({ error: "AI-generatoren er ikke konfigureret. Tilføj GEMINI_API_KEY eller ANTHROPIC_API_KEY i Vercel." });
+  if (!GEMINI_API_KEY) {
+    return res.status(503).json({ error: "AI-generatoren er ikke konfigureret. Tilføj GEMINI_API_KEY i Vercel." });
   }
 
   const task = action === "generate"
@@ -371,69 +322,49 @@ module.exports = async (req, res) => {
       JSON.stringify(body.site).slice(0, 24000) + "\\nRecent conversation context (oldest first): " + JSON.stringify(Array.isArray(body.history) ? body.history.slice(-14).map(x => ({ role: x.r === "u" ? "user" : "assistant", text: String(x.t || "").slice(0, 1600) })) : []).slice(0, 16000) + "\\nLatest user request: " + String(body.message).slice(0, 3000);
 
   try {
-    let parsed = null;
-    let websiteProvider = "";
-    let primaryError = null;
-
-    if (GEMINI_API_KEY && activeGeminiRequests < MAX_GEMINI_CONCURRENCY) {
-      activeGeminiRequests++;
-      try {
-        try {
-          const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(GEMINI_MODEL) + ":generateContent?key=" + encodeURIComponent(GEMINI_API_KEY), {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({
-              systemInstruction: { parts: [{ text: SYSTEM + "\\nReturn only a JSON object with keys site and reply." }] },
-              contents: [{ role: "user", parts: [{ text: task }] }],
-              generationConfig: { responseMimeType: "application/json", temperature: 0.6, maxOutputTokens: 8192 }
-            }),
-            // One bounded attempt; no automatic retry storm against Gemini.
-            signal: AbortSignal.timeout(25000)
-          });
-          const result = await upstream.json().catch(() => ({}));
-          if (!upstream.ok) {
-            const error = new Error(result && result.error && result.error.message || "Gemini afviste forespørgslen.");
-            error.status = upstream.status;
-            throw error;
-          }
-          const raw = (result.candidates || []).flatMap(candidate => candidate.content && candidate.content.parts || []).map(part => part.text || "").join("\\n");
-          parsed = validateWebsiteResponse(raw, "Gemini");
-          websiteProvider = "gemini";
-        } catch (error) {
-          primaryError = error;
-        }
-      } finally {
-        activeGeminiRequests = Math.max(0, activeGeminiRequests - 1);
-      }
-    } else if (GEMINI_API_KEY) {
-      // A local concurrency limit must not block the configured Claude fallback.
-      primaryError = new Error("Gemini har allerede det maksimale antal samtidige forespørgsler.");
-      primaryError.status = 429;
+    if (activeGeminiRequests >= MAX_GEMINI_CONCURRENCY) {
+      return res.status(429).json({ error: "Generatoren er optaget lige nu. Vent et øjeblik, og prøv igen." });
     }
-
-    if (!parsed) {
-      if (!ANTHROPIC_API_KEY) {
-        throw new Error((primaryError && primaryError.message || "Gemini er utilgængelig.") + " Claude-fallback er ikke konfigureret.");
+    activeGeminiRequests++;
+    let parsed;
+    try {
+      const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(GEMINI_MODEL) + ":generateContent?key=" + encodeURIComponent(GEMINI_API_KEY), {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: SYSTEM + "\\nReturn only a JSON object with keys site and reply." }] },
+          contents: [{ role: "user", parts: [{ text: task }] }],
+          generationConfig: { responseMimeType: "application/json", temperature: 0.6, maxOutputTokens: 8192 }
+        }),
+        signal: AbortSignal.timeout(25000)
+      });
+      const result = await upstream.json().catch(() => ({}));
+      if (!upstream.ok) {
+        const error = new Error(result && result.error && result.error.message || "Gemini afviste forespørgslen.");
+        error.status = upstream.status;
+        throw error;
       }
-      if (primaryError && !canUseClaudeFallback(primaryError)) throw primaryError;
-      const claudeRaw = await callClaudeWebsite(task);
-      parsed = validateWebsiteResponse(claudeRaw, "Claude");
-      websiteProvider = "claude-fallback";
+      const raw = (result.candidates || []).flatMap(candidate => candidate.content && candidate.content.parts || []).map(part => part.text || "").join("\\n");
+      parsed = validateWebsiteResponse(raw, "Gemini");
+    } finally {
+      activeGeminiRequests = Math.max(0, activeGeminiRequests - 1);
     }
+    const websiteProvider = "gemini";
 
     const businessContext = action === "generate"
       ? [body.name, body.description, body.industry, body.services].filter(Boolean).join(" ")
       : [body.site && body.site.meta && body.site.meta.title, body.message, ...((body.site && body.site.blocks) || []).flatMap(b => [b && b.title, b && b.text])].filter(Boolean).join(" ");
     const safeSite = sanitizeSite(parsed.site, action === "generate" ? body.language : (body.site && body.site.meta && body.site.meta.language), businessContext);
     const reply = String(parsed.reply || (action === "generate" ? "Din hjemmeside er genereret. Fortæl mig, hvad du vil ændre." : "Ændringerne er udført.")).slice(0, 1000);
-    const conversationProvider = websiteProvider;
+    const conversationProvider = "gemini";
     return res.status(200).json({
       site: safeSite,
       reply,
-      providers: { website: websiteProvider, conversation: conversationProvider }
+      providers: { website: "gemini", conversation: "gemini" }
     });
   } catch (error) {
-    return res.status(500).json({ error: error.message || "Der opstod en fejl i AI-generatoren." });
+    const status = Number(error && error.status);
+    return res.status(status >= 400 && status < 600 ? status : 500).json({ error: error.message || "Der opstod en fejl i AI-generatoren." });
   }
 };
 
