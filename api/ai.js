@@ -10,7 +10,7 @@ Return only one valid JSON object with keys "site" and "reply". No markdown, com
 
 CORE PRODUCT RULE — ONE IMMERSIVE 3D WALKTHROUGH:
 Every generated business website must be built around exactly ONE continuous, scroll-driven Three.js walkthrough on the HOMEPAGE. The homepage must contain exactly one block with type "threeD", shape "walkthrough", scrollMode true, and a journey matching the real business. Subpages must contain ZERO threeD blocks. Never create multiple pinned scenes, extra garage scenes, standalone decorative orbs, or a separate 3D scene on every subpage. Do not create a flat generic template and add a 3D ornament; the 3D world is the visual centerpiece of the homepage.
-The walkthrough is one continuous exterior-to-interior journey: approach the business, enter through the entrance, then move through its relevant interior/work area as the visitor scrolls. Use the actual business category, not a house by default. Supported journey values: barber, home, clothing, gym, restaurant, automotive, trade, generic. If the category is uncertain, use generic but make its scene objects clearly match the supplied business description.
+The walkthrough is one continuous, pinned 600vh exterior-to-interior journey: approach the business, enter through the entrance, then move through its relevant interior/work area as the visitor scrolls. The shared renderer uses nine smooth camera keyframes, not a static camera or rotating product shot. The house journey must lift and fade its roof panels to reveal the interior. Use exactly six short, language-matched stage captions to explain the camera journey. The 3D scene itself must be built from procedural Three.js geometry and materials only: no GLB/GLTF models, external model URLs, imported textures, or image planes inside the walkthrough. Use the existing Three.js 0.170.0, Lenis and GSAP ScrollTrigger runtime; do not introduce a second 3D engine or scroll library. Use appropriate key, fill and rim lighting for both light and dark scene palettes. Use the actual business category, not a house by default. Supported journey values: barber, home, clothing, gym, restaurant, automotive, trade, generic. If the category is uncertain, use generic but make its scene objects clearly match the supplied business description.
 Industry scene direction:
 - home/property: exterior, roof/cutaway opening, living areas, kitchen/bedroom and outdoor area only where appropriate.
 - automotive/mechanic: vehicle reveal, workshop bays, lifts/tools, engine or service detail.
@@ -44,7 +44,7 @@ SUPPORTED BLOCKS:
 - map: {id,type:"map",title,address}
 - pricing: {id,type:"pricing",title,items:[{t,d,price}]}
 - team: {id,type:"team",title,items:[{t,d}]}
-- threeD: {id,type:"threeD",title,text,shape:"walkthrough",journey:"barber|home|clothing|gym|restaurant|automotive|trade|generic",color:"#RRGGBB",scrollMode:true}
+- threeD: {id,type:"threeD",title,text,shape:"walkthrough",journey:"barber|home|clothing|gym|restaurant|automotive|trade|generic",color:"#RRGGBB",scrollMode:true,stages:[{title,text},{title,text},{title,text},{title,text},{title,text},{title,text}]} (exactly six concise camera-stage captions in the website language; the 3D scene uses procedural geometry only)
 Do not emit unsupported block types or fields. Do not add a threeD block to subpages. Do not add empty or duplicate blocks.
 
 NEW WEBSITE GENERATION:
@@ -78,10 +78,10 @@ function validateWebsiteResponse(rawText, provider) {
 }
 
 function canUseClaudeFallback(error) {
-  // Claude is a paid emergency fallback, never a second default provider.
-  // Do not pay for Claude when Gemini is misconfigured or the model endpoint is wrong.
+  // Claude is a paid resilience fallback for temporary failures, quota limits,
+  // and unavailable model endpoints. Invalid credentials (401/403) remain visible.
   const status = Number(error && error.status || 0);
-  return !status || [408, 429, 500, 502, 503, 504].includes(status);
+  return !status || [404, 408, 429, 500, 502, 503, 504].includes(status);
 }
 
 async function callClaudeWebsite(task) {
@@ -166,6 +166,81 @@ function classifyBusinessJourney(description) {
   return "generic";
 }
 
+const WALKTHROUGH_STAGE_FALLBACKS = {
+  home: [
+    ["Ankomst","Se ejendommen udefra, og nærm dig indgangen."],
+    ["Facade","Få overblik over arkitekturen og indgangspartiet."],
+    ["Taget åbner","Tagfladerne løftes, så rummene kommer til syne."],
+    ["Opholdsrum","Bevæg dig ind i boligens centrale opholdsareal."],
+    ["Soveværelse","Se soveværelsets indretning og materialer."],
+    ["Køkken og afslutning","Fortsæt gennem køkkenet og oplev helheden."]
+  ],
+  automotive: [
+    ["Ankomst","Kom ind fra vejen og se værkstedets facade."],
+    ["Indkørsel","Følg kameraet gennem porten til værkstedsområdet."],
+    ["Modtagelse","Se området hvor bilen modtages og klargøres."],
+    ["Værkstedsplads","Bevæg dig ind mellem lifte og arbejdsstationer."],
+    ["Serviceområde","Se værktøj og udstyr til bilens service."],
+    ["Motor og afslutning","Kom tæt på det tekniske arbejde og se værkstedet samlet."]
+  ],
+  barber: [
+    ["Ankomst","Se salonen udefra og nærm dig indgangen."],
+    ["Indgang","Træd ind i salonens velkomstområde."],
+    ["Barberstole","Se stolene og de vigtigste arbejdsstationer."],
+    ["Spejle og stationer","Bevæg dig forbi spejle og stylingpladser."],
+    ["Vask og pleje","Oplev området til hårvask og pleje."],
+    ["Salonen samlet","Få et samlet overblik over salonens indretning."]
+  ],
+  gym: [
+    ["Ankomst","Se træningsstedet udefra og nærm dig indgangen."],
+    ["Indgang","Træd ind i receptionen og velkomstområdet."],
+    ["Cardio","Se løbebånd og konditionsområdet."],
+    ["Styrketræning","Bevæg dig gennem maskiner og vægte."],
+    ["Frie vægte","Kom tæt på håndvægte og træningsstationer."],
+    ["Træningsgulvet","Få et samlet overblik over træningsmiljøet."]
+  ],
+  clothing: [
+    ["Ankomst","Se butikken udefra og nærm dig indgangen."],
+    ["Indgang","Træd ind i butikkens første udstillingsområde."],
+    ["Kollektioner","Se tøjstativer og udvalgte kollektioner."],
+    ["Udstilling","Bevæg dig gennem butikkens centrale område."],
+    ["Prøverum","Se prøverumsområdet og detaljerne."],
+    ["Butikken samlet","Få et samlet overblik over butikkens univers."]
+  ],
+  restaurant: [
+    ["Ankomst","Se restauranten udefra og nærm dig indgangen."],
+    ["Indgang","Træd ind i restaurantens velkomstområde."],
+    ["Spiseområde","Se borde og siddepladser i restauranten."],
+    ["Bar og servering","Bevæg dig forbi baren og serveringsområdet."],
+    ["Køkken","Kom tættere på køkkenets arbejdsområde."],
+    ["Gæsteoplevelsen","Få et samlet overblik over restaurantens atmosfære."]
+  ],
+  trade: [
+    ["Ankomst","Se virksomheden udefra og nærm dig arbejdsstedet."],
+    ["Indgang","Træd ind i værkstedet eller arbejdsområdet."],
+    ["Materialer","Se de materialer og løsninger arbejdet kræver."],
+    ["Arbejdsstation","Bevæg dig gennem det centrale arbejdsområde."],
+    ["Værktøj","Kom tæt på værktøjet og håndværket."],
+    ["Arbejdet samlet","Få et samlet overblik over virksomhedens arbejdsområde."]
+  ],
+  generic: [
+    ["Ankomst","Se virksomheden udefra og nærm dig indgangen."],
+    ["Indgang","Træd ind i virksomhedens velkomstområde."],
+    ["Hovedområde","Se det centrale område og dets vigtigste funktioner."],
+    ["Detaljer","Bevæg dig tættere på de vigtigste elementer."],
+    ["Arbejdsområde","Oplev området hvor virksomheden udfører sit arbejde."],
+    ["Helhedsindtryk","Få et samlet overblik over virksomhedens miljø."]
+  ]
+};
+function normalizeWalkthroughStages(value, journey) {
+  const fallback = WALKTHROUGH_STAGE_FALLBACKS[journey] || WALKTHROUGH_STAGE_FALLBACKS.generic;
+  return Array.from({ length: 6 }, (_, index) => {
+    const item = Array.isArray(value) ? value[index] : null;
+    const base = fallback[index];
+    return { title: str(item && item.title || base[0], 80), text: str(item && item.text || base[1], 240) };
+  });
+}
+
 function sanitizeSite(site, fallbackLanguage, businessContext='') {
   const meta = site.meta || {};
   const t = meta.theme || {};
@@ -220,9 +295,12 @@ function sanitizeSite(site, fallbackLanguage, businessContext='') {
       const shape = ["orb", "torus", "box", "knot", "barber-pole", "shampoo-bottle", "scissors", "barber-chair", "car", "wheel", "engine", "paint-roller", "paint-bucket", "work-lamp", "ceiling-lamp", "walkthrough"].includes(b.shape) ? b.shape : "walkthrough";
       const journey = ["barber", "home", "clothing", "gym", "restaurant", "automotive", "trade", "generic"].includes(b.journey) ? b.journey : "generic";
       const color = /^#[0-9a-fA-F]{6}$/.test(b.color || "") ? b.color : "#6D7CFF";
-      const modelData = typeof b.modelData === "string" && /^data:model\/(gltf-binary|gltf\+json);base64,/i.test(b.modelData) && b.modelData.length <= 2800000 ? b.modelData : ""; const modelUrl = typeof b.modelUrl === "string" && /^https:\/\/dl\.polyhaven\.org\//i.test(b.modelUrl) ? str(b.modelUrl, 1000) : "";
-      const modelAsset = ["barber-chair","barber-pole","salon-styling-chair","shampoo-backwash-unit","car","executive-sedan","grand-tourer","realistic-muscle-coupe","v12-grand-coupe","muscle-coupe","double-garage","car-lift","rolling-tool-chest","hydraulic-floor-jack","wheel-balancer","garage-workbench","engine-hoist","mechanic-creeper","v8-engine","alloy-wheel"].includes(b.modelAsset) ? b.modelAsset : "";
-      out.blocks.push({ id, type: "threeD", title: str(b.title || "Oplev det i 3D", 160), text: str(b.text || "", 500), shape, journey, color, scrollMode: b.scrollMode === true, modelData, modelUrl, modelAsset, modelProvider: modelAsset ? "vinish.dev" : (modelUrl ? "Poly Haven" : ""), modelLicense: modelAsset ? "CC BY 4.0" : (modelUrl ? "CC0" : ""), modelFormat: b.modelFormat === "gltf" ? "gltf" : "glb", modelName: str(b.modelName || "", 120) });
+      const isWalkthrough = shape === "walkthrough";
+      const modelData = !isWalkthrough && typeof b.modelData === "string" && /^data:model\/(gltf-binary|gltf\+json);base64,/i.test(b.modelData) && b.modelData.length <= 2800000 ? b.modelData : "";
+      const modelUrl = !isWalkthrough && typeof b.modelUrl === "string" && /^https:\/\/dl\.polyhaven\.org\//i.test(b.modelUrl) ? str(b.modelUrl, 1000) : "";
+      const modelAsset = !isWalkthrough && ["barber-chair","barber-pole","salon-styling-chair","shampoo-backwash-unit","car","executive-sedan","grand-tourer","realistic-muscle-coupe","v12-grand-coupe","muscle-coupe","double-garage","car-lift","rolling-tool-chest","hydraulic-floor-jack","wheel-balancer","garage-workbench","engine-hoist","mechanic-creeper","v8-engine","alloy-wheel"].includes(b.modelAsset) ? b.modelAsset : "";
+      const stages = normalizeWalkthroughStages(b.stages, journey);
+      out.blocks.push({ id, type: "threeD", title: str(b.title || "Oplev det i 3D", 160), text: str(b.text || "", 500), shape, journey, color, scrollMode: b.scrollMode === true, stages, modelData, modelUrl, modelAsset, modelProvider: modelAsset ? "vinish.dev" : (modelUrl ? "Poly Haven" : ""), modelLicense: modelAsset ? "CC BY 4.0" : (modelUrl ? "CC0" : ""), modelFormat: b.modelFormat === "gltf" ? "gltf" : "glb", modelName: str(b.modelName || "", 120) });
     } else if (b.type === "booking") {
       out.blocks.push({ id, type: "booking", title: str(b.title || "Book en tid", 160), text: str(b.text || "Vælg en ydelse og ønsket tidspunkt.", 600), cta: str(b.cta || "Book en tid", 80) });
     } else if (b.type === "gallery") {

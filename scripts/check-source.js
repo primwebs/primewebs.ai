@@ -27,6 +27,7 @@ const ai = fs.readFileSync(path.join(root, 'api/ai.js'), 'utf8');
 const models = fs.readFileSync(path.join(root, 'api/models.js'), 'utf8');
 const { classifyBusinessJourney } = require(path.join(root, 'api/ai.js'));
 const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const styles = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
 
 const contracts = [
   ['generator has one homepage walkthrough and no subpage 3D contradiction', ai.includes('Subpages must contain ZERO threeD blocks') && !ai.includes('Every new homepage and every generated subpage') && ai.includes('pageBlocks = clean.blocks.filter(block => block.type !== "threeD")')],
@@ -72,7 +73,7 @@ const contracts = [
   ['distinct visual blueprint prevents generic template repetition', ai.includes('VISUAL ART DIRECTION') && ai.includes('The 3D walkthrough must feel integrated into the brand')],
   ['versioned production assets', ['app.js','pw-supabase.js','styles.css'].every(x => index.includes(x + '?v='))],
   ['Gemini is primary while Claude can generate when Gemini is unavailable', ai.includes('if (!GEMINI_API_KEY && !ANTHROPIC_API_KEY)') && ai.includes('websiteProvider = "claude-fallback"') && ai.includes('conversationProvider = websiteProvider') && ai.includes('Claude is a paid emergency fallback only')],
-  ['Claude does not take over for missing or misconfigured Gemini credentials', ai.includes('return !status || [408, 429, 500, 502, 503, 504].includes(status)') && !ai.includes('[401, 403, 404, 408')],
+  ['Claude fallback handles unavailable Gemini model endpoints but not invalid credentials', ai.includes('return !status || [404, 408, 429, 500, 502, 503, 504].includes(status)') && !ai.includes('[401, 403, 404, 408')],
   ['3D walkthrough has one canonical client-side invariant pass per generate/edit flow', !app.includes('function ensureIndustry3D(') && !app.includes('enrichIndustryModels(') && app.includes('enforceImmersiveInvariants(site,promptText)') && app.includes("enforceImmersiveInvariants(r.site,[p.name,t].join(' '))")],
   ['Gemini timeout leaves time for Claude fallback inside the AI function budget', ai.includes('AbortSignal.timeout(25000)') && ai.includes('AbortSignal.timeout(28000)')],
   ['Supabase server-side session verification has a hard timeout before provider calls', ai.includes('signal: AbortSignal.timeout(5000)')],
@@ -91,9 +92,17 @@ const contracts = [
   ['sanitizer defaults unknown 3D shapes to walkthrough', ai.includes(' ? b.shape : "walkthrough"')],
   ['editor cannot add decorative standalone 3D blocks', app.includes("const addTypes=['features','services','about','steps','faq','cta','gallery','booking','pricing','team','reviews','map'];")],
   ['3D editor only exposes the walkthrough mode', app.includes('Scrollstyret 3D-gennemgang') && !app.includes('3D-kugle') && !app.includes('3D-ring')],
-  ['house walkthrough opens a hinged cutaway roof on scroll', app.includes('const roofOpen=1.02*MathUtils.smoothstep') && app.includes('homeRoofLeft.rotation.z=roofOpen') && app.includes('homeRoofRight.rotation.z=-roofOpen')],
+  ['house walkthrough opens a hinged cutaway roof on scroll', app.includes('roofOpen=1.02*reveal') && app.includes('homeRoofLeft.rotation.z=roofOpen') && app.includes('homeRoofRight.rotation.z=-roofOpen')],
   ['house walkthrough includes distinct living, bedroom, kitchen, terrace and pool areas', app.includes('Bedroom: bed, mattress, headboard') && app.includes('Kitchen: cabinets, worktop, island') && app.includes('waterMat') && app.includes('journey===\'home\'?[')],
   ['walkthrough camera path is scrubbed by the existing single Lenis scroll runtime', app.includes('const cameraWaypoints=journey===') && app.includes("lenis.on('scroll',ScrollTrigger.update)") && app.split('new Lenis(').length === 2]
+,
+  ['Claude cinematic walkthrough is pinned for six viewport heights inside generated websites', app.includes('.pw-scroll3d{position:relative;display:block;width:100%;height:600vh') && app.includes('.pw-scroll3d-sticky{position:sticky;top:0') && app.includes('height:100vh') && styles.includes('height:600vh')],
+  ['all industry camera paths contain nine cinematic beats', app.includes('if(cameraWaypoints.length!==9)') && app.includes('Nine cinematic camera beats')],
+  ['house roof panels lift and fade during the walkthrough', app.includes('roofLift=3.4*MathUtils.smoothstep') && app.includes('roofMat.opacity=roofFade') && app.includes('homeRoofLeft.position.y=3.62+roofLift')],
+  ['walkthrough stages are normalized to six captions for every industry', ai.includes('function normalizeWalkthroughStages') && ai.includes('Array.from({ length: 6 }') && ai.includes('stages, modelData')],
+  ['walkthrough scenes do not load external GLB or texture assets', ai.includes('const isWalkthrough = shape === "walkthrough"') && ai.includes('!isWalkthrough && typeof b.modelData') && app.includes("if(b.shape==='walkthrough')b={...b,modelAsset:'',modelData:'',modelUrl:''}")],
+  ['PrimeWebs workspace restores its previous light blue and white palette', styles.includes('--bg:#f5f7fb!important') && styles.includes('--sf:#ffffff!important') && styles.includes('--ac:#5689d7!important') && styles.includes('.sd-dashboard .sd-welcome{background:#fff!important')],
+  ['cinematic CSS and JavaScript assets use fresh cache versions', index.includes('styles.css?v=20261129-claude-cinematic-v2') && index.includes('app.js?v=20261129-claude-cinematic-v2')]
 ];
 
 let failed = false;
