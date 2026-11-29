@@ -38,7 +38,7 @@ const contracts = [
   ['local/cloud project reconciliation', adapter.includes('cloudProjectsById')],
   ['generated project opens without waiting for cloud sync', app.includes('const cloudSave=Projects.save([p,...Projects.all()])') && app.includes('Promise.resolve(cloudSave)') && app.includes("S.busy=false;S.view='builder'")],
   ['AI editor renders response before cloud flush completes', app.includes("S.busy=false;S.chatStatus='';render();") && app.includes("Promise.resolve().then(()=>window.PWDB.flush())")],
-  ['optional Openverse image searches have a hard timeout', app.includes('setTimeout(()=>controller.abort(),6500)') && app.includes('finally{clearTimeout(timer);} ') || app.includes('finally{clearTimeout(timer);}')),
+  ['optional Openverse image searches have a hard timeout', app.includes('setTimeout(()=>controller.abort(),6500)') && app.includes('finally{clearTimeout(timer);}')],
   ['visible visual section editor remains available', app.includes('pw-section-editor')],
   ['Studio design, media and history panels remain available', ['themePanel','mediaPanel','historyPanel'].every(x => app.includes(x))],
   ['Supabase Storage uploads remain available', adapter.includes("storage.from('primewebs-media').upload") && app.includes('data-media-upload')],
