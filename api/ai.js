@@ -81,7 +81,7 @@ function canUseClaudeFallback(error) {
   // Claude is a paid resilience fallback for temporary failures, quota limits,
   // and unavailable model endpoints. Invalid credentials (401/403) remain visible.
   const status = Number(error && error.status || 0);
-  return !status || [404, 408, 429, 500, 502, 503, 504].includes(status);
+  return !status || [400, 404, 408, 429, 500, 502, 503, 504].includes(status);
 }
 
 async function callClaudeWebsite(task) {
@@ -95,7 +95,7 @@ async function callClaudeWebsite(task) {
     },
     body: JSON.stringify({
       model: ANTHROPIC_MODEL,
-      max_tokens: 8192,
+      max_tokens: 16384,
       system: CLAUDE_WEBSITE_SYSTEM,
       messages: [{ role: "user", content: task }]
     }),
@@ -491,7 +491,7 @@ module.exports = async (req, res) => {
             body: JSON.stringify({
               systemInstruction: { parts: [{ text: SYSTEM + "\\nReturn only a JSON object with keys site and reply." }] },
               contents: [{ role: "user", parts: [{ text: task }] }],
-              generationConfig: { responseMimeType: "application/json", temperature: 0.6, maxOutputTokens: 8192 }
+              generationConfig: { responseMimeType: "application/json", maxOutputTokens: 65536, thinkingConfig: { thinkingLevel: "LOW" } }
             }),
             // One bounded attempt; no automatic retry storm against Gemini.
             signal: AbortSignal.timeout(20000)
@@ -522,16 +522,22 @@ module.exports = async (req, res) => {
         throw new Error((primaryError && primaryError.message || "Gemini er utilgængelig.") + " Claude-fallback er ikke konfigureret.");
       }
       if (primaryError && !canUseClaudeFallback(primaryError)) throw primaryError;
-      const claudeRaw = await callClaudeWebsite(task);
-      parsed = validateWebsiteResponse(claudeRaw, "Claude");
-      websiteProvider = "claude-fallback";
+      try {
+        const claudeRaw = await callClaudeWebsite(task);
+        parsed = validateWebsiteResponse(claudeRaw, "Claude");
+        websiteProvider = "claude-fallback";
+      } catch (fallbackError) {
+        const primaryMessage = primaryError && primaryError.message ? primaryError.message : "Gemini kunne ikke generere hjemmesiden.";
+        const fallbackMessage = fallbackError && fallbackError.message ? fallbackError.message : "Claude kunne ikke generere hjemmesiden.";
+        throw new Error("Gemini fejlede: " + primaryMessage + " | Claude-fallback fejlede: " + fallbackMessage);
+      }
     }
 
     const businessContext = action === "generate"
       ? [body.name, body.description, body.industry, body.services].filter(Boolean).join(" ")
       : [body.site && body.site.meta && body.site.meta.title, body.message, ...((body.site && body.site.blocks) || []).flatMap(b => [b && b.title, b && b.text])].filter(Boolean).join(" ");
     const safeSite = sanitizeSite(parsed.site, action === "generate" ? body.language : (body.site && body.site.meta && body.site.meta.language), businessContext);
-    const reply = String(parsed.reply || (action === "generate" ? "Din hjemmeside er genereret. Fortæl mig, hvad du vil ændre." : "Ændringerne er udført.")).slice(0, 1000);
+    let reply = String(parsed.reply || (action === "generate" ? "Din hjemmeside er genereret. Fortæl mig, hvad du vil ændre." : "Ændringerne er udført.")).slice(0, 1000);
     let conversationProvider = websiteProvider;
     if (action === "edit" && websiteProvider === "gemini" && ANTHROPIC_API_KEY) {
       const claudeReply = await callClaudeConversation(body.message, reply);
