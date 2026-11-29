@@ -45,7 +45,7 @@ const contracts = [
   ['AI editor renders its response before cloud flush completes', app.includes("S.busy=false;S.chatStatus='';render();") && app.includes("Promise.resolve().then(()=>window.PWDB.flush())")],
   ['optional Openverse image searches have a hard timeout', app.includes('setTimeout(()=>controller.abort(),6500)') && app.includes('finally{clearTimeout(timer);}')],
   ['visible visual section editor', app.includes('pw-section-editor')],
-  ['working 3D model upload handler', app.includes('uploadAsset(file,S.id)') && app.includes('data-three-model')],
+  ['walkthrough uses the built-in procedural 3D scene instead of external model upload', !app.includes('data-three-model') && app.includes('External GLB/GLTF-modeller bruges ikke')],
   ['Studio design/media/history panels', ['themePanel','mediaPanel','historyPanel'].every(x => app.includes(x))],
   ['service-card media management', app.includes("key:'itemImage'") && app.includes("d.mediaKey==='itemImage'")],
   ['Supabase Storage uploads', adapter.includes("storage.from('primewebs-media').upload") && app.includes('data-media-upload')],
@@ -102,7 +102,7 @@ const contracts = [
   ['walkthrough stages are normalized to six captions for every industry', ai.includes('function normalizeWalkthroughStages') && ai.includes('Array.from({ length: 6 }') && ai.includes('stages, modelData')],
   ['walkthrough scenes do not load external GLB or texture assets', ai.includes('const isWalkthrough = shape === "walkthrough"') && ai.includes('!isWalkthrough && typeof b.modelData') && app.includes("if(b.shape==='walkthrough')b={...b,modelAsset:'',modelData:'',modelUrl:''}")],
   ['PrimeWebs workspace restores its previous light blue and white palette', styles.includes('--bg:#f5f7fb!important') && styles.includes('--sf:#ffffff!important') && styles.includes('--ac:#5689d7!important') && styles.includes('.sd-dashboard .sd-welcome{background:#fff!important')],
-  ['cinematic CSS and JavaScript assets use fresh cache versions', index.includes('styles.css?v=20261129-claude-cinematic-v2') && index.includes('app.js?v=20261129-claude-cinematic-v2')]
+  ['cinematic CSS and JavaScript assets use fresh cache versions', index.includes('styles.css?v=20261129-foundation-audit-v1') && index.includes('app.js?v=20261129-foundation-audit-v1')]
 ];
 
 const mediaMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261126230521_create_primewebs_media_bucket.sql'), 'utf8');
@@ -113,7 +113,7 @@ contracts.push(
   ['light theme covers secondary workspace heroes and AI editor surfaces', ['.main .settings-hero', '.main .pricing-hero', '.main .domain-store-hero', '.main .ed .chat', '.main .builder-ai-chat'].every(x => styles.includes(x))],
   ['builder idle preview does not show invented sample business metrics', !app.includes('10+</b>Years experience') && !app.includes('5★</b>Client service') && app.includes('Your website preview will appear here')],
   ['walkthrough editor does not offer incompatible GLB uploads', !app.includes('data-three-model') && app.includes('External GLB/GLTF-modeller bruges ikke')],
-  ['frontend walkthrough invariant clears external model assets', app.includes("first.modelAsset='';") && app.includes("first.modelName='';")],
+  ['frontend walkthrough invariant clears external model assets', app.includes("first.modelAsset='';") && app.includes("first.modelName='';") && !app.includes("modelAsset:'car',modelName:'Sport Sedan'")],
   ['server sanitizer clears external model assets from walkthroughs', ai.includes('firstThreeD.modelAsset = "";') && ai.includes('firstThreeD.modelName = "";'))
 );
 
