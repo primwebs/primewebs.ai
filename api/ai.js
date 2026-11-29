@@ -82,11 +82,11 @@ function validatePageContract(parsed, provider, action, body) {
   const pages = Array.isArray(parsed.site.pages) ? parsed.site.pages : [];
   if (pages.length < 2) throw new Error(provider + " skal returnere mindst to selvstændige undersider.");
   const promptText = [body.description, body.services].filter(Boolean).join(" ");
-  const bookingWords = /\\b(book|booking|book now|appointment|reservation|reserve|book a table|bestil|bestilling|bestil tid|book en tid|reservér|reserver|cita|reservar|termin)\\b/i;
+  const bookingWords = /\b(book|booking|book now|appointment|reservation|reserve|book a table|bestil|bestilling|bestil tid|book en tid|reservér|reserver|cita|reservar|termin)\b/i;
   const hasBookingBlock = Array.isArray(parsed.site.blocks) && parsed.site.blocks.some(block =>
     block && (block.type === "booking" || bookingWords.test([block.title, block.text, block.cta].filter(Boolean).join(" ")))
   );
-  const hasBookingIntent = bookingWords.test(promptText) && !/\\b(no|not|ikke|uden|without)\\s+(booking|book|reservation)\\b/i.test(promptText);
+  const hasBookingIntent = bookingWords.test(promptText) && !/\b(no|not|ikke|uden|without)\s+(booking|book|reservation)\b/i.test(promptText);
   if (hasBookingIntent || hasBookingBlock) {
     const hasBookingPage = pages.some(page =>
       page && String(page.slug || "").toLowerCase().replace(/[^a-z0-9]+/g, "-") === "booking" &&
