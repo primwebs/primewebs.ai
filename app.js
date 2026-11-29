@@ -166,8 +166,8 @@ const AI={mode:'api',
       const raw=await response.text();
       let data;
       try{data=JSON.parse(raw)}catch(_){data={error:'Serveren returnerede ikke JSON (HTTP '+response.status+'). '+String(raw||'').replace(/<[^>]*>/g,' ').slice(0,180)}}
-      if(!response.ok){const e=new Error(data.error||'AI-forbindelsen fejlede ('+response.status+').');e.status=response.status;throw e}
       if(data.credits&&window.PWDB&&window.PWDB.updateCredits)window.PWDB.updateCredits(data.credits);
+      if(!response.ok){const e=new Error(data.error||'AI-forbindelsen fejlede ('+response.status+').');e.status=response.status;throw e}
       return data;
     }catch(error){
       if(controller.signal.aborted||error&&error.name==='AbortError'){
