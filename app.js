@@ -681,68 +681,7 @@ hosts.forEach(host=>{
   resize();draw();host.classList.add('pw-three-ready');host.dataset.pwThreeStatus='rendered';
  }catch(e){events.abort();if(raf)cancelAnimationFrame(raf);if(ro)ro.disconnect();if(io)io.disconnect();if(renderer){renderer.dispose();renderer.domElement.remove()}delete host.__pwDisposeProcedural;host.classList.remove('pw-three-ready');host.classList.add('pw-three-fallback-only');host.dataset.pwThreeStatus='webgl-render-failed'}
 });
-})();<\/script><script type="module">(async()=>{
-const hosts=[...document.querySelectorAll('[data-pw-three][data-model-src]')].filter(h=>h.dataset.modelSrc);
-if(!hosts.length)return;
-const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-let THREE,GLTFLoader;
-try{THREE=await import('https://esm.sh/three@0.170.0');({GLTFLoader}=await import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js'))}catch(e){hosts.forEach(h=>{h.classList.add('pw-three-ready');h.dataset.pwThreeStatus='procedural-fallback'});return}
-hosts.forEach(host=>{
- let renderer,ro,io,raf=0;
- try{
-  const {Scene,PerspectiveCamera,WebGLRenderer,AmbientLight,HemisphereLight,DirectionalLight,Box3,Vector3,Group,MathUtils}=THREE;
-  const scene=new Scene(),camera=new PerspectiveCamera(36,1,.1,1000);camera.position.set(0,.12,5.8);
-  renderer=new WebGLRenderer({alpha:true,antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.65));renderer.setSize(host.clientWidth||420,host.clientHeight||320);renderer.setClearColor(0x000000,0);
-  if('outputColorSpace'in renderer)renderer.outputColorSpace=THREE.SRGBColorSpace;
-  if('toneMapping'in renderer){renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12}
-  renderer.domElement.style.visibility='hidden';
-  host.appendChild(renderer.domElement);
-  scene.add(new AmbientLight(0xffffff,1.1),new HemisphereLight(0xeaf2ff,0x303747,1.2));
-  const key=new DirectionalLight(0xffffff,2.8);key.position.set(3,5,6);scene.add(key);
-  const fill=new DirectionalLight(0x9abaff,1.35);fill.position.set(-4,-2,3);scene.add(fill);
-  const rim=new DirectionalLight(0xffd6a4,1.6);rim.position.set(1,3,-5);scene.add(rim);
-  const root=new Group();scene.add(root);
-  const loader=new GLTFLoader(),src=host.dataset.modelSrc,comma=src.indexOf(',');
-  let baseDistance=5.8,detachWheel=null,wheelHome=null,wheelOffset=0,wheelTarget=0,liftParts=[],liftHomes=[],liftAmount=0,liftTarget=0;
-  const ready=gltf=>{
-   root.add(gltf.scene);
-   host.dataset.pwGlbLoaded='true';
-   if(typeof host.__pwDisposeProcedural==='function')host.__pwDisposeProcedural();
-   for(const canvas of host.querySelectorAll('canvas'))if(canvas!==renderer.domElement)canvas.remove();
-   renderer.domElement.style.visibility='visible';
-   const bounds=new Box3().setFromObject(root),size=bounds.getSize(new Vector3()),center=bounds.getCenter(new Vector3()),max=Math.max(size.x,size.y,size.z)||1;
-   root.position.sub(center);root.scale.setScalar(2.65/max);
-   baseDistance=Math.max(4.2,Math.min(8.5,2.65*2.15));camera.position.set(0,.12,baseDistance);
-   gltf.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(!m)return;if(m.map)m.map.colorSpace=THREE.SRGBColorSpace;if(m.emissiveMap)m.emissiveMap.colorSpace=THREE.SRGBColorSpace;});}});
-   const wheel=root.getObjectByName('Wheel_FL')||root.getObjectByName('Wheel_FR');
-   if(wheel){detachWheel=wheel;wheelHome=wheel.position.clone();const controls=host.querySelector('.pw-three-controls');if(controls){const action=document.createElement('button');action.type='button';action.textContent='Afmonter hjul';action.setAttribute('aria-label','Afmonter eller monter forhjulet');action.dataset.wheelAction='1';action.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();wheelTarget=wheelTarget?0:1;action.textContent=wheelTarget?'Monter hjul':'Afmonter hjul';});controls.insertBefore(action,controls.querySelector('[data-3d-auto]')||null);}}
-   const controls=host.querySelector('.pw-three-controls');
-   ['Lift_Carriage_Left','Lift_Carriage_Right'].forEach(name=>{const part=root.getObjectByName(name);if(part){liftParts.push(part);liftHomes.push(part.position.clone());}});
-   if(liftParts.length&&controls){const liftButton=document.createElement('button');liftButton.type='button';liftButton.textContent='Løft bilen';liftButton.setAttribute('aria-label','Løft eller sænk autoliften');liftButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();liftTarget=liftTarget?0:1;liftButton.textContent=liftTarget?'Sænk bilen':'Løft bilen';});controls.insertBefore(liftButton,controls.querySelector('[data-3d-auto]')||null);}
-   host.classList.add('pw-three-ready');host.dataset.pwThreeStatus='model-rendered';
-  };
-  const fail=()=>{if(renderer){renderer.dispose();renderer.domElement.remove()}host.removeAttribute('data-model-src');host.classList.remove('pw-three-ready');host.classList.add('pw-three-fallback-only');host.dataset.pwThreeStatus='model-load-failed';};
-  if(/^https:\/\//i.test(src)){loader.load(src,ready,undefined,fail)}else{if(comma<0)throw new Error('Invalid embedded model');const raw=atob(src.slice(comma+1)),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);if(host.dataset.modelFormat==='gltf')loader.parse(new TextDecoder().decode(bytes),'',ready,fail);else loader.parse(bytes.buffer,'',ready,fail)}
-  let visible=true,auto=true,dragging=false,lastX=0,lastY=0,pinch=0,scrollTarget=0;const pointers=new Map(),scrollJourney=host.closest('[data-pw-scroll3d]');const updateScrollPose=()=>{const vh=Math.max(1,window.innerHeight||1);if(scrollJourney){const r=scrollJourney.getBoundingClientRect(),span=Math.max(1,r.height-vh);scrollTarget=Math.max(0,Math.min(1,-r.top/span));}else{const r=host.getBoundingClientRect();scrollTarget=Math.max(-1,Math.min(1,((vh-r.top)/(vh+r.height)-.5)*2));}};updateScrollPose();window.addEventListener('scroll',updateScrollPose,{passive:true});window.addEventListener('resize',updateScrollPose,{passive:true});
-  const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)};
-  ro=new ResizeObserver(resize);ro.observe(host);
-  const reset=()=>{root.rotation.set(0,0,0);camera.position.set(0,.12,baseDistance)};
-  const draw=()=>{if(!visible)return;raf=0;if(scrollJourney){root.rotation.y+=(scrollTarget*Math.PI*2-root.rotation.y)*.085;root.rotation.x+=(Math.sin(scrollTarget*Math.PI)*.35-root.rotation.x)*.085;camera.position.z+=(baseDistance-Math.sin(scrollTarget*Math.PI)*.7-camera.position.z)*.06;}else{root.rotation.y+=(scrollTarget*.9-root.rotation.y)*.012;if(!reduced&&auto)root.rotation.y+=.0035;root.rotation.x+=(scrollTarget*.12-root.rotation.x)*.02;}if(detachWheel&&wheelHome){wheelOffset+=(wheelTarget-wheelOffset)*.09;const side=Math.sign(wheelHome.x)||-1;detachWheel.position.set(wheelHome.x+side*.9*wheelOffset,wheelHome.y-.2*wheelOffset,wheelHome.z+.12*wheelOffset);}if(liftParts.length){liftAmount+=(liftTarget-liftAmount)*.045;liftParts.forEach((part,i)=>{part.position.y=liftHomes[i].y+2.1*liftAmount;});}renderer.render(scene,camera);if(!reduced)raf=requestAnimationFrame(draw)};
-  io=new IntersectionObserver(es=>{visible=es[0].isIntersecting;if(visible&&!raf)draw();else if(!visible&&raf){cancelAnimationFrame(raf);raf=0}});io.observe(host);
-  host.style.touchAction='pan-y';host.style.cursor='grab';
-  host.addEventListener('pointerdown',e=>{if(e.button!==undefined&&e.button!==0)return;auto=false;const autoButton=host.querySelector('[data-3d-auto]');if(autoButton){autoButton.setAttribute('aria-pressed','false');autoButton.textContent='Rotation paused'}host.style.cursor='grabbing';pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});host.setPointerCapture(e.pointerId);if(pointers.size===1){dragging=true;lastX=e.clientX;lastY=e.clientY}else{dragging=false;const p=[...pointers.values()];pinch=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)}});
-  const end=e=>{pointers.delete(e.pointerId);dragging=pointers.size===1;if(dragging){const p=[...pointers.values()][0];lastX=p.x;lastY=p.y}else pinch=0};
-  host.addEventListener('pointerup',e=>{end(e);host.style.cursor='grab'});host.addEventListener('pointercancel',e=>{end(e);host.style.cursor='grab'});
-  host.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===2){const p=[...pointers.values()],d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);if(pinch)camera.position.z=MathUtils.clamp(camera.position.z+(pinch-d)*.016,2.8,10);pinch=d;return}if(dragging){root.rotation.y+=(e.clientX-lastX)*.008;root.rotation.x+=(e.clientY-lastY)*.008;lastX=e.clientX;lastY=e.clientY}});
-  // Do not intercept wheel/trackpad input: scrolling over the model must scroll the website.
-  host.addEventListener('dblclick',reset);
-  host.querySelectorAll('[data-3d-zoom]').forEach(btn=>btn.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();camera.position.z=MathUtils.clamp(camera.position.z+(Number(btn.dataset['3dZoom'])<0 ? .65 : -.65),2.8,10)}));
-  const rb=host.querySelector('[data-3d-reset]');if(rb)rb.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();reset()});
-  const ab=host.querySelector('[data-3d-auto]');if(ab)ab.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();auto=!auto;ab.setAttribute('aria-pressed',String(auto));ab.textContent=auto?'Auto rotation':'Rotation paused'});
-  resize();draw();
- }catch(e){if(raf)cancelAnimationFrame(raf);if(ro)ro.disconnect();if(io)io.disconnect();if(renderer){renderer.dispose();renderer.domElement.remove()}host.classList.add('pw-three-ready');host.dataset.pwThreeStatus='procedural-fallback'}
-});
-})();<\/script></script>${bookingRuntime(s)}</body></html>`;
+})();<\/script>${bookingRuntime(s)}</body></html>`;
 }};
 
 /* ===== Lag 4: UI ===== */
