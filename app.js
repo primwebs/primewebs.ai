@@ -73,31 +73,7 @@ const Projects={
   all(){
     const result=normalizeProjectIds(Storage.get('pw.projects',[]).map(fixP).filter(Boolean));
     const unique=dedupeProjectRecords(result.projects);
-    let migrated=false;
-    unique.forEach(p=>{
-      const blocks=Array.isArray(p.site&&p.site.blocks)?p.site.blocks:[];
-      const legacy=blocks.some(b=>b&&b.type==='garage3D');
-      const scenes=blocks.filter(b=>b&&b.type==='threeD');
-      const main=scenes.find(b=>b.shape==='walkthrough')||scenes[0]||null;
-      if(!legacy&&scenes.length<=1&&(!main||(main.shape==='walkthrough'&&main.scrollMode===true&&!main.modelData&&!main.modelUrl)))return;
-      p.site.meta=p.site.meta||{};
-      p.site.blocks=blocks.filter(b=>!b||b.type!=='garage3D')
-        .filter(b=>!b||b.type!=='threeD'||b===main);
-      if(!main&&legacy){
-        const scene={id:uid(),type:'threeD',title:'Træd ind i værkstedet',text:'Oplev værkstedet i en sammenhængende 3D-gennemgang.',shape:'walkthrough',journey:'automotive',scrollMode:true,color:'#F53394'};
-        const hero=p.site.blocks.findIndex(b=>b&&b.type==='hero');
-        p.site.blocks.splice(hero<0?0:hero+1,0,scene);
-      }else if(main){
-        main.shape='walkthrough';
-        if(legacy)main.journey='automotive';
-        main.scrollMode=true;
-        main.modelData='';main.modelUrl='';main.modelAsset='';main.modelName='';
-        main.modelProvider='';main.modelLicense='';
-      }
-      delete p.site.meta.pwGarageExperienceVersion;
-      migrated=true;
-    });
-    if(result.changed||unique.length!==result.projects.length||migrated)Storage.set('pw.projects',unique);
+    if(result.changed||unique.length!==result.projects.length)Storage.set('pw.projects',unique);
     return unique;
   },
   save(list){
@@ -227,7 +203,7 @@ const bookingRuntime=site=>{
 };
 const lum=h=>{const n=parseInt(h.slice(1),16);return((n>>16&255)*299+(n>>8&255)*587+(n&255)*114)/1000};
 const Renderer={html(p){
-  const s=p.site;s.meta=s.meta||{};s.meta.animation=s.meta.animation&&typeof s.meta.animation==='object'?s.meta.animation:{level:'immersive',scroll:true,floatingImages:true,threeD:true,animatedText:true};const animLevel='immersive';if(s.blocks.some(b=>b.type==='booking')){s.meta.bookingPublicKey=s.meta.bookingPublicKey||((crypto.randomUUID&&crypto.randomUUID())||('pw_'+Math.random().toString(36).slice(2)+Date.now().toString(36)));if(p.id){const all=Projects.all(),stored=all.find(x=>x.id===p.id);if(stored&&stored.site){stored.site.meta=stored.site.meta||{};stored.site.meta.bookingPublicKey=s.meta.bookingPublicKey;Projects.save(all);}}}const t=s.meta.theme||{},d=t.mode==='dark',a=/^#[0-9a-fA-F]{6}$/.test(t.accent)?t.accent:'#2540D9',bt=lum(a)>150?'#0E1320':'#fff';
+  const s=p.site;s.meta=s.meta||{};s.meta.animation=s.meta.animation&&typeof s.meta.animation==='object'?s.meta.animation:{level:'standard',scroll:false,floatingImages:false,threeD:false,animatedText:true};const animLevel='standard';if(s.blocks.some(b=>b.type==='booking')){s.meta.bookingPublicKey=s.meta.bookingPublicKey||((crypto.randomUUID&&crypto.randomUUID())||('pw_'+Math.random().toString(36).slice(2)+Date.now().toString(36)));if(p.id){const all=Projects.all(),stored=all.find(x=>x.id===p.id);if(stored&&stored.site){stored.site.meta=stored.site.meta||{};stored.site.meta.bookingPublicKey=s.meta.bookingPublicKey;Projects.save(all);}}}const t=s.meta.theme||{},d=t.mode==='dark',a=/^#[0-9a-fA-F]{6}$/.test(t.accent)?t.accent:'#2540D9',bt=lum(a)>150?'#0E1320':'#fff';
   const f=t.font==='serif'?'Georgia,"Times New Roman",serif':'system-ui,-apple-system,"Segoe UI",sans-serif';
   const bg=/^#[0-9a-fA-F]{6}$/.test(t.background)?t.background:(d?'#0E1320':'#fff');
   const bgStyle=typeof t.backgroundStyle==='string'&&/^(linear|radial)-gradient\([#a-zA-Z0-9.% ,()-]+\)$/.test(t.backgroundStyle)?t.backgroundStyle:bg;
@@ -1474,66 +1450,15 @@ async function enrichIndustryImages(site,prompt,replaceGeneratedImages=false) {
   }catch(error){console.warn('Industry image search unavailable:',error&&error.message||error)}
   return site;
 }
-function enforceImmersiveInvariants(site, promptContext='') {
+function enforceStandardSiteInvariants(site) {
   if(!site||typeof site!=='object')return site;
   site.meta=site.meta&&typeof site.meta==='object'?site.meta:{};
-  site.meta.animation={...(site.meta.animation||{}),level:'immersive',scroll:true,floatingImages:true,threeD:true,animatedText:true};
-  const homeBlocks=Array.isArray(site.blocks)?site.blocks:[];
-  const homeTemplate=homeBlocks.find(b=>b&&b.type==='threeD')||null;
-  const context=[promptContext,site.meta.title,site.meta.description,...homeBlocks.flatMap(b=>[b&&b.title,b&&b.text])].join(' ').toLowerCase();
-  const industryJourney=/barber|barbershop|barber shop|barber[ií]a|barbero|peluquer[ií]a|peluquero|frisør|frisørsalon|hairdresser|hair salon|hårsalon/.test(context)?'barber':
-    /hussalg|boligsalg|ejendomsmægler|inmobiliaria|agente inmobiliario|bienes raíces|venta de casas|bolig|ejendom|property|real estate|architect|arquitecto|arquitectura|arkitekt|house sale|homes for sale|home builder|byggefirma/.test(context)?'home':
-    /clothing|fashion|tøjshop|tøjbutik|modebutik|tienda de ropa|ropa|moda|boutique|apparel|garment|fashion store|clothing store|retail brand/.test(context)?'clothing':
-    /gym|fitness|fitnesscenter|fitness centre|gimnasio|entrenamiento|entrenador personal|yoga|pilates|sportsklub|sports club|træningscenter|personlig træner|personal trainer/.test(context)?'gym':
-    /restaurant|restaurante|cafe|café|cafeter[ií]a|hotel|hospitality|food|comida|bistro|bistr[oó]|takeaway/.test(context)?'restaurant':
-    /autoværksted|automekaniker|bilværksted|bilmekaniker|mekaniker|taller mec[aá]nico|mec[aá]nico|concesionario|coche|coches|autom[oó]vil|mechanic|automotive|garage|car dealer|auto repair|car repair/.test(context)?'automotive':
-    /maler|painting|painter|decorator|pintor|pintura|elektriker|electrician|electricista|plumber|fontanero|fontaner[ií]a|tømrer|snedker|carpenter|carpintero|carpinter[ií]a|albañil|albañiler[ií]a|reformas|contractor|håndværker|handyman/.test(context)?'trade':'generic';
-  const industryScene=/automekaniker|autoværksted|bilværksted|bilmekaniker|mekaniker|taller mec[aá]nico|mec[aá]nico|concesionario|coche|coches|autom[oó]vil|mechanic|automotive|garage|car repair/.test(context)?'mechanic':
-    /barber|barbershop|barber shop|barber[ií]a|barbero/.test(context)?'barber':
-    /peluquer[ií]a|peluquero|frisør|frisørsalon|hairdresser|hair salon|beauty salon|skønhedssalon/.test(context)?'salon':
-    /maler|painting|painter|decorator|pintor|pintura/.test(context)?'painter':
-    /tømrer|snedker|carpenter|carpintero|carpinter[ií]a|woodwork|joinery/.test(context)?'carpenter':
-    /vvs|blikkenslager|plumber|plumbing|fontanero|fontaner[ií]a/.test(context)?'plumber':
-    /elektriker|electrician|electricista|el-installatør/.test(context)?'electrician':
-    /murer|bricklayer|masonry|construction|bygge|entreprenør|albañil|albañiler[ií]a|reformas/.test(context)?'construction':
-    /ejendomsmægler|boligsalg|hussalg|inmobiliaria|agente inmobiliario|bienes raíces|real estate|realtor|property/.test(context)?'property':industryJourney;
-  const industryShape='walkthrough';
-  const ensurePage=(blocks,label,isHome)=>{
-    let list=Array.isArray(blocks)?blocks.filter(b=>!b||b.type!=='garage3D'):[];
-    if(!isHome)return list.filter(b=>!b||b.type!=='threeD');
-    let first=list.find(b=>b&&b.type==='threeD'&&b.shape==='walkthrough')||list.find(b=>b&&b.type==='threeD');
-    list=list.filter(b=>!b||b.type!=='threeD'||b===first);
-    if(!first){
-      if(homeTemplate){
-        first={...structuredClone(homeTemplate),id:uid(),scrollMode:true};
-      }else{
-        const english=String(site.meta.language||'da').toLowerCase().startsWith('en');
-        const automotive=industryJourney==='automotive';
-        first={id:uid(),type:'threeD',title:automotive?(english?'Explore the vehicle in 3D':'Oplev bilen i 3D'):(english?'Explore in 3D':'Oplev det i 3D'),
-          text:automotive?(english?'Explore the vehicle from every angle.':'Udforsk bilen fra alle vinkler.'):(english?'A scroll-responsive 3D scene created for this business.':'En scrollstyret 3D-scene skabt til denne virksomhed.'),
-          shape:industryShape,journey:industryJourney,color:(site.meta.theme&&site.meta.theme.accent)||'#6D7CFF',scrollMode:true,modelData:'',modelFormat:'glb',
-          ...(automotive?{modelAsset:'car',modelName:'Sport Sedan'}:{})};
-      }
-      const heroIndex=list.findIndex(b=>b&&b.type==='hero');
-      list.splice(heroIndex>=0?heroIndex+1:0,0,first);
-    }
-    // The first 3D scene is the single industry-specific exterior-to-interior journey.
-    first.shape='walkthrough';
-    first.modelData='';
-    first.modelUrl='';
-    first.modelAsset=industryJourney==='barber'?'barber-chair':industryJourney==='automotive'?'car':'';
-    first.modelProvider=first.modelAsset?'vinish.dev':'';
-    first.modelLicense='';
-    first.journey=industryJourney;
-    first.sceneVariant=industryScene;
-    first.scrollMode=true;
-    return list;
-  };
-  site.blocks=ensurePage(site.blocks,'home',true);
-  if(Array.isArray(site.pages))site.pages=site.pages.map(page=>{
-    if(!page||typeof page!=='object')return page;
-    return {...page,blocks:ensurePage(page.blocks,page.slug||page.title||'page',false)};
-  });
+  site.blocks=(Array.isArray(site.blocks)?site.blocks:[]).filter(b=>b&&b.type!=='threeD'&&b.type!=='garage3D');
+  if(Array.isArray(site.pages))site.pages=site.pages.map(page=>({
+    ...page,
+    blocks:(Array.isArray(page&&page.blocks)?page.blocks:[]).filter(b=>b&&b.type!=='threeD'&&b.type!=='garage3D')
+  }));
+  site.meta.animation={level:'standard',scroll:false,floatingImages:false,threeD:false,animatedText:true};
   return site;
 }
 function keepImages(previousSite, nextSite) {
@@ -1576,10 +1501,10 @@ async function generate(){
     const promptText=[f.name,f.desc,f.ind,f.svc].filter(Boolean).join(' ');
 
     // Keep the 3D/business structure valid before optional media enrichment.
-    enforceImmersiveInvariants(site,promptText);
+    enforceStandardSiteInvariants(site);
     // Image enrichment is optional. Its own requests are time-bounded below.
     await enrichIndustryImages(site,promptText,true);
-    enforceImmersiveInvariants(site,promptText);
+    enforceStandardSiteInvariants(site);
 
     const now=Date.now();
     const p={
@@ -1631,7 +1556,7 @@ async function send(t){
       upd(p.id,q=>{q.chat=Array.isArray(q.chat)?q.chat:[];q.chat.push({r:'ai',t:reply})});
     } else {
       keepImages(p.site,r.site);r.site=await enrichIndustryImages(r.site,[p.name,t].join(' '));
-      enforceImmersiveInvariants(r.site,[p.name,t].join(' '));
+      enforceStandardSiteInvariants(r.site);
 
       const reply=String(r.reply||'Færdigt — jeg har opdateret hjemmesiden efter din besked. Kig i previewet, og fortæl mig, hvis du vil have flere ændringer.');
       upd(p.id,q=>{q.chat=Array.isArray(q.chat)?q.chat:[];q.history=[...(q.history||[]),q.site].slice(-30);q.future=[];q.site=r.site;q.chat.push({r:'ai',t:reply});Credits.spend('edit')});
