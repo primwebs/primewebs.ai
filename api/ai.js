@@ -389,7 +389,7 @@ function sanitizeSite(site, fallbackLanguage, businessContext='') {
   out.pages = (Array.isArray(site.pages) ? site.pages : []).slice(0, 8).map((page, index) => {
     if (!page || typeof page !== "object" || !Array.isArray(page.blocks)) return null;
     const slug = str(page.slug || page.title || ("side-" + (index + 1)), 60)
-      .toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
+      .toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
       .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 50);
     if (!slug) return null;
     const clean = sanitizeSite({ meta: { title: str(page.title || slug, 120), language: out.meta.language, theme: out.meta.theme }, blocks: page.blocks }, out.meta.language);
