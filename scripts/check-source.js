@@ -116,7 +116,8 @@ contracts.push(
   ['AI endpoint checks credit balance before calling a model and deducts through the secure RPC', ai.includes('/rest/v1/credit_accounts?select=balance,unlimited') && ai.includes('/rest/v1/rpc/spend_credits') && ai.includes('creditCost')],
   ['AI response updates the local credit display from the server result', app.includes('window.PWDB.updateCredits(data.credits)') && adapter.includes('updateCredits(value)')],
   ['new customer websites never inherit PrimeWebs support contact details', !app.includes("||Settings.get().phone") && !app.includes("||Settings.get().email")],
-  ['browser never performs a second credit deduction after the API charge', !app.includes("Credits.spend('generate')") && !app.includes("Credits.spend('edit')")]
+  ['browser never performs a second credit deduction after the API charge', !app.includes("Credits.spend('generate')") && !app.includes("Credits.spend('edit')")],
+  ['identical project content is deduplicated without ignoring distinct website versions', app.includes('function projectContentKey(p){') && !app.includes('p.history||[],p.future||[],p.chat||[]') && app.includes('canonical.history=chooseArray') && app.includes('canonical.chat=chooseArray')]
 );
 
 let failed = false;
