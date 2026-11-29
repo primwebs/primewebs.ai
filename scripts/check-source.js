@@ -114,7 +114,7 @@ contracts.push(
   ['builder idle preview does not show invented sample business metrics', !app.includes('10+</b>Years experience') && !app.includes('5★</b>Client service') && app.includes('Your website preview will appear here')],
   ['walkthrough editor does not offer incompatible GLB uploads', !app.includes('data-three-model') && app.includes('External GLB/GLTF-modeller bruges ikke')],
   ['frontend walkthrough invariant clears external model assets', app.includes("first.modelAsset='';") && app.includes("first.modelName='';") && !app.includes("modelAsset:'car',modelName:'Sport Sedan'")],
-  ['server sanitizer clears external model assets from walkthroughs', ai.includes('firstThreeD.modelAsset = "";') && ai.includes('firstThreeD.modelName = "";'))
+  ['server sanitizer clears external model assets from walkthroughs', ai.includes('firstThreeD.modelAsset = "";') && ai.includes('firstThreeD.modelName = "";')]
 );
 
 let failed = false;
