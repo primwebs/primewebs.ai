@@ -1,26 +1,46 @@
 {
-  "headers": [
+  "redirects": [
     {
-      "source": "/(.*)",
-      "headers": [
+      "source": "/:path*",
+      "has": [
         {
-          "key": "X-Content-Type-Options",
-          "value": "nosniff"
-        },
-        {
-          "key": "Referrer-Policy",
-          "value": "strict-origin-when-cross-origin"
-        },
-        {
-          "key": "X-Frame-Options",
-          "value": "SAMEORIGIN"
+          "type": "host",
+          "value": "primewebsai.vercel.app"
         }
-      ]
+      ],
+      "destination": "https://primewebs.site/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.primewebs.site"
+        }
+      ],
+      "destination": "https://primewebs.site/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/dashboard/:path*",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/crm",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/crm/:path*",
+      "destination": "/",
+      "permanent": false
     }
-  ],
-  "functions": {
-    "api/ai.js": {
-      "maxDuration": 60
-    }
-  }
+  ]
 }

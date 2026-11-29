@@ -24,7 +24,10 @@ for (const file of files) {
 const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
 const adapter = fs.readFileSync(path.join(root, 'pw-supabase.js'), 'utf8');
 const ai = fs.readFileSync(path.join(root, 'api/ai.js'), 'utf8');
-const models = fs.readFileSync(path.join(root, 'api/models.js'), 'utf8');
+const images = fs.readFileSync(path.join(root, 'api/images.js'), 'utf8');
+const ownerFunction = fs.readFileSync(path.join(root, 'supabase/functions/owner-session/index.ts'), 'utf8');
+const supabaseConfig = fs.readFileSync(path.join(root, 'supabase/config.toml'), 'utf8');
+const vercelConfig = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
 const { classifyBusinessJourney } = require(path.join(root, 'api/ai.js'));
 const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const styles = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
@@ -45,7 +48,7 @@ const contracts = [
   ['AI editor renders its response before cloud flush completes', app.includes("S.busy=false;S.chatStatus='';render();") && app.includes("Promise.resolve().then(()=>window.PWDB.flush())")],
   ['optional Openverse image searches have a hard timeout', app.includes('setTimeout(()=>controller.abort(),6500)') && app.includes('finally{clearTimeout(timer);}')],
   ['visible visual section editor', app.includes('pw-section-editor')],
-  ['working 3D model upload handler', app.includes('uploadAsset(file,S.id)') && app.includes('data-three-model')],
+  ['walkthrough uses the built-in procedural 3D scene instead of external model upload', !app.includes('data-three-model') && app.includes('Eksterne GLB/GLTF-modeller bruges ikke')],
   ['Studio design/media/history panels', ['themePanel','mediaPanel','historyPanel'].every(x => app.includes(x))],
   ['service-card media management', app.includes("key:'itemImage'") && app.includes("d.mediaKey==='itemImage'")],
   ['Supabase Storage uploads', adapter.includes("storage.from('primewebs-media').upload") && app.includes('data-media-upload')],
@@ -72,20 +75,17 @@ const contracts = [
   ['original business prompt selects the correct 3D journey', app.includes('const context=[promptContext,site.meta.title') && app.includes('tøjshop|tøjbutik|modebutik') && app.includes('hussalg|boligsalg|ejendomsmægler') && app.includes('fitnesscenter|fitness centre')],
   ['distinct visual blueprint prevents generic template repetition', ai.includes('VISUAL ART DIRECTION') && ai.includes('The 3D walkthrough must feel integrated into the brand')],
   ['versioned production assets', ['app.js','pw-supabase.js','styles.css'].every(x => index.includes(x + '?v='))],
-  ['Gemini is primary while Claude can generate when Gemini is unavailable', ai.includes('if (!GEMINI_API_KEY && !ANTHROPIC_API_KEY)') && ai.includes('websiteProvider = "claude-fallback"') && ai.includes('conversationProvider = websiteProvider') && ai.includes('Claude is a paid emergency fallback only')],
-  ['Claude fallback handles unavailable Gemini model endpoints but not invalid credentials', ai.includes('return !status || [404, 408, 429, 500, 502, 503, 504].includes(status)') && !ai.includes('[401, 403, 404, 408')],
+  ['Gemini is primary while Claude can generate when Gemini is unavailable', ai.includes('if (!GEMINI_API_KEY && !ANTHROPIC_API_KEY)') && ai.includes('websiteProvider = "claude-fallback"') && ai.includes('conversationProvider = websiteProvider') && ai.includes('Gemini is preferred when configured')],
+  ['Claude fallback handles unavailable Gemini model endpoints but not invalid credentials', ai.includes('return !status || [400, 404, 408, 429, 500, 502, 503, 504].includes(status)') && !ai.includes('[401, 403, 404, 408')],
   ['3D walkthrough has one canonical client-side invariant pass per generate/edit flow', !app.includes('function ensureIndustry3D(') && !app.includes('enrichIndustryModels(') && app.includes('enforceImmersiveInvariants(site,promptText)') && app.includes("enforceImmersiveInvariants(r.site,[p.name,t].join(' '))")],
-  ['Gemini timeout leaves time for Claude fallback inside the AI function budget', ai.includes('AbortSignal.timeout(25000)') && ai.includes('AbortSignal.timeout(28000)')],
-  ['Supabase server-side session verification has a hard timeout before provider calls', ai.includes('signal: AbortSignal.timeout(5000)')],
+  ['Gemini timeout leaves time for Claude fallback inside the AI function budget', ai.includes('AbortSignal.timeout(20000)') && ai.includes('AbortSignal.timeout(23000)')],
+  ['Supabase server-side session verification has a hard timeout before provider calls', ai.includes('signal: AbortSignal.timeout(4000)')],
   ['AI browser requests have a bounded total deadline and bounded auth refresh', app.includes('const deadline=Date.now()+58000') && app.includes('signal:controller.signal') && app.includes('Math.min(8000,remaining)') && app.includes('AI-generatoren brugte for lang tid')],
   ['unused local demo website generator and mock templates are removed', !app.includes('DemoAI') && !app.includes('smartSite') && !app.includes('const mk=') && !app.includes('const STYLES=')],
   ['Gemini concurrency limit falls through to the configured Claude fallback', ai.includes('activeGeminiRequests < MAX_GEMINI_CONCURRENCY') && ai.includes('else if (GEMINI_API_KEY)') && ai.includes('primaryError.status = 429') && ai.includes('websiteProvider = "claude-fallback"')],
   ['website provider metadata reports when Claude handled generation and chat', ai.includes('website: websiteProvider, conversation: conversationProvider') && !ai.includes('sceneDirector')],
-  ['uploaded GLB walkthroughs retain the procedural scene as a visible fallback', app.includes("const hosts=[...document.querySelectorAll('[data-pw-three]')];") && app.includes("host.dataset.pwGlbLoaded==='true'") && app.includes("host.removeAttribute('data-model-src')")],
-  ['GLB takeover disposes the procedural WebGL renderer and its event handlers', app.includes('host.__pwDisposeProcedural=()=>{events.abort();') && app.includes("if(typeof host.__pwDisposeProcedural==='function')host.__pwDisposeProcedural()") && app.includes('signal:events.signal') && app.includes("host.addEventListener('pointerdown'")],
+  ['procedural walkthrough has no external GLB loader or public model proxy', !app.includes('GLTFLoader') && !app.includes('/api/models?asset=') && !app.includes('data-model-src') && !app.includes('data-three-model')],
   ['one global smooth-scroll controller is used', app.split('new Lenis(').length === 2 && app.includes('lenis.on(\'scroll\',ScrollTrigger.update)')],
-  ['all automotive scene assets exist in the curated model catalogue', ['car','v12-grand-coupe','realistic-muscle-coupe','v8-engine','car-lift','rolling-tool-chest','garage-workbench','engine-hoist'].every(asset => models.includes('"'+asset+'"'))],
-  ['unavailable tire changer asset and dedicated dead controls are removed', !models.includes('"tire-changer"') && !app.includes('tire-changer_turntable') && !ai.includes('tire-changer')],
   ['one shared walkthrough renderer supports all industry journeys', app.includes("const makeWalkthrough=()=>") && app.includes('const cameraWaypoints=journey===') && app.includes('sampleCameraPath(p,0)') && app.includes('sampleCameraPath(p,1)') && app.includes("journey==='barber'") && app.includes("journey==='home'") && app.includes("journey==='clothing'") && app.includes("journey==='gym'") && app.includes("journey==='restaurant'") && app.includes("journey==='automotive'")],
   ['legacy flat split-hero design instruction removed', !ai.includes('For every new website, use the supplied PRIME WEBS visual reference')],
   ['3D-only contract governs website generation and chat rebuild requests', ai.includes('CORE PRODUCT RULE — ONE IMMERSIVE 3D WALKTHROUGH') && ai.includes('Subpages must contain ZERO threeD blocks')],
@@ -100,16 +100,45 @@ const contracts = [
   ['all industry camera paths contain nine cinematic beats', app.includes('if(cameraWaypoints.length!==9)') && app.includes('Nine cinematic camera beats')],
   ['house roof panels lift and fade during the walkthrough', app.includes('roofLift=3.4*MathUtils.smoothstep') && app.includes('roofMat.opacity=roofFade') && app.includes('homeRoofLeft.position.y=3.62+roofLift')],
   ['walkthrough stages are normalized to six captions for every industry', ai.includes('function normalizeWalkthroughStages') && ai.includes('Array.from({ length: 6 }') && ai.includes('stages, modelData')],
-  ['walkthrough scenes do not load external GLB or texture assets', ai.includes('const isWalkthrough = shape === "walkthrough"') && ai.includes('!isWalkthrough && typeof b.modelData') && app.includes("if(b.shape==='walkthrough')b={...b,modelAsset:'',modelData:'',modelUrl:''}")],
+  ['walkthrough scenes do not load external GLB or texture assets', ai.includes('const isWalkthrough = shape === "walkthrough"') && ai.includes('!isWalkthrough && typeof b.modelData') && app.includes("if(b.shape==='walkthrough')b={...b,modelAsset:'',modelData:'',modelUrl:''}") && app.includes("first.modelData='';") && app.includes("first.modelUrl='';")],
   ['PrimeWebs workspace restores its previous light blue and white palette', styles.includes('--bg:#f5f7fb!important') && styles.includes('--sf:#ffffff!important') && styles.includes('--ac:#5689d7!important') && styles.includes('.sd-dashboard .sd-welcome{background:#fff!important')],
-  ['cinematic CSS and JavaScript assets use fresh cache versions', index.includes('styles.css?v=20261129-claude-cinematic-v2') && index.includes('app.js?v=20261129-claude-cinematic-v2')]
+  ['cinematic CSS and JavaScript assets use fresh cache versions', index.includes('styles.css?v=20261129-foundation-audit-v9') && index.includes('app.js?v=20261129-foundation-audit-v9') && index.includes('pw-supabase.js?v=20261129-foundation-audit-v9')]
 ];
+
+const mediaMigration = fs.readFileSync(path.join(root, 'supabase/migrations/20261126230521_create_primewebs_media_bucket.sql'), 'utf8');
+const envExample = fs.readFileSync(path.join(root, '.env.example'), 'utf8');
+contracts.push(
+  ['media migration contains valid quoted GLB MIME types', mediaMigration.includes("'image/jpeg'") && mediaMigration.includes("'image/png'") && mediaMigration.includes("'image/webp'") && mediaMigration.includes("'image/gif'") && !mediaMigration.includes('model/gltf') && !mediaMigration.includes('application/octet-stream')],
+  ['environment example documents active Supabase and owner-login variables', ['SUPABASE_URL=', 'SUPABASE_PUBLISHABLE_KEY=', 'ADMIN_CODE=', 'EDGE_INTERNAL_SECRET='].every(x => envExample.includes(x))],
+  ['owner-session Edge Function is source-controlled with internal-secret verification and JWT verification disabled', ownerFunction.includes('x-edge-internal-secret') && ownerFunction.includes('admin_login_attempts') && ownerFunction.includes('SUPABASE_SERVICE_ROLE_KEY') && supabaseConfig.includes('[functions.owner-session]') && supabaseConfig.includes('verify_jwt = false')],
+  ['image uploads are restricted to supported formats and a 20 MB maximum', adapter.includes("allowedTypes=new Set(['image/jpeg','image/png','image/webp','image/gif'])") && adapter.includes('20*1024*1024') && fs.existsSync(path.join(root, 'supabase/migrations/20261129170000_restrict_primewebs_media_to_images.sql'))],
+  ['legacy GitHub cookie-auth endpoints and their secrets are removed', !fs.existsSync(path.join(root, 'api/_auth.js')) && !fs.existsSync(path.join(root, 'api/auth/login.js')) && !fs.existsSync(path.join(root, 'api/auth/callback.js')) && !fs.existsSync(path.join(root, 'api/auth/logout.js')) && !fs.existsSync(path.join(root, 'api/auth/me.js')) && !envExample.includes('GITHUB_CLIENT_ID') && adapter.includes('/api/auth/admin-code')],
+  ['legacy dashboard and CRM prototypes cannot shadow the active app routes', vercelConfig.redirects.some(r => r.source === '/dashboard/:path*' && r.destination === '/') && vercelConfig.redirects.some(r => r.source === '/crm/:path*' && r.destination === '/')],
+  ['old Vercel and www hosts redirect to the canonical PrimeWebs.site domain', vercelConfig.redirects.some(r => r.has && r.has.some(h => h.type === 'host' && h.value === 'primewebsai.vercel.app') && r.destination === 'https://primewebs.site/:path*') && vercelConfig.redirects.some(r => r.has && r.has.some(h => h.type === 'host' && h.value === 'www.primewebs.site') && r.destination === 'https://primewebs.site/:path*')],
+  ['light theme covers secondary workspace heroes and AI editor surfaces', ['.main .settings-hero', '.main .pricing-hero', '.main .domain-store-hero', '.main .ed .chat', '.main .builder-ai-chat'].every(x => styles.includes(x))],
+  ['builder idle preview does not show invented sample business metrics', !app.includes('10+</b>Years experience') && !app.includes('5★</b>Client service') && app.includes('Your website preview will appear here')],
+  ['walkthrough editor does not offer incompatible GLB uploads', !app.includes('data-three-model') && app.includes('Eksterne GLB/GLTF-modeller bruges ikke')],
+  ['frontend walkthrough invariant clears external model assets', app.includes("first.modelAsset='';") && app.includes("first.modelName='';") && !app.includes("modelAsset:'car',modelName:'Sport Sedan'")],
+  ['server sanitizer clears external model assets from walkthroughs', ai.includes('firstThreeD.modelAsset = "";') && ai.includes('firstThreeD.modelName = "";')],
+  ['browser has no direct credit-spend path; the server owns all deductions', !app.includes('spend(a){') && !app.includes("Credits.spend('generate')") && !app.includes("Credits.spend('edit')") && !adapter.includes('spendCredits(amount')],
+  ['AI endpoint checks credit balance before calling a model and deducts through the secure RPC', ai.includes('/rest/v1/credit_accounts?select=balance,unlimited') && ai.includes('/rest/v1/rpc/spend_credits') && ai.includes('creditCost')],
+  ['owner and admin roles receive server-side unlimited credits', ai.includes('["owner", "admin"]') && ai.includes('creditAccount.unlimited === true')],
+  ['Gemini builds edited sites while Claude writes the editor chat reply', ai.includes('callClaudeConversation') && ai.includes('action === "edit" && websiteProvider === "gemini"') && ai.includes('conversationProvider = "claude"')],
+  ['new websites require at least two subpages and a dedicated booking page when booking is requested', ai.includes('pages.length < 2') && ai.includes('hasBookingPage') && ai.includes('slug || ""') && ai.includes('=== "booking"')],
+  ['page slugs strip diacritics before URL normalization', ai.includes('normalize("NFD").replace') && ai.includes('u0300') && ai.includes('u036f')],
+  ['AI response updates the local credit display from the server result', app.includes('window.PWDB.updateCredits(data.credits)') && adapter.includes('updateCredits(value)')],
+  ['new customer websites never inherit PrimeWebs support contact details', !app.includes("||Settings.get().phone") && !app.includes("||Settings.get().email")],
+  ['browser never performs a second credit deduction after the API charge', !app.includes("Credits.spend('generate')") && !app.includes("Credits.spend('edit')")],
+  ['identical project content is deduplicated without ignoring distinct website versions', app.includes('function projectContentKey(p){') && !app.includes('p.history||[],p.future||[],p.chat||[]') && app.includes('canonical.history=chooseArray') && app.includes('canonical.chat=chooseArray')],
+  ['project cards expose a red delete action with an explicit confirmation', app.includes('class="sd-delete-project"') && app.includes("window.confirm('Delete") && styles.includes('.main .sd-project-actions .sd-delete-project')],
+  ['startup loading state cannot be replaced by a premature failure banner', index.includes('window.__pwMounted') && index.includes('}},12000)</script>') && app.includes('window.__pwMounted=true') && !index.includes('debug-delete.js') && !fs.existsSync(path.join(root, 'debug-delete.js'))]
+);
 
 let failed = false;
 const architectureContracts = [
   ['generator creates exactly one homepage walkthrough and no subpage 3D scenes', ai.includes('exactly ONE continuous, scroll-driven Three.js walkthrough on the HOMEPAGE') && ai.includes('pageBlocks = clean.blocks.filter(block => block.type !== "threeD")') && app.includes('if(!isHome)return list.filter(b=>!b||b.type!==\'threeD\')')],
   ['legacy garage blocks are migrated into the single automotive walkthrough', app.includes("blocks.some(b=>b&&b.type==='garage3D')") && app.includes("blocks.filter(b=>!b||b.type!=='garage3D')") && !app.includes('data-pw-garage')],
-  ['industry enrichment does not download additional 3D model sets', app.includes("const curatedAsset=host.dataset.pwAsset||''") && app.includes('loader.load(modelUrl,gltf=>') && app.includes('loadedAssetRoot=model')===false && app.includes('loadedAssetRoot=assetRoot')],
+  ['industry enrichment does not download external 3D model sets', !app.includes('curatedAsset=') && !app.includes('loader.load(modelUrl') && !app.includes('loadedAssetRoot=model')],
   ['one shared walkthrough renderer supports the business journeys', app.includes('const makeWalkthrough=()=>') && app.includes('const cameraWaypoints=journey===') && app.includes('sampleCameraPath(p,0)') && app.includes('sampleCameraPath(p,1)')],
   ['redundant Claude 3D director has been removed', !app.includes('requestAnimationDirection(') && !app.includes('AI.animate(') && !fs.existsSync(path.join(root, 'api/animation.js'))],
   ['legacy garage markup, styling and runtime have been removed', !app.includes('garage3D:b=>') && !app.includes('data-pw-garage') && !app.includes('.pw-garage-experience{')],

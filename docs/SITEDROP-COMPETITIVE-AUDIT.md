@@ -1,5 +1,8 @@
 # PRIME WEBS AI — SiteDrop competitive audit
 
+> **Historical note:** Historical competitive snapshot. Product claims and feature status may have changed since this audit. Use `docs/AI-BUILDER-QUALITY-AUDIT-2026-11-26.md` and `docs/AI-GENERATOR-CONTRACT.md` for the current PrimeWebs implementation status.
+
+
 Audit date: 2026-11-21  
 Scope: current `redesign/site-inspired-v1` source, connected Supabase project metadata/table inventory, and SiteDrop's public product pages and November 2026 changelog.
 

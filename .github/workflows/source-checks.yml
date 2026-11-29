@@ -19,5 +19,5 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '26'
-      - name: Run source and cloud-persistence regression tests
+      - name: Run source, cloud-persistence and AI route regression tests
         run: npm test

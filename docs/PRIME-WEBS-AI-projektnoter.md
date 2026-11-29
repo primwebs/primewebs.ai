@@ -1,5 +1,8 @@
 # PRIME WEBS AI – projektnoter
 
+> **Historical note:** Historical project notes from an earlier local/demo architecture. They are retained for context, not as current instructions. The active application is `index.html` + `app.js` + `styles.css`, with Supabase-backed persistence and `/api/ai`; use `docs/AI-GENERATOR-CONTRACT.md` for current generator rules.
+
+
 ## Mål
 Egen AI website-builder-platform (på niveau med SiteDrop AI): kunder opretter projekter, AI genererer komplette hjemmesider, de redigeres via chat, og ændringer ses live. Senere: login, gemte projekter, credits, abonnementer, admin, publicering, egne domæner og eksport.
 

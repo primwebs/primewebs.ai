@@ -37,22 +37,19 @@ const Session={user:()=>({id:window.PWDB&&window.PWDB.user&&window.PWDB.user.id,
 const Credits={cost:{generate:6,edit:1},
   unlimited:()=>Session.can()||!!(window.PWDB&&window.PWDB.credits&&window.PWDB.credits.unlimited),
   balance(){return this.unlimited()?Infinity:(window.PWDB&&window.PWDB.credits?window.PWDB.credits.balance:Storage.get('pw.credits',50))},
-  spend(a){if(this.unlimited())return true;const b=this.balance(),c=this.cost[a];if(b<c)return false;if(window.PWDB&&window.PWDB.spendCredits)window.PWDB.spendCredits(c,a,'PRIME WEBS AI '+a).then(ok=>{if(!ok)banner('Credits kunne ikke trækkes. Prøv igen.');if(window.render)window.render()}).catch(e=>banner(e.message));else Storage.set('pw.credits',b-c);return true}};
+};
 // Projects: repository, samme interface mod database senere
 function projectContentKey(p){
-  // IDs are deliberately excluded: this key detects the same saved website
-  // copied into Supabase under multiple IDs, while preserving genuinely
-  // different versions of a project (including the two distinct barbershops).
+  // Treat identical website content as one project card even when duplicate
+  // rows have different chat/history metadata. Keep genuinely different site
+  // versions separate.
   return JSON.stringify([
-    p.name||'',p.status||'draft',p.domain||null,p.plan||null,
-    p.site||{},p.history||[],p.future||[],p.chat||[]
+    p.name||'',p.status||'draft',p.domain||null,p.plan||null,p.site||{}
   ]);
 }
 function dedupeProjectRecords(list){
   const active=String(S.id||Storage.get('pw.activeProject','')||'');
   const byContent=new Map();
-  // Supabase does not guarantee row order. Pick one stable canonical ID for
-  // identical copies so a dashboard card never changes identity between loads.
   const ordered=(Array.isArray(list)?list:[]).slice().sort((a,b)=>{
     const createdA=Number(a.createdAt||0),createdB=Number(b.createdAt||0);
     if(createdA!==createdB)return createdA-createdB;
@@ -60,7 +57,22 @@ function dedupeProjectRecords(list){
   });
   for(const p of ordered){
     const key=projectContentKey(p),old=byContent.get(key);
-    if(!old || String(p.id)===active)byContent.set(key,p);
+    if(!old){byContent.set(key,p);continue;}
+    const keepCurrent=String(p.id)===active;
+    const canonical=keepCurrent?p:old;
+    const other=keepCurrent?old:p;
+    const chooseArray=(a,b)=>{
+      const left=Array.isArray(a)?a:[],right=Array.isArray(b)?b:[];
+      if(left.length!==right.length)return left.length>right.length?left:right;
+      return (Number(canonical.updatedAt)||0)>=(Number(other.updatedAt)||0)?left:right;
+    };
+    canonical.history=chooseArray(canonical.history,other.history);
+    canonical.future=chooseArray(canonical.future,other.future);
+    canonical.chat=chooseArray(canonical.chat,other.chat);
+    const createdTimes=[Number(canonical.createdAt)||0,Number(other.createdAt)||0].filter(Boolean);
+    if(createdTimes.length)canonical.createdAt=Math.min(...createdTimes);
+    canonical.updatedAt=Math.max(Number(canonical.updatedAt)||0,Number(other.updatedAt)||0);
+    byContent.set(key,canonical);
   }
   return Array.from(byContent.values());
 }
@@ -166,6 +178,7 @@ const AI={mode:'api',
       const raw=await response.text();
       let data;
       try{data=JSON.parse(raw)}catch(_){data={error:'Serveren returnerede ikke JSON (HTTP '+response.status+'). '+String(raw||'').replace(/<[^>]*>/g,' ').slice(0,180)}}
+      if(data.credits&&window.PWDB&&window.PWDB.updateCredits)window.PWDB.updateCredits(data.credits);
       if(!response.ok){const e=new Error(data.error||'AI-forbindelsen fejlede ('+response.status+').');e.status=response.status;throw e}
       return data;
     }catch(error){
@@ -201,7 +214,7 @@ const B={
   cta:b=>`<section class="final-cta" style="text-align:center"><h2>${esc(b.title)}</h2><p>${esc(b.text)}</p><div class="actions" style="justify-content:center"><a class="btn" href="${b.actionHref||'#kontakt'}">${esc(b.cta||'Kontakt os nu')}</a><a class="btn secondary" href="${b.servicesHref||'#kontakt'}">Se ydelser</a></div></section>`,
   gallery:b=>{const im=(b.images||[]).filter(entry=>typeof entry==='string'?!!imgSrc(entry):!!(entry&&imgSrc(entry.url)));return im.length?`<section><h2>${esc(b.title)}</h2><div class="gal">${im.map((entry,n)=>{const u=typeof entry==='string'?entry:entry.url;return `<figure><img src="${esc(u)}" alt="${esc(b.title)} ${n+1}" loading="lazy"><figcaption>${entry&&entry.attribution?`<a href="${esc(entry.creditUrl||'#')}" target="_blank" rel="noopener">${esc(entry.attribution)}</a>`:''}</figcaption></figure>`}).join('')}</div></section>`:''},
   booking:b=>`<section class="booking-cta"><h2>${esc(b.title||'Book en tid')}</h2><p>${esc(b.text||'Vælg en tid, der passer dig.')}</p><a class="btn" href="#booking">${esc(b.cta||'Book en tid')}</a></section>`,
-  threeD:b=>{if(b.shape==='walkthrough')b={...b,modelAsset:'',modelData:'',modelUrl:''};const shape=['orb','torus','box','knot','barber-pole','shampoo-bottle','scissors','barber-chair','car','wheel','engine','paint-roller','paint-bucket','work-lamp','ceiling-lamp','walkthrough'].includes(b.shape)?b.shape:'walkthrough',journey=['barber','home','clothing','gym','restaurant','automotive','trade','generic'].includes(b.journey)?b.journey:'generic',color=/^#[0-9a-fA-F]{6}$/.test(b.color||'')?b.color:'#6D7CFF',asset=['barber-chair','barber-pole','salon-styling-chair','shampoo-backwash-unit','car','executive-sedan','grand-tourer','realistic-muscle-coupe','v12-grand-coupe','muscle-coupe','double-garage','car-lift','rolling-tool-chest','hydraulic-floor-jack','wheel-balancer','garage-workbench','engine-hoist','mechanic-creeper','v8-engine','alloy-wheel'].includes(b.modelAsset)?b.modelAsset:'',model=typeof b.modelData==='string'&&b.modelData.startsWith('data:')?b.modelData:(typeof b.modelUrl==='string'&&/^https:\/\/(?:models\.vinish\.dev|cdn\.3dassets\.dev)\//i.test(b.modelUrl)?b.modelUrl:(typeof b.modelUrl==='string'&&/^https:\/\/primewebs\.site\/api\/models\?asset=[a-z0-9-]+&download=1$/i.test(b.modelUrl)?b.modelUrl:(typeof b.modelUrl==='string'&&/^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/primewebs-media\/[A-Za-z0-9._%/-]+$/i.test(b.modelUrl)?b.modelUrl:''))),format=b.modelFormat==='gltf'?'gltf':'glb',fallbackArt=shape==='car'?'<svg viewBox="0 0 640 300"><path d="M80 190l30-70q12-26 42-32l94-22q22-6 45 0l95 26q28 8 45 34l36 64v34H80z" stroke="currentColor" stroke-width="13" stroke-linejoin="round"/><path d="M185 92l-35 76h290l-40-58-93-25zM80 190h432" stroke="currentColor" stroke-width="10" fill="none"/><circle cx="180" cy="220" r="38" stroke="currentColor" stroke-width="13"/><circle cx="420" cy="220" r="38" stroke="currentColor" stroke-width="13"/></svg>':shape==='engine'?'<svg viewBox="0 0 500 360"><path d="M110 110h280v160H110zM150 70h200v40H150zM80 150h30v100H80zM390 150h35v100h-35z" stroke="currentColor" stroke-width="12" fill="none"/><path d="M150 110V55h45v55m35 0V55h45v55m35 0V55h45v55M155 270v35h190v-35" stroke="currentColor" stroke-width="12" fill="none"/><circle cx="250" cy="190" r="45" stroke="currentColor" stroke-width="12" fill="none"/></svg>':shape==='wheel'?'<svg viewBox="0 0 360 360"><circle cx="180" cy="180" r="140" stroke="currentColor" stroke-width="26" fill="none"/><circle cx="180" cy="180" r="88" stroke="currentColor" stroke-width="14" fill="none"/><circle cx="180" cy="180" r="28" stroke="currentColor" stroke-width="12" fill="none"/><path d="M180 40v112m0 56v112M40 180h112m56 0h112M81 81l79 79m40 40 79 79M279 81l-79 79m-40 40-79 79" stroke="currentColor" stroke-width="12"/></svg>':shape==='barber-chair'?'<svg viewBox="0 0 360 420"><path d="M105 80q0-35 35-35h80q35 0 35 35v110H105zM85 190h190v48H85zM100 238v45m160-45v45M180 285v50m-85 35h170" stroke="currentColor" stroke-width="14" fill="none" stroke-linecap="round"/></svg>':shape==='paint-roller'?'<svg viewBox="0 0 420 360"><rect x="55" y="55" width="235" height="90" rx="24" stroke="currentColor" stroke-width="14" fill="none"/><path d="M290 100h55v130H210v75" stroke="currentColor" stroke-width="14" fill="none" stroke-linecap="round"/></svg>':shape==='paint-bucket'?'<svg viewBox="0 0 360 360"><path d="M80 105h200l-20 205H100zM90 105q90-95 180 0M75 105h210" stroke="currentColor" stroke-width="14" fill="none" stroke-linejoin="round"/></svg>':(shape==='work-lamp'||shape==='ceiling-lamp')?'<svg viewBox="0 0 360 360"><path d="M180 35v90m0 0 85 70-55 25-30-95m0 0-80 90m80-90v125m-90 65h180" stroke="currentColor" stroke-width="14" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M210 180h100l-35 65h-95z" stroke="currentColor" stroke-width="12" fill="none"/></svg>':'<svg viewBox="0 0 360 360"><path d="M65 180h230M180 65v230" stroke="currentColor" stroke-width="12" fill="none"/></svg>';const stages=Array.isArray(b.stages)?b.stages.slice(0,6):[],copy=`<div class="pw-3d-copy"><span class="pw-3d-kicker">INTERACTIVE 3D</span><h2>${esc(b.title||'Oplev det i 3D')}</h2><p>${esc(b.text||'Et levende 3D-element, der giver hjemmesiden dybde.')}</p><div class="pw-3d-stage-current" data-pw-stage-current hidden><strong></strong><p></p></div></div>`,scene=`<div class="pw-three-scene" data-pw-three data-shape="${shape}" data-journey="${journey}" data-scene-variant="${esc(b.sceneVariant||journey)}" data-pw-asset="${asset}" data-color="${color}" data-pw-stages="${esc(JSON.stringify(stages))}" data-model-src="${esc(model)}" data-model-format="${format}" data-scroll-driven="${b.scrollMode===true?'true':'false'}" role="group" aria-label="${esc(b.title||'Interaktiv 3D-illustration')}"><div class="pw-three-fallback" aria-hidden="true">${fallbackArt}</div><div class="pw-three-controls" aria-label="3D-kontroller"><button type="button" data-3d-zoom="-1" aria-label="Zoom ud">−</button><button type="button" data-3d-reset aria-label="Nulstil visning">Nulstil</button><button type="button" data-3d-zoom="1" aria-label="Zoom ind">+</button><button type="button" data-3d-auto aria-pressed="true">Auto rotation</button></div></div>`;return b.scrollMode===true?`<section class="pw-scroll3d" data-pw-scroll3d><div class="pw-scroll3d-sticky">${copy}${scene}</div></section>`:`<section class="pw-3d-section">${copy}${scene}</section>`},
+  threeD:b=>{if(b.shape==='walkthrough')b={...b,modelAsset:'',modelData:'',modelUrl:''};const shape=['orb','torus','box','knot','barber-pole','shampoo-bottle','scissors','barber-chair','car','wheel','engine','paint-roller','paint-bucket','work-lamp','ceiling-lamp','walkthrough'].includes(b.shape)?b.shape:'walkthrough',journey=['barber','home','clothing','gym','restaurant','automotive','trade','generic'].includes(b.journey)?b.journey:'generic',color=/^#[0-9a-fA-F]{6}$/.test(b.color||'')?b.color:'#6D7CFF',fallbackArt=shape==='car'?'<svg viewBox="0 0 640 300"><path d="M80 190l30-70q12-26 42-32l94-22q22-6 45 0l95 26q28 8 45 34l36 64v34H80z" stroke="currentColor" stroke-width="13" stroke-linejoin="round"/><path d="M185 92l-35 76h290l-40-58-93-25zM80 190h432" stroke="currentColor" stroke-width="10" fill="none"/><circle cx="180" cy="220" r="38" stroke="currentColor" stroke-width="13"/><circle cx="420" cy="220" r="38" stroke="currentColor" stroke-width="13"/></svg>':shape==='engine'?'<svg viewBox="0 0 500 360"><path d="M110 110h280v160H110zM150 70h200v40H150zM80 150h30v100H80zM390 150h35v100h-35z" stroke="currentColor" stroke-width="12" fill="none"/><path d="M150 110V55h45v55m35 0V55h45v55m35 0V55h45v55M155 270v35h190v-35" stroke="currentColor" stroke-width="12" fill="none"/><circle cx="250" cy="190" r="45" stroke="currentColor" stroke-width="12" fill="none"/></svg>':shape==='wheel'?'<svg viewBox="0 0 360 360"><circle cx="180" cy="180" r="140" stroke="currentColor" stroke-width="26" fill="none"/><circle cx="180" cy="180" r="88" stroke="currentColor" stroke-width="14" fill="none"/><circle cx="180" cy="180" r="28" stroke="currentColor" stroke-width="12" fill="none"/><path d="M180 40v112m0 56v112M40 180h112m56 0h112M81 81l79 79m40 40 79 79M279 81l-79 79m-40 40-79 79" stroke="currentColor" stroke-width="12"/></svg>':shape==='barber-chair'?'<svg viewBox="0 0 360 420"><path d="M105 80q0-35 35-35h80q35 0 35 35v110H105zM85 190h190v48H85zM100 238v45m160-45v45M180 285v50m-85 35h170" stroke="currentColor" stroke-width="14" fill="none" stroke-linecap="round"/></svg>':shape==='paint-roller'?'<svg viewBox="0 0 420 360"><rect x="55" y="55" width="235" height="90" rx="24" stroke="currentColor" stroke-width="14" fill="none"/><path d="M290 100h55v130H210v75" stroke="currentColor" stroke-width="14" fill="none" stroke-linecap="round"/></svg>':shape==='paint-bucket'?'<svg viewBox="0 0 360 360"><path d="M80 105h200l-20 205H100zM90 105q90-95 180 0M75 105h210" stroke="currentColor" stroke-width="14" fill="none" stroke-linejoin="round"/></svg>':(shape==='work-lamp'||shape==='ceiling-lamp')?'<svg viewBox="0 0 360 360"><path d="M180 35v90m0 0 85 70-55 25-30-95m0 0-80 90m80-90v125m-90 65h180" stroke="currentColor" stroke-width="14" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M210 180h100l-35 65h-95z" stroke="currentColor" stroke-width="12" fill="none"/></svg>':'<svg viewBox="0 0 360 360"><path d="M65 180h230M180 65v230" stroke="currentColor" stroke-width="12" fill="none"/></svg>';const stages=Array.isArray(b.stages)?b.stages.slice(0,6):[],copy=`<div class="pw-3d-copy"><span class="pw-3d-kicker">INTERACTIVE 3D</span><h2>${esc(b.title||'Oplev det i 3D')}</h2><p>${esc(b.text||'Et levende 3D-element, der giver hjemmesiden dybde.')}</p><div class="pw-3d-stage-current" data-pw-stage-current hidden><strong></strong><p></p></div></div>`,scene=`<div class="pw-three-scene" data-pw-three data-shape="${shape}" data-journey="${journey}" data-scene-variant="${esc(b.sceneVariant||journey)}" data-color="${color}" data-pw-stages="${esc(JSON.stringify(stages))}" data-scroll-driven="${b.scrollMode===true?'true':'false'}" role="group" aria-label="${esc(b.title||'Interaktiv 3D-illustration')}"><div class="pw-three-fallback" aria-hidden="true">${fallbackArt}</div><div class="pw-three-controls" aria-label="3D-kontroller"><button type="button" data-3d-zoom="-1" aria-label="Zoom ud">−</button><button type="button" data-3d-reset aria-label="Nulstil visning">Nulstil</button><button type="button" data-3d-zoom="1" aria-label="Zoom ind">+</button><button type="button" data-3d-auto aria-pressed="true">Auto rotation</button></div></div>`;return b.scrollMode===true?`<section class="pw-scroll3d" data-pw-scroll3d><div class="pw-scroll3d-sticky">${copy}${scene}</div></section>`:`<section class="pw-3d-section">${copy}${scene}</section>`},
   contact:b=>`<section class="contact-section"><h2>${esc(b.title||'Kontakt os')}</h2><p>${esc(b.text||'Vi glæder os til at høre fra dig.')}</p><div class="actions">${b.phone?`<a class="btn" href="tel:${esc(String(b.phone).replace(/[^+\\d]/g,''))}">Ring til os · ${esc(b.phone)}</a>`:''}${b.whatsapp&&b.phone?`<a class="btn whatsapp" href="https://wa.me/${esc(String(b.whatsapp).replace(/\\D/g,''))}" target="_blank" rel="noopener">Skriv på WhatsApp</a>`:''}${b.email?`<a class="btn secondary" href="mailto:${esc(b.email)}">Send e-mail</a>`:''}${b.address?`<a class="btn secondary" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.address)}" target="_blank" rel="noopener">Find os på Google Maps</a>`:''}<a class="btn secondary" href="#top">Til toppen ↑</a></div><form id="pw-contact-form" class="contact-form"><h3>Send os en besked</h3><label>Dit navn<input name="name" autocomplete="name" required></label><label>Din e-mail<input name="email" type="email" autocomplete="email" required></label><label>Telefon (valgfrit)<input name="phone" type="tel" autocomplete="tel"></label><label>Hvad kan vi hjælpe med?<textarea name="message" rows="4" required></textarea></label><button class="btn" type="submit">Klargør besked</button><p id="pw-contact-note" class="form-note">Din e-mailapp åbnes med beskeden. Du skal selv trykke Send.</p></form></section>` ,
   reviews:b=>Array.isArray(b.items)&&b.items.length?`<section class="reviews-section"><h2>${esc(b.title||'Det siger vores kunder')}</h2><div class="g">${b.items.slice(0,8).map(x=>`<article class="c review">${Number(x.rating)>=1&&Number(x.rating)<=5?`<div aria-label="${Math.round(Number(x.rating))} ud af 5 stjerner" class="stars">${'★'.repeat(Math.round(Number(x.rating)))}</div>`:''}<p>“${esc(x.text)}”</p><strong>${esc(x.name)}</strong></article>`).join('')}</div></section>`:'' ,
   map:b=>b.address?`<section class="map-section"><h2>${esc(b.title||'Find os')}</h2><p>${esc(b.address)}</p><a class="btn" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.address)}" target="_blank" rel="noopener">Åbn rutevejledning i Google Maps ↗</a></section>`:''};
@@ -328,8 +341,8 @@ if(!hosts.length)return;
 const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 let T;
 try{try{T=await import('https://esm.sh/three@0.170.0')}catch(e){T=await import('https://unpkg.com/three@0.170.0/build/three.module.js')}}catch(e){hosts.forEach(h=>{h.classList.add('pw-three-fallback-only');h.dataset.pwThreeStatus='library-load-failed'});return}
-const {Scene,PerspectiveCamera,WebGLRenderer,Mesh,MeshStandardMaterial,MeshPhysicalMaterial,AmbientLight,HemisphereLight,DirectionalLight,Group,TorusGeometry,SphereGeometry,BoxGeometry,CylinderGeometry,ConeGeometry,LatheGeometry,Vector2,Shape,ExtrudeGeometry,MathUtils,Box3,Vector3}=T;
-let GLTFLoader=null;if(hosts.some(h=>h.dataset.shape!=='walkthrough'&&(h.dataset.modelSrc||h.dataset.pwAsset))){try{({GLTFLoader}=await import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js'))}catch(_){}}
+const {Scene,PerspectiveCamera,WebGLRenderer,Mesh,MeshStandardMaterial,MeshPhysicalMaterial,AmbientLight,HemisphereLight,DirectionalLight,Group,TorusGeometry,SphereGeometry,BoxGeometry,CylinderGeometry,ConeGeometry,LatheGeometry,Vector2,Shape,ExtrudeGeometry,MathUtils}=T;
+
 hosts.forEach(host=>{
  let renderer,ro,io,raf=0;const events=new AbortController();
  try{
@@ -613,28 +626,6 @@ hosts.forEach(host=>{
   else if(shape==='box'){box(1.55,1.55,1.55,mats.paint);const cage=box(1.68,1.68,1.68,mats.chrome,0,0,0);cage.material=new MeshStandardMaterial({color:'#FFFFFF',wireframe:true,transparent:true,opacity:.2})}
   else if(shape==='knot')add(new T.TorusKnotGeometry(.85,.25,180,24),mats.paint);
   else add(new SphereGeometry(1.12,64,48),mats.paint);
-  // Load at most one curated industry model into this same walkthrough scene.
-  // If the asset fails, the detailed procedural model remains visible.
-  const curatedAsset=host.dataset.pwAsset||'';
-  if(shape==='walkthrough'&&curatedAsset&&GLTFLoader){
-    const loader=new GLTFLoader();
-    const modelUrl='/api/models?asset='+encodeURIComponent(curatedAsset)+'&download=1';
-    loader.load(modelUrl,gltf=>{
-      const model=gltf.scene,assetRoot=new Group();
-      assetRoot.add(model);
-      const bounds=new Box3().setFromObject(assetRoot),size=bounds.getSize(new Vector3()),center=bounds.getCenter(new Vector3());
-      const max=Math.max(size.x,size.y,size.z)||1;
-      model.position.sub(center);
-      assetRoot.scale.setScalar((journey==='automotive'?3.25:2.25)/max);
-      assetRoot.position.set(0,journey==='automotive'?-0.95:-0.9,-3.8);
-      assetRoot.rotation.y=journey==='automotive'?Math.PI/2:0;
-      assetRoot.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true}});
-      root.add(assetRoot);
-      loadedAssetRoot=assetRoot;
-      if(motionRoot)motionRoot.visible=false;
-      host.dataset.pwAssetStatus='loaded';
-    },undefined,()=>{host.dataset.pwAssetStatus='procedural-fallback'});
-  }else if(curatedAsset){host.dataset.pwAssetStatus='procedural-fallback'}
   scene.add(new HemisphereLight(0xeaf2ff,0x31394a,1.25));
   const key=new DirectionalLight(0xffffff,3.2);key.position.set(4,6,6);key.castShadow=true;scene.add(key);
   const fill=new DirectionalLight(0x8db8ff,1.5);fill.position.set(-5,1,4);scene.add(fill);
@@ -702,68 +693,7 @@ hosts.forEach(host=>{
   resize();draw();host.classList.add('pw-three-ready');host.dataset.pwThreeStatus='rendered';
  }catch(e){events.abort();if(raf)cancelAnimationFrame(raf);if(ro)ro.disconnect();if(io)io.disconnect();if(renderer){renderer.dispose();renderer.domElement.remove()}delete host.__pwDisposeProcedural;host.classList.remove('pw-three-ready');host.classList.add('pw-three-fallback-only');host.dataset.pwThreeStatus='webgl-render-failed'}
 });
-})();<\/script><script type="module">(async()=>{
-const hosts=[...document.querySelectorAll('[data-pw-three][data-model-src]')].filter(h=>h.dataset.modelSrc);
-if(!hosts.length)return;
-const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-let THREE,GLTFLoader;
-try{THREE=await import('https://esm.sh/three@0.170.0');({GLTFLoader}=await import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js'))}catch(e){hosts.forEach(h=>{h.classList.add('pw-three-ready');h.dataset.pwThreeStatus='procedural-fallback'});return}
-hosts.forEach(host=>{
- let renderer,ro,io,raf=0;
- try{
-  const {Scene,PerspectiveCamera,WebGLRenderer,AmbientLight,HemisphereLight,DirectionalLight,Box3,Vector3,Group,MathUtils}=THREE;
-  const scene=new Scene(),camera=new PerspectiveCamera(36,1,.1,1000);camera.position.set(0,.12,5.8);
-  renderer=new WebGLRenderer({alpha:true,antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.65));renderer.setSize(host.clientWidth||420,host.clientHeight||320);renderer.setClearColor(0x000000,0);
-  if('outputColorSpace'in renderer)renderer.outputColorSpace=THREE.SRGBColorSpace;
-  if('toneMapping'in renderer){renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12}
-  renderer.domElement.style.visibility='hidden';
-  host.appendChild(renderer.domElement);
-  scene.add(new AmbientLight(0xffffff,1.1),new HemisphereLight(0xeaf2ff,0x303747,1.2));
-  const key=new DirectionalLight(0xffffff,2.8);key.position.set(3,5,6);scene.add(key);
-  const fill=new DirectionalLight(0x9abaff,1.35);fill.position.set(-4,-2,3);scene.add(fill);
-  const rim=new DirectionalLight(0xffd6a4,1.6);rim.position.set(1,3,-5);scene.add(rim);
-  const root=new Group();scene.add(root);
-  const loader=new GLTFLoader(),src=host.dataset.modelSrc,comma=src.indexOf(',');
-  let baseDistance=5.8,detachWheel=null,wheelHome=null,wheelOffset=0,wheelTarget=0,liftParts=[],liftHomes=[],liftAmount=0,liftTarget=0;
-  const ready=gltf=>{
-   root.add(gltf.scene);
-   host.dataset.pwGlbLoaded='true';
-   if(typeof host.__pwDisposeProcedural==='function')host.__pwDisposeProcedural();
-   for(const canvas of host.querySelectorAll('canvas'))if(canvas!==renderer.domElement)canvas.remove();
-   renderer.domElement.style.visibility='visible';
-   const bounds=new Box3().setFromObject(root),size=bounds.getSize(new Vector3()),center=bounds.getCenter(new Vector3()),max=Math.max(size.x,size.y,size.z)||1;
-   root.position.sub(center);root.scale.setScalar(2.65/max);
-   baseDistance=Math.max(4.2,Math.min(8.5,2.65*2.15));camera.position.set(0,.12,baseDistance);
-   gltf.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(!m)return;if(m.map)m.map.colorSpace=THREE.SRGBColorSpace;if(m.emissiveMap)m.emissiveMap.colorSpace=THREE.SRGBColorSpace;});}});
-   const wheel=root.getObjectByName('Wheel_FL')||root.getObjectByName('Wheel_FR');
-   if(wheel){detachWheel=wheel;wheelHome=wheel.position.clone();const controls=host.querySelector('.pw-three-controls');if(controls){const action=document.createElement('button');action.type='button';action.textContent='Afmonter hjul';action.setAttribute('aria-label','Afmonter eller monter forhjulet');action.dataset.wheelAction='1';action.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();wheelTarget=wheelTarget?0:1;action.textContent=wheelTarget?'Monter hjul':'Afmonter hjul';});controls.insertBefore(action,controls.querySelector('[data-3d-auto]')||null);}}
-   const controls=host.querySelector('.pw-three-controls');
-   ['Lift_Carriage_Left','Lift_Carriage_Right'].forEach(name=>{const part=root.getObjectByName(name);if(part){liftParts.push(part);liftHomes.push(part.position.clone());}});
-   if(liftParts.length&&controls){const liftButton=document.createElement('button');liftButton.type='button';liftButton.textContent='Løft bilen';liftButton.setAttribute('aria-label','Løft eller sænk autoliften');liftButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();liftTarget=liftTarget?0:1;liftButton.textContent=liftTarget?'Sænk bilen':'Løft bilen';});controls.insertBefore(liftButton,controls.querySelector('[data-3d-auto]')||null);}
-   host.classList.add('pw-three-ready');host.dataset.pwThreeStatus='model-rendered';
-  };
-  const fail=()=>{if(renderer){renderer.dispose();renderer.domElement.remove()}host.removeAttribute('data-model-src');host.classList.remove('pw-three-ready');host.classList.add('pw-three-fallback-only');host.dataset.pwThreeStatus='model-load-failed';};
-  if(/^https:\/\//i.test(src)){loader.load(src,ready,undefined,fail)}else{if(comma<0)throw new Error('Invalid embedded model');const raw=atob(src.slice(comma+1)),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);if(host.dataset.modelFormat==='gltf')loader.parse(new TextDecoder().decode(bytes),'',ready,fail);else loader.parse(bytes.buffer,'',ready,fail)}
-  let visible=true,auto=true,dragging=false,lastX=0,lastY=0,pinch=0,scrollTarget=0;const pointers=new Map(),scrollJourney=host.closest('[data-pw-scroll3d]');const updateScrollPose=()=>{const vh=Math.max(1,window.innerHeight||1);if(scrollJourney){const r=scrollJourney.getBoundingClientRect(),span=Math.max(1,r.height-vh);scrollTarget=Math.max(0,Math.min(1,-r.top/span));}else{const r=host.getBoundingClientRect();scrollTarget=Math.max(-1,Math.min(1,((vh-r.top)/(vh+r.height)-.5)*2));}};updateScrollPose();window.addEventListener('scroll',updateScrollPose,{passive:true});window.addEventListener('resize',updateScrollPose,{passive:true});
-  const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)};
-  ro=new ResizeObserver(resize);ro.observe(host);
-  const reset=()=>{root.rotation.set(0,0,0);camera.position.set(0,.12,baseDistance)};
-  const draw=()=>{if(!visible)return;raf=0;if(scrollJourney){root.rotation.y+=(scrollTarget*Math.PI*2-root.rotation.y)*.085;root.rotation.x+=(Math.sin(scrollTarget*Math.PI)*.35-root.rotation.x)*.085;camera.position.z+=(baseDistance-Math.sin(scrollTarget*Math.PI)*.7-camera.position.z)*.06;}else{root.rotation.y+=(scrollTarget*.9-root.rotation.y)*.012;if(!reduced&&auto)root.rotation.y+=.0035;root.rotation.x+=(scrollTarget*.12-root.rotation.x)*.02;}if(detachWheel&&wheelHome){wheelOffset+=(wheelTarget-wheelOffset)*.09;const side=Math.sign(wheelHome.x)||-1;detachWheel.position.set(wheelHome.x+side*.9*wheelOffset,wheelHome.y-.2*wheelOffset,wheelHome.z+.12*wheelOffset);}if(liftParts.length){liftAmount+=(liftTarget-liftAmount)*.045;liftParts.forEach((part,i)=>{part.position.y=liftHomes[i].y+2.1*liftAmount;});}renderer.render(scene,camera);if(!reduced)raf=requestAnimationFrame(draw)};
-  io=new IntersectionObserver(es=>{visible=es[0].isIntersecting;if(visible&&!raf)draw();else if(!visible&&raf){cancelAnimationFrame(raf);raf=0}});io.observe(host);
-  host.style.touchAction='pan-y';host.style.cursor='grab';
-  host.addEventListener('pointerdown',e=>{if(e.button!==undefined&&e.button!==0)return;auto=false;const autoButton=host.querySelector('[data-3d-auto]');if(autoButton){autoButton.setAttribute('aria-pressed','false');autoButton.textContent='Rotation paused'}host.style.cursor='grabbing';pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});host.setPointerCapture(e.pointerId);if(pointers.size===1){dragging=true;lastX=e.clientX;lastY=e.clientY}else{dragging=false;const p=[...pointers.values()];pinch=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)}});
-  const end=e=>{pointers.delete(e.pointerId);dragging=pointers.size===1;if(dragging){const p=[...pointers.values()][0];lastX=p.x;lastY=p.y}else pinch=0};
-  host.addEventListener('pointerup',e=>{end(e);host.style.cursor='grab'});host.addEventListener('pointercancel',e=>{end(e);host.style.cursor='grab'});
-  host.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===2){const p=[...pointers.values()],d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);if(pinch)camera.position.z=MathUtils.clamp(camera.position.z+(pinch-d)*.016,2.8,10);pinch=d;return}if(dragging){root.rotation.y+=(e.clientX-lastX)*.008;root.rotation.x+=(e.clientY-lastY)*.008;lastX=e.clientX;lastY=e.clientY}});
-  // Do not intercept wheel/trackpad input: scrolling over the model must scroll the website.
-  host.addEventListener('dblclick',reset);
-  host.querySelectorAll('[data-3d-zoom]').forEach(btn=>btn.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();camera.position.z=MathUtils.clamp(camera.position.z+(Number(btn.dataset['3dZoom'])<0 ? .65 : -.65),2.8,10)}));
-  const rb=host.querySelector('[data-3d-reset]');if(rb)rb.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();reset()});
-  const ab=host.querySelector('[data-3d-auto]');if(ab)ab.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();auto=!auto;ab.setAttribute('aria-pressed',String(auto));ab.textContent=auto?'Auto rotation':'Rotation paused'});
-  resize();draw();
- }catch(e){if(raf)cancelAnimationFrame(raf);if(ro)ro.disconnect();if(io)io.disconnect();if(renderer){renderer.dispose();renderer.domElement.remove()}host.classList.add('pw-three-ready');host.dataset.pwThreeStatus='procedural-fallback'}
-});
-})();<\/script></script>${bookingRuntime(s)}</body></html>`;
+})();<\/script>${bookingRuntime(s)}</body></html>`;
 }};
 
 /* ===== Lag 4: UI ===== */
@@ -929,7 +859,7 @@ function vDash(){
  const l=all.filter(p=>(!q||String(p.name||'').toLowerCase().includes(q)||String(p.domain||'').toLowerCase().includes(q))&&(filter==='all'||(filter==='published'&&(p.status==='published'||p.isPublished===true||!!p.publishedAt))||(filter==='ready'&&p.status==='ready')||(filter==='draft'&&p.status!=='ready'&&p.status!=='published'&&!p.isPublished&&!p.publishedAt)));
  const sort=S.dashSort||'updated';l.sort((a,b)=>sort==='name'?String(a.name||'').localeCompare(String(b.name||''),'da'):sort==='oldest'?Number(a.updatedAt||0)-Number(b.updatedAt||0):Number(b.updatedAt||0)-Number(a.updatedAt||0));
  const prompt=String(S.dashPrompt||'');
- const cards=l.map(p=>{const live=p.status==='published'||p.isPublished===true||!!p.publishedAt;return `<article class="sd-project-card" data-id="${esc(p.id)}"><div class="sd-project-preview"><iframe title="Preview: ${esc(p.name)}" sandbox="allow-scripts" loading="lazy" srcdoc="${esc(previewDoc(p))}"></iframe><span class="sd-project-state ${live?'live':'draft'}"><i></i>${live?'Live':'Draft'}</span><span class="sd-project-open">Open project ↗</span><a class="sd-project-open-target" href="#project/${encodeURIComponent(p.id)}" data-project-open-id="${esc(p.id)}" data-project-fingerprint="${projectFingerprint(p)}" aria-label="Open ${esc(p.name)}"></a></div><div class="sd-project-card-foot"><div><strong>${esc(p.name)}</strong><small>${esc(p.domain|| (live?'Published website':'Updated '+new Date(p.updatedAt||Date.now()).toLocaleDateString('en-GB')))}</small></div><div class="sd-project-actions"><a class="sd-edit-project-btn" href="#project/${encodeURIComponent(p.id)}" data-project-open-id="${esc(p.id)}" data-project-fingerprint="${projectFingerprint(p)}" aria-label="Rediger hjemmeside: ${esc(p.name)}">Rediger hjemmeside</a><button class="sd-delete-project" type="button" data-act="del" data-id="${esc(p.id)}">Delete</button></div></div></article>`}).join('');
+ const cards=l.map(p=>{const live=p.status==='published'||p.isPublished===true||!!p.publishedAt;return `<article class="sd-project-card" data-id="${esc(p.id)}"><div class="sd-project-preview"><iframe title="Preview: ${esc(p.name)}" sandbox="allow-scripts" loading="lazy" srcdoc="${esc(previewDoc(p))}"></iframe><span class="sd-project-state ${live?'live':'draft'}"><i></i>${live?'Live':'Draft'}</span><span class="sd-project-open">Open project ↗</span><a class="sd-project-open-target" href="#project/${encodeURIComponent(p.id)}" data-project-open-id="${esc(p.id)}" data-project-fingerprint="${projectFingerprint(p)}" aria-label="Open ${esc(p.name)}"></a></div><div class="sd-project-card-foot"><div><strong>${esc(p.name)}</strong><small>${esc(p.domain|| (live?'Published website':'Updated '+new Date(p.updatedAt||Date.now()).toLocaleDateString('en-GB')))}</small></div><div class="sd-project-actions"><a class="sd-edit-project-btn" href="#project/${encodeURIComponent(p.id)}" data-project-open-id="${esc(p.id)}" data-project-fingerprint="${projectFingerprint(p)}" aria-label="Rediger hjemmeside: ${esc(p.name)}">Rediger hjemmeside</a><button class="sd-delete-project" type="button" data-act="del" data-id="${esc(p.id)}" aria-label="Delete ${esc(p.name)}">Delete</button></div></div></article>`}).join('');
  return `<div class="sd-dashboard">
   <section class="sd-welcome">
    <button class="sd-own-app" data-act="workMode" data-mode="${workMode==='own'?'clients':'own'}"><span class="sd-new-pill">NEW</span><span>${workMode==='own'?'Build for clients':'Build for yourself — launch your own app'}</span><b>→</b></button>
@@ -951,7 +881,7 @@ function vDash(){
 function vBuilder(){const p=getP();if(!p)return vPick('builder');const blocks=p.site.blocks||[];
  const field=(bi,k,v,extra='')=>`<label class="block-field">${LBL[k]||k}${['text','description','d'].includes(k)?`<textarea data-b="${bi}" data-k="${k}" ${extra} rows="3">${esc(v??'')}</textarea>`:`<input data-b="${bi}" data-k="${k}" ${extra} value="${esc(v??'')}">`}</label>`;
  const itemFields=(bi,items)=>items.map((it,ii)=>`<div class="block-item-fields"><span class="block-item-number">${ii+1}</span><div>${it.name!==undefined?field(bi,'name',it.name,`data-i="${ii}" data-ik="name"`):field(bi,'t',it.t,`data-i="${ii}" data-ik="t"`)}${it.text!==undefined?field(bi,'text',it.text,`data-i="${ii}" data-ik="text"`):field(bi,'d',it.d,`data-i="${ii}" data-ik="d"`)}${it.price!==undefined?field(bi,'price',it.price,`data-i="${ii}" data-ik="price"`):''}${it.rating!==undefined?field(bi,'rating',it.rating,`data-i="${ii}" data-ik="rating"`):''}</div></div>`).join('');
- const cards=blocks.map((b,bi)=>`<article class="block-editor-card"><header><span class="block-editor-icon">${({hero:'✦',features:'▦',about:'◉',services:'⌘',steps:'↗',faq:'?',cta:'➜',gallery:'▧',contact:'✉',booking:'◷'})[b.type]||'▤'}</span><div><strong>${BT[b.type]||b.type}</strong><small>Sektion ${bi+1} af ${blocks.length}</small></div><span class="sp"></span><button class="btn ghost block-move" data-act="bmove" data-i="${bi}" data-d="-1" ${bi===0?'disabled':''} aria-label="Flyt sektion op">↑</button><button class="btn ghost block-move" data-act="bmove" data-i="${bi}" data-d="1" ${bi===blocks.length-1?'disabled':''} aria-label="Flyt sektion ned">↓</button>${b.type==='hero'||b.type==='contact'||b.type==='garage3D'?'<span class="block-fixed-label">Fast sektion</span>':`<button class="btn ghost block-remove" data-act="brem" data-i="${bi}">Fjern</button>`}</header><div class="block-editor-fields">${Object.keys(b).filter(k=>!['id','type','modelData','modelFormat','modelName'].includes(k)&&!(b.type==='garage3D'&&k==='models')).map(k=>Array.isArray(b[k])?(b[k].length&&typeof b[k][0]==='object'?itemFields(bi,b[k]):b[k].map((it,ii)=>`<label class="block-field">${k==='images'?'Billede URL':'Element'}<input data-b="${bi}" data-k="${k}" data-i="${ii}" value="${esc(it)}" placeholder="https://..."></label>`).join('')):k==='shape'&&b.type==='threeD'?`<label class="block-field">3D-oplevelse<select data-b="${bi}" data-k="shape"><option value="walkthrough" selected>Scrollstyret 3D-gennemgang</option></select></label>`:field(bi,k,b[k])).join('')}</div>${b.type==='threeD'?`<div class="block-editor-fields"><label class="block-field">3D-model (GLB eller GLTF)<input type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json" data-three-model="${bi}"><small>Upload en selvstændig model. GLTF-filer skal have indlejrede data-URI'er; eksterne teksturer/filer understøttes ikke endnu. Maks. 2 MB.</small></label>${b.modelName?`<div class="block-field"><strong>Valgt model: ${esc(b.modelName)}</strong><button type="button" class="btn ghost" data-act="threeModelRemove" data-i="${bi}">Fjern model</button></div>`:'<p class="mu">Ingen egen model valgt – den indbyggede 3D-figur vises i stedet.</p>'}</div>`:''}</article>`).join('');
+ const cards=blocks.map((b,bi)=>`<article class="block-editor-card"><header><span class="block-editor-icon">${({hero:'✦',features:'▦',about:'◉',services:'⌘',steps:'↗',faq:'?',cta:'➜',gallery:'▧',contact:'✉',booking:'◷'})[b.type]||'▤'}</span><div><strong>${BT[b.type]||b.type}</strong><small>Sektion ${bi+1} af ${blocks.length}</small></div><span class="sp"></span><button class="btn ghost block-move" data-act="bmove" data-i="${bi}" data-d="-1" ${bi===0?'disabled':''} aria-label="Flyt sektion op">↑</button><button class="btn ghost block-move" data-act="bmove" data-i="${bi}" data-d="1" ${bi===blocks.length-1?'disabled':''} aria-label="Flyt sektion ned">↓</button>${b.type==='hero'||b.type==='contact'||b.type==='garage3D'?'<span class="block-fixed-label">Fast sektion</span>':`<button class="btn ghost block-remove" data-act="brem" data-i="${bi}">Fjern</button>`}</header><div class="block-editor-fields">${Object.keys(b).filter(k=>!['id','type','modelData','modelFormat','modelName'].includes(k)&&!(b.type==='garage3D'&&k==='models')).map(k=>Array.isArray(b[k])?(b[k].length&&typeof b[k][0]==='object'?itemFields(bi,b[k]):b[k].map((it,ii)=>`<label class="block-field">${k==='images'?'Billede URL':'Element'}<input data-b="${bi}" data-k="${k}" data-i="${ii}" value="${esc(it)}" placeholder="https://..."></label>`).join('')):k==='shape'&&b.type==='threeD'?`<label class="block-field">3D-oplevelse<select data-b="${bi}" data-k="shape"><option value="walkthrough" selected>Scrollstyret 3D-gennemgang</option></select></label>`:field(bi,k,b[k])).join('')}</div>${b.type==='threeD'?`<div class="block-editor-fields"><div class="block-field"><strong>Immersive 3D walkthrough</strong><small>Scenen bygges af PrimeWebs' indbyggede Three.js-geometri og animationer. Eksterne GLB/GLTF-modeller bruges ikke i denne scrollstyrede oplevelse.</small></div></div>`:''}</article>`).join('');
  const addTypes=['features','services','about','steps','faq','cta','gallery','booking','pricing','team','reviews','map'];
  const anim=p.site.meta.animation||{level:'immersive'};const level=anim.level||'immersive';
  const theme=p.site.meta.theme||{},hex=(v,f)=>/^#[0-9a-f]{6}$/i.test(String(v||''))?v:f;
@@ -983,7 +913,7 @@ function vBuilder(){const p=getP();if(!p)return vPick('builder');const blocks=p.
  <label class="pw-studio-theme-field"><span>Farvetilstand</span><select data-studio-theme="mode"><option value="light" ${theme.mode!=='dark'?'selected':''}>Lys</option><option value="dark" ${theme.mode==='dark'?'selected':''}>Mørk</option></select></label>
  <label class="pw-studio-theme-field"><span>Animation</span><select data-studio-animation><option value="none" ${level==='none'?'selected':''}>Ingen</option><option value="subtle" ${level==='subtle'?'selected':''}>Diskret</option><option value="advanced" ${level==='advanced'?'selected':''}>Avanceret</option><option value="immersive" ${level==='immersive'?'selected':''}>Immersive</option></select></label>
  </div><p class="pw-studio-note">Ændringer gemmes på projektet og kan fortrydes via versionshistorikken.</p></section>`;
- const mediaPanel=`${studioHead}<section class="pw-studio-panel"><div class="pw-studio-panel-head"><div><span class="dash-section-kicker">MEDIA LIBRARY</span><h2>Billeder på hjemmesiden</h2><p class="mu">Se og udskift billeder, der allerede er knyttet til forsiden og undersiderne.</p></div></div>${mediaItems.length?`<div class="pw-studio-media-grid">${mediaItems.map(item=>{const src=imgSrc(item.value);return `<article class="pw-studio-media-card"><div class="pw-studio-media-preview">${src?`<img src="${esc(src)}" alt="" loading="lazy">`:'<span>Intet billede valgt</span>'}</div><div class="pw-studio-media-details"><strong>${esc(item.label)}</strong><label>Billedadresse<input type="url" data-media-page="${item.pageIndex}" data-media-block="${item.bi}" data-media-key="${item.key}" data-media-index="${item.index}" value="${esc(item.value)}" placeholder="https://…"></label><label>Upload billede<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" data-media-upload data-media-page="${item.pageIndex}" data-media-block="${item.bi}" data-media-key="${item.key}" data-media-index="${item.index}"></label></div></article>`}).join('')}</div>`:'<div class="pw-studio-empty"><strong>Ingen billeder tilføjet endnu</strong><p>Tilføj et billede i en hero-, about- eller gallery-sektion. Automatisk stock-fotosøgning er endnu ikke tilsluttet.</p></div>'}</section>`;
+ const mediaPanel=`${studioHead}<section class="pw-studio-panel"><div class="pw-studio-panel-head"><div><span class="dash-section-kicker">MEDIA LIBRARY</span><h2>Billeder på hjemmesiden</h2><p class="mu">Se og udskift billeder, der allerede er knyttet til forsiden og undersiderne.</p></div></div>${mediaItems.length?`<div class="pw-studio-media-grid">${mediaItems.map(item=>{const src=imgSrc(item.value);return `<article class="pw-studio-media-card"><div class="pw-studio-media-preview">${src?`<img src="${esc(src)}" alt="" loading="lazy">`:'<span>Intet billede valgt</span>'}</div><div class="pw-studio-media-details"><strong>${esc(item.label)}</strong><label>Billedadresse<input type="url" data-media-page="${item.pageIndex}" data-media-block="${item.bi}" data-media-key="${item.key}" data-media-index="${item.index}" value="${esc(item.value)}" placeholder="https://…"></label><label>Upload billede<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" data-media-upload data-media-page="${item.pageIndex}" data-media-block="${item.bi}" data-media-key="${item.key}" data-media-index="${item.index}"></label></div></article>`}).join('')}</div>`:'<div class="pw-studio-empty"><strong>Ingen billeder tilføjet endnu</strong><p>Tilføj et billede i en hero-, about- eller gallery-sektion. Billeder kan tilføjes automatisk ved generering eller uploades her.</p></div>'}</section>`;
  const previewPanel=`${studioHead}<section class="pw-studio-panel pw-studio-preview-panel"><div class="pw-studio-panel-head"><div><span class="dash-section-kicker">LIVE PREVIEW</span><h2>Se hjemmesiden</h2><p class="mu">Skift enhedsstørrelse og kontrollér layoutet, før du publicerer.</p></div><div class="row"><button class="chip ${S.device==='desktop'?'is-selected':''}" data-act="dev" data-d="desktop">Computer</button><button class="chip ${S.device==='mobile'?'is-selected':''}" data-act="dev" data-d="mobile">Mobil</button></div></div><div class="pw-studio-large-preview"><iframe class="${S.device}" title="Website preview" sandbox="allow-scripts" srcdoc="${esc(previewDoc(p))}"></iframe></div></section>`;
  const history=p.history||[],historyPanel=`${studioHead}<section class="pw-studio-panel"><div class="pw-studio-panel-head"><div><span class="dash-section-kicker">VERSION HISTORY</span><h2>Tidligere versioner</h2><p class="mu">Gendan en tidligere version uden at miste den nuværende. Der gemmes op til 30 snapshots.</p></div><div class="row"><button class="btn ghost" data-act="undo" ${history.length?'':'disabled'}>Fortryd</button><button class="btn ghost" data-act="redo" ${(p.future||[]).length?'':'disabled'}>Gentag</button></div></div>${history.length?`<div class="pw-studio-history-list">${history.map((snapshot,index)=>({snapshot,index})).reverse().map(({snapshot,index})=>`<article class="pw-studio-history-item"><div><strong>Version ${index+1}</strong><small>${(snapshot.blocks||[]).length} sektioner · ${esc(snapshot.meta&&snapshot.meta.title||p.name)}</small></div><button class="btn ghost" data-act="historyRestore" data-i="${index}">Gendan version</button></article>`).join('')}</div>`:'<div class="pw-studio-empty"><strong>Ingen tidligere versioner endnu</strong><p>Når du redigerer hjemmesiden, bliver de tidligere versioner gemt her.</p></div>'}</section>`;
  if(S.miniTab==='customize')return themePanel;
@@ -1439,7 +1369,7 @@ async function enrichIndustryImages(site,prompt,replaceGeneratedImages=false) {
   if(!needsHero&&!needsGallery)return site;
   try{
     const terms=imageSearchTerms(prompt);
-    const responses=await Promise.all(terms.slice(0,explicitImageRequest?3:2).map(async query=>{const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),6500);try{const r=await fetch('/api/images',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query,limit:explicitImageRequest?8:4}),signal:controller.signal});return r.ok?await r.json():null;}catch(_){return null;}finally{clearTimeout(timer);}}));
+    const responses=await Promise.all(terms.slice(0,explicitImageRequest?3:2).map(async query=>{const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),6500);try{const token=window.PWDB&&window.PWDB.getAccessToken?window.PWDB.getAccessToken():'';const r=await fetch('/api/images',{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({query,limit:explicitImageRequest?8:4}),signal:controller.signal});return r.ok?await r.json():null;}catch(_){return null;}finally{clearTimeout(timer);}}));
     const media=responses.flatMap(r=>r&&Array.isArray(r.images)?r.images:[]);
     const unique=Array.from(new Map(media.filter(x=>x&&x.url).map(x=>[x.url,x])).values());
     if(!unique.length)return site;
@@ -1512,7 +1442,7 @@ function enforceImmersiveInvariants(site, promptContext='') {
         first={id:uid(),type:'threeD',title:automotive?(english?'Explore the vehicle in 3D':'Oplev bilen i 3D'):(english?'Explore in 3D':'Oplev det i 3D'),
           text:automotive?(english?'Explore the vehicle from every angle.':'Udforsk bilen fra alle vinkler.'):(english?'A scroll-responsive 3D scene created for this business.':'En scrollstyret 3D-scene skabt til denne virksomhed.'),
           shape:industryShape,journey:industryJourney,color:(site.meta.theme&&site.meta.theme.accent)||'#6D7CFF',scrollMode:true,modelData:'',modelFormat:'glb',
-          ...(automotive?{modelAsset:'car',modelName:'Sport Sedan'}:{})};
+          };
       }
       const heroIndex=list.findIndex(b=>b&&b.type==='hero');
       list.splice(heroIndex>=0?heroIndex+1:0,0,first);
@@ -1521,8 +1451,11 @@ function enforceImmersiveInvariants(site, promptContext='') {
     first.shape='walkthrough';
     first.modelData='';
     first.modelUrl='';
-    first.modelAsset=industryJourney==='barber'?'barber-chair':industryJourney==='automotive'?'car':'';
-    first.modelProvider=first.modelAsset?'vinish.dev':'';
+    first.modelAsset='';
+    first.modelData='';
+    first.modelUrl='';
+    first.modelName='';
+    first.modelProvider='';
     first.modelLicense='';
     first.journey=industryJourney;
     first.sceneVariant=industryScene;
@@ -1564,8 +1497,8 @@ async function generate(){
       name:f.name.trim(),description:f.desc.trim(),style:f.style,industry:f.ind||'',
       city:(f.city||'').trim(),services:(f.svc||'').trim(),tone:f.tone||'Professionel',
       language:f.lang||'Dansk',color:f.color||'',background:f.background||'',
-      phone:(f.phone||'').trim()||(f.desc.match(RX_TEL)||[''])[0].trim()||Settings.get().phone,
-      email:(f.email||'').trim()||(f.desc.match(RX_MAIL)||[''])[0]||Settings.get().email
+      phone:(f.phone||'').trim()||(f.desc.match(RX_TEL)||[''])[0].trim(),
+      email:(f.email||'').trim()||(f.desc.match(RX_MAIL)||[''])[0]
     });
     if(!result||!result.site||!Array.isArray(result.site.blocks)){
       throw new Error('Generatoren returnerede ikke en gyldig hjemmeside. Prøv igen.');
@@ -1577,10 +1510,8 @@ async function generate(){
 
     // Keep the 3D/business structure valid before optional media enrichment.
     enforceImmersiveInvariants(site,promptText);
-    // Image enrichment is optional. Its own requests are time-bounded below.
-    await enrichIndustryImages(site,promptText,true);
-    enforceImmersiveInvariants(site,promptText);
-
+    // Optional Openverse searches run after the editor opens. A slow image provider
+    // must never hold the primary AI build flow or block the first usable preview.
     const now=Date.now();
     const p={
       v:1,id:newProjectId(),ownerId:Session.user().id,
@@ -1594,9 +1525,8 @@ async function generate(){
     // Projects.save writes localStorage synchronously. Do not await its Supabase
     // queue here: the editor must open even if the cloud is slow or unavailable.
     const cloudSave=Projects.save([p,...Projects.all()]);
-    Credits.spend('generate');
     S.id=p.id;Storage.set('pw.activeProject',p.id);
-    S.form={name:'',desc:'',style:'Moderne'};
+    S.form={name:'',desc:'',style:'Moderne'};S.dashPrompt='';
     S.busy=false;S.view='builder';S.miniTab='edit';render();
 
     Promise.resolve(cloudSave)
@@ -1609,6 +1539,21 @@ async function generate(){
         window.__pwCloudError=saveError.message||'Projektet kunne ikke synkroniseres til skyen.';
         banner('Hjemmesiden er oprettet og gemt lokalt. Cloud-gemningen prøver igen senere.');
       });
+
+    // Fill images in the background only if the user has not edited this project
+    // in the meantime; never overwrite a newer chat edit with an older snapshot.
+    Promise.resolve().then(async()=>{
+      try{
+        const enriched=await enrichIndustryImages(structuredClone(p.site),promptText,true);
+        enforceImmersiveInvariants(enriched,promptText);
+        const current=Projects.all().find(x=>String(x.id)===String(p.id));
+        if(!current||Number(current.updatedAt)!==Number(p.updatedAt))return;
+        if(JSON.stringify(enriched)===JSON.stringify(current.site))return;
+        upd(p.id,q=>{q.site=enriched});
+        if(window.PWDB&&window.PWDB.flush)await window.PWDB.flush();
+        render();
+      }catch(imageError){console.warn('Background image enrichment skipped:',imageError&&imageError.message||imageError)}
+    });
   } catch(error) {
     console.error('Website generation failed:',error);
     S.busy=false;
@@ -1634,7 +1579,7 @@ async function send(t){
       enforceImmersiveInvariants(r.site,[p.name,t].join(' '));
 
       const reply=String(r.reply||'Færdigt — jeg har opdateret hjemmesiden efter din besked. Kig i previewet, og fortæl mig, hvis du vil have flere ændringer.');
-      upd(p.id,q=>{q.chat=Array.isArray(q.chat)?q.chat:[];q.history=[...(q.history||[]),q.site].slice(-30);q.future=[];q.site=r.site;q.chat.push({r:'ai',t:reply});Credits.spend('edit')});
+      upd(p.id,q=>{q.chat=Array.isArray(q.chat)?q.chat:[];q.history=[...(q.history||[]),q.site].slice(-30);q.future=[];q.site=r.site;q.chat.push({r:'ai',t:reply})});
     }
   } catch(error) {
     upd(p.id,q=>{q.chat=Array.isArray(q.chat)?q.chat:[];q.chat.push({r:'ai',t:'Jeg kunne ikke gennemføre ændringen: '+(error.message||'AI-forbindelsen svarede ikke. Din hjemmeside er ikke ændret.')})});
@@ -1663,7 +1608,7 @@ document.addEventListener('click',e=>{
 
   if(a==='list'){S.view='dash';S.del=null}
   else if(a==='new'){S.view='new';S.err=''}
-  else if(a==='del'){Projects.save(Projects.all().filter(p=>String(p.id)!==String(id)));if(window.PWDB&&window.PWDB.deleteProject)window.PWDB.deleteProject(id).catch(err=>banner('Projektet kunne ikke slettes i skyen: '+err.message));if(String(S.id)===String(id)){S.id=null;Storage.set('pw.activeProject',null)}S.del=null;banner('Project deleted from your workspace.')}
+  else if(a==='del'){const target=Projects.all().find(p=>String(p.id)===String(id));const label=target&&target.name?target.name:'this website';if(!window.confirm('Delete “'+label+'” from your workspace? This cannot be undone.'))return;Projects.save(Projects.all().filter(p=>String(p.id)!==String(id)));if(window.PWDB&&window.PWDB.deleteProject)window.PWDB.deleteProject(id).catch(err=>banner('Projektet kunne ikke slettes i skyen: '+err.message));if(String(S.id)===String(id)){S.id=null;Storage.set('pw.activeProject',null)}S.del=null;banner('Project deleted from your workspace.')}
   else if(a==='undo'||a==='redo')hist(a);
   else if(a==='dev')S.device=b.dataset.d;
   render();
@@ -1673,7 +1618,7 @@ document.addEventListener('input',e=>{if(e.target.matches('[data-dash-search],[d
 document.addEventListener('change',async e=>{
  const mediaInput=e.target&&e.target.closest&&e.target.closest('[data-media-upload]');
  if(mediaInput){const file=mediaInput.files&&mediaInput.files[0];if(!file)return;const type=file.type||'';if(!/^image\/(jpeg|png|webp|gif)$/i.test(type)){banner('Brug JPG, PNG, WebP eller GIF.');mediaInput.value='';return}if(file.size>20*1024*1024){banner('Billedet er for stort. Maksimum er 20 MB.');mediaInput.value='';return}try{if(!window.PWDB||!window.PWDB.uploadAsset)throw new Error('Cloud storage er ikke klar.');const url=await window.PWDB.uploadAsset(file,S.id);const pageIndex=Number(mediaInput.dataset.mediaPage),blockIndex=Number(mediaInput.dataset.mediaBlock);upd(S.id,q=>{q.history=[...(q.history||[]),structuredClone(q.site)].slice(-30);q.future=[];const list=pageIndex>=0?(q.site.pages||[])[pageIndex]?.blocks:q.site.blocks;const block=list&&list[blockIndex];if(!block)return;if(mediaInput.dataset.mediaKey==='images'){block.images=Array.isArray(block.images)?block.images:[];const imageIndex=Number(mediaInput.dataset.mediaIndex);if(imageIndex<0)block.images.push(url);else block.images[imageIndex]=url}else if(mediaInput.dataset.mediaKey==='itemImage'){const imageIndex=Number(mediaInput.dataset.mediaIndex);if(block.items&&block.items[imageIndex])block.items[imageIndex].image=url}else block.image=url});try{await window.PWDB.flush()}catch(syncError){banner('Billedet er uploadet, men projektændringen kunne ikke synkroniseres.');return}banner('Billedet er uploadet og gemt i Supabase Storage.')}catch(error){banner('Upload fejlede: '+(error.message||'Ukendt fejl'))}finally{mediaInput.value='';render()}return}
- const input=e.target&&e.target.closest&&e.target.closest('[data-three-model]');if(!input)return;const file=input.files&&input.files[0];if(!file)return;const index=Number(input.dataset.threeModel);if(file.size>20*1024*1024){banner('3D-modellen er for stor. Maksimum er 20 MB.');input.value='';return}if(!/\.(glb|gltf)$/i.test(file.name)){banner('Vælg en GLB- eller GLTF-fil.');input.value='';return}try{if(!window.PWDB||!window.PWDB.uploadAsset)throw new Error('Cloud storage er ikke klar.');const url=await window.PWDB.uploadAsset(file,S.id);upd(S.id,q=>{const block=q.site.blocks[index];if(!block||block.type!=='threeD')return;q.history=[...(q.history||[]),structuredClone(q.site)].slice(-30);q.future=[];block.modelData='';block.modelUrl=url;block.modelFormat=/\.gltf$/i.test(file.name)?'gltf':'glb';block.modelName=file.name});try{await window.PWDB.flush()}catch(syncError){banner('3D-modellen er uploadet, men projektændringen kunne ikke synkroniseres.');return}banner('3D-modellen er uploadet og gemt i Supabase Storage.')}catch(error){banner('Upload fejlede: '+(error.message||'Ukendt fejl'))}finally{input.value='';render()}
+
 });
 document.addEventListener('change',e=>{const d=e.target.dataset,v=e.target.value;
   if(d.dashSort!==undefined){S.dashSort=v;render();return}
@@ -1782,11 +1727,10 @@ V.leads=function(){var leads=Storage.get('pw.leads',[]).filter(function(x){retur
 document.addEventListener('click',function(e){var b=e.target.closest('[data-act]');if(!b)return;var a=b.dataset.act,d=b.dataset;if(a==='pwDomainSearch'){banner('Domain purchasing and availability checks are not connected yet.')}if(a==='pwDomainFocus'){document.getElementById('pw-domain-connect')?.scrollIntoView({behavior:'smooth',block:'center'});document.querySelector('[data-dom-query]')?.focus()}if(a==='pwDomainRemove'){var removeId=d.id;upd(removeId,function(p){p.domain=null});banner('Domain association removed. The external domain itself is unchanged.');render()}if(a==='pwDomainAttach'){var domain=String(document.querySelector('[data-dom-query]')?.value||'').trim().toLowerCase().replaceAll('https://','').replaceAll('http://','').replaceAll('/',''),id=document.querySelector('[data-pw-domain-project]')?.value;if(!domain||!id){banner('Enter a domain and choose a project.');return}var labels=domain.split('.');if(labels.length<2||labels.some(function(part){return !part||part.length>63||!/^[a-z0-9-]+$/i.test(part)||part.startsWith('-')||part.endsWith('-')})){banner('Enter a valid domain, for example example.com.');return}if(Projects.all().some(function(p){return p.id!==id&&String(p.domain||'').toLowerCase()===domain})){banner('This domain is already assigned to another project.');return}upd(id,function(p){p.domain=domain});banner('Domain saved to project. DNS verification is still required.');render()}if(a==='pwFinEdit'){var p=pwFinData();p.completed=false;p.step=1;Storage.set(PW_FIN_KEY,p);render()}if(a==='pwLeadPreset'){var i=document.querySelector('[data-lead="category"]');if(i)i.value=d.value}});
 V.new=function(){
  var f={name:'',desc:'',...S.form},ex=[['Restaurant or café','Menu, photo gallery and table reservations.'],['Salon or spa','Services, pricing and online booking.'],['Clinic or practice','Treatments, team and appointment requests.'],['Home services','Service areas and quote request form.']];
- var kind=String(f.ind||'Business'),name=String(f.name||'Your Business'),photo=kind==='Store'?'photo-1441986300917-64674bd600d8':kind==='Portfolio'?'photo-1497366754035-f200968a6e72':/restaurant|café/i.test(f.desc||'')?'photo-1517248135467-4c7edcad34c4':/salon|spa|beauty/i.test(f.desc||'')?'photo-1522337360788-8b13dee7a37e':/clinic|medical|dentist/i.test(f.desc||'')?'photo-1576091160399-112ba8d25d1d':'photo-1600585154340-be6161a56a0c';
- var site='<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{margin:0;font-family:Inter,Arial,sans-serif;color:#182238;background:#fff}.nav{height:58px;padding:0 6%;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #eee;font-size:12px}.brand{font-weight:800;letter-spacing:-.4px}.links{display:flex;gap:20px;color:#657087}.cta{background:#347ce5;color:white;padding:10px 16px;border-radius:7px;font-weight:700}.hero{display:grid;grid-template-columns:1fr 1fr;min-height:290px;align-items:center;gap:24px;padding:38px 7%}.eyebrow{color:#347ce5;font-size:9px;letter-spacing:2px;font-weight:800}.hero h1{font-size:clamp(26px,4vw,45px);line-height:1.05;letter-spacing:-1.8px;margin:14px 0}.hero p{font-size:12px;color:#667085;line-height:1.7;max-width:340px}.hero img{width:100%;height:235px;object-fit:cover;border-radius:12px}.stats{display:flex;gap:28px;margin-top:20px;font-size:10px;color:#718096}.stats b{display:block;color:#182238;font-size:17px}.section{padding:24px 7% 35px;background:#f7f8fb}.section h2{font-size:21px;letter-spacing:-.7px}.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}.tile{background:#fff;border:1px solid #edf0f5;border-radius:10px;overflow:hidden}.tile img{width:100%;height:95px;object-fit:cover}.tile b{display:block;padding:10px;font-size:11px}.foot{padding:18px 7%;font-size:10px;color:#8791a2}@media(max-width:540px){.links{display:none}.hero{grid-template-columns:1fr;padding:25px 6%}.hero img{height:145px}.tiles{grid-template-columns:1fr 1fr}.section{padding:20px 6%}}</style></head><body><header class="nav"><span class="brand">✦ '+name+'</span><span class="links">Home　 About　 Services　 Contact</span><span class="cta">Get in touch</span></header><main><section class="hero"><div><span class="eyebrow">WELCOME TO '+name.toUpperCase()+'</span><h1>Quality you can see.<br>Service you can trust.</h1><p>A modern, welcoming website built around your business, your services and the people you serve.</p><span class="cta">Discover more →</span><div class="stats"><span><b>10+</b>Years experience</span><span><b>5★</b>Client service</span><span><b>100%</b>Dedicated</span></div></div><img src="https://images.unsplash.com/'+photo+'?auto=format&fit=crop&w=1000&q=85" alt="Business preview"></section><section class="section"><span class="eyebrow">WHAT WE DO</span><h2>Designed around your needs</h2><div class="tiles"><article class="tile"><img src="https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=500&q=80"><b>Professional service</b></article><article class="tile"><img src="https://images.unsplash.com/photo-1524758631624-e2822e304c36?auto=format&fit=crop&w=500&q=80"><b>Personal attention</b></article><article class="tile"><img src="https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=500&q=80"><b>Quality results</b></article></div></section></main><footer class="foot">Website concept preview · Built with PRIME WEBS AI</footer></body></html>';
+ var kind=String(f.ind||'Business');
  var frame=S.busy
  ? '<div class="pw-build-preview-state" role="status"><div class="pw-build-orbit"><i></i><i></i><i></i></div><span class="pw-build-kicker">PRIME WEBS AI · BUILD ENGINE</span><h2>Building your website</h2><p>Your live preview will appear here as soon as the AI has finished generating it.</p><div class="pw-build-progress"><i></i></div><small>Generating structure, content and design…</small></div>'
- : '<iframe class="pw-live-site-preview" title="Website design preview" sandbox="allow-same-origin" srcdoc="'+esc(site)+'"></iframe>';
+ : '<div class="pw-build-empty-state"><span class="pw-build-kicker">LIVE WEBSITE PREVIEW</span><h2>Your website preview will appear here</h2><p>Describe the business and select Build website. PRIME WEBS AI will create the actual site here — no sample claims or placeholder business facts.</p></div>';
  return '<section class="pw-builder-page"><header class="pw-builder-top"><button class="btn ghost" data-act="go" data-v="dash">←</button><b>PRIME WEBS AI · Website Builder</b><span class="sp"></span><span class="pw-save-indicator">'+(S.busy?'● AI is building':'● Ready to build')+'</span><button class="btn ghost" data-act="go" data-v="preview">Preview</button><button class="btn ghost" data-act="go" data-v="files">Code</button></header><div class="pw-builder-workspace"><aside class="pw-builder-controls"><div class="pw-builder-intro"><span class="pw-build-kicker">YOUR NEXT WEBSITE STARTS HERE</span><h1>Let’s build your website</h1><p>Tell PRIME WEBS AI what you need. Your request stays visible while the website is being created.</p></div><b class="pw-example-label">✧ Choose a starting point</b><div class="pw-builder-types">'+['Business','Startup','Portfolio','Store'].map(function(x){return '<button type="button" class="'+(kind===x?'selected':'')+'" data-act="pwBuilderType" data-value="'+x+'">'+x+'</button>'}).join('')+'</div><div class="pw-builder-examples">'+ex.map(function(x){return '<button type="button" data-x="ex" data-t="'+x[0]+'. '+x[1]+'"><b>'+x[0]+'</b><small>'+x[1]+'</small></button>'}).join('')+'</div><label class="pw-builder-prompt"><span class="pw-prompt-label">YOUR MESSAGE</span><textarea data-f="desc" placeholder="Describe the website you want to build…">'+esc(f.desc||'')+'</textarea><span class="pw-prompt-actions"><small>Be as detailed as you like</small><button class="btn" data-act="gen" '+(S.busy?'disabled':'')+'>'+(S.busy?'Building…':'↑ Build website')+'</button></span></label><label class="pw-builder-name">Business / project name<input data-f="name" value="'+esc(f.name||'')+'" placeholder="Your business name"></label>'+(S.busy?'<section class="pw-build-chat" aria-live="polite"><div class="pw-build-chat-head"><span class="pw-ai-avatar">✦</span><div><b>PRIME WEBS AI</b><small>Working on your website</small></div><span class="pw-live-dot"></span></div><div class="pw-build-user-message"><small>YOUR REQUEST</small><p>'+esc(f.desc||'')+'</p></div><div class="pw-build-thinking"><span class="pw-thinking-dots"><i></i><i></i><i></i></span><div><b>Creating your website</b><small>Planning the layout, writing content and preparing the live preview.</small></div></div></section>':'')+(S.err?'<p class="err">'+esc(S.err)+'</p>':'')+'</aside><section class="pw-builder-preview"><div class="pw-preview-browser"><span>● ● ●</span><b>'+esc((f.name||'yourbusiness')+'.com')+'</b><span class="pw-preview-label">'+(S.busy?'BUILDING · PREVIEW ON ITS WAY':'LIVE DESIGN PREVIEW')+'</span></div>'+frame+'</section></div></section>';
 };
 function errCard(e){
@@ -1797,7 +1741,7 @@ function errCard(e){
 function safeView(){try{return(V[S.view]||vList)()}catch(e){console.error('PRIME WEBS AI view error:',e);pwProjectDiag('view-render-error',{view:S.view,selectedId:S.id||null,error:e&&e.message||String(e)});return errCard(e)}}
 function fatal(e){console.error(e);let raw='';try{raw=Object.keys(localStorage).filter(k=>k.startsWith('pw.')).map(k=>k+' = '+localStorage.getItem(k)).join('\n\n')}catch(x){}
   $('#app').innerHTML=`<main class="main" style="max-width:720px;margin:6vh auto"><div class="card"><h1>Noget gik galt</h1><p class="err">${esc((e&&e.message)||e)}</p><p>Dine data er ikke slettet. Prøv igen, eller kopiér dem herfra til en fil som sikkerhed.</p><div class="row"><button class="btn" data-x="retry">Prøv igen</button><button class="btn ghost" data-x="home">Til Dashboard</button></div><label style="margin-top:1rem">Dine data (markér og kopiér)<textarea class="code" readonly>${esc(raw)}</textarea></label></div></main>`}
-function render(){try{render0()}catch(e){fatal(e)}}
+function render(){window.__pwMounted=true;try{render0()}catch(e){fatal(e)}}
 window.addEventListener('error',e=>banner('Der opstod en fejl: '+(e.message||'ukendt')));
 window.addEventListener('unhandledrejection',e=>banner('Der opstod en fejl: '+((e.reason&&e.reason.message)||e.reason)));
 {const _g=generate,_s=send;
@@ -1832,6 +1776,7 @@ async function boot(){
   }
 }
 function loginScreen(){
+  window.__pwMounted=true;
   S.auth={enabled:false,authenticated:false,email:''};
   $('#app').innerHTML='<main class="main" style="max-width:520px;margin:8vh auto;padding:0 16px"><div class="card"><h1>PRIME WEBS AI</h1><h2>Log ind</h2><p class="mu">Log ind med din e-mail, eller brug ejerens admin-kode.</p><form id="pwEmailLogin" style="display:grid;gap:10px;margin:18px 0"><label>E-mail<input id="pwLoginEmail" type="email" autocomplete="email" required placeholder="Din e-mailadresse" style="width:100%;padding:12px;border:1px solid #bbb;border-radius:8px"></label><button class="btn" type="submit">Send login-kode</button></form><form id="pwOtpLogin" style="display:none;gap:10px;margin:12px 0"><label>6-cifret kode<input id="pwLoginOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Kode fra din e-mail" style="width:100%;padding:12px;border:1px solid #bbb;border-radius:8px"></label><button class="btn" type="submit">Bekræft e-mailkode</button></form><div style="border-top:1px solid #ddd;margin:22px 0;padding-top:18px"><h3>Ejerlogin</h3><form id="pwAdminLogin" style="display:grid;gap:10px"><label>Admin-kode<input id="pwAdminCode" type="password" inputmode="numeric" autocomplete="current-password" required placeholder="Indtast admin-kode" style="width:100%;padding:12px;border:1px solid #bbb;border-radius:8px"></label><button class="btn" type="submit">Log ind som ejer</button></form></div><p id="pwLoginMessage" class="mu" role="status" aria-live="polite"></p></div></main>';
   const msg=document.getElementById('pwLoginMessage');

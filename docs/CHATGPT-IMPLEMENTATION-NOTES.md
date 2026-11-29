@@ -1,5 +1,8 @@
 # PRIME WEBS AI — implementation work by ChatGPT
 
+> **Historical note:** Historical handover for the `chatgpt/primewebs-feature-pack` branch. It is not the active main-branch specification. Verify every item against the current app before implementing; use `docs/AI-GENERATOR-CONTRACT.md` for current generator rules.
+
+
 Branch: `chatgpt/primewebs-feature-pack`
 
 This branch contains a focused feature pack based on the existing application. It is intentionally separate from `main` so the owner can review it before merging/deploying.

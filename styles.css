@@ -2253,3 +2253,87 @@ a{color:#5689d7}a:hover{color:#3f70bd}
 @media(prefers-reduced-motion:reduce){
  .pw-scroll3d-sticky{scroll-behavior:auto}
 }
+
+
+/* Final workspace palette completion: cover secondary pages and editor chrome.
+   Generated customer websites live in their own preview documents and are not changed. */
+:root,:root[data-theme="dark"],:root[data-theme="light"]{
+  --bg:#f5f7fb!important;--sf:#fff!important;--ink:#29364c!important;
+  --mu:#8994a7!important;--ln:#e8edf4!important;--ac:#5689d7!important;
+  --ai:#fff!important;--so:#eaf2fc!important;color-scheme:light!important;
+}
+.main .settings-hero,.main .pricing-hero,.main .finance-hero,.main .insight-hero,
+.main .domains-hero,.main .admin-hero,.main .backup-hero,.main .domain-store-hero,
+.main .lead-hero{
+  background:linear-gradient(120deg,#edf4fc 0%,#f7faff 100%)!important;
+  border:1px solid #e1eaf5!important;color:#344258!important;
+  box-shadow:0 4px 18px rgba(35,50,75,.045)!important;
+}
+.main .settings-hero h1,.main .settings-hero h2,.main .settings-hero p,
+.main .pricing-hero h1,.main .pricing-hero h2,.main .pricing-hero p,
+.main .finance-hero h1,.main .finance-hero h2,.main .finance-hero p,
+.main .insight-hero h1,.main .insight-hero h2,.main .insight-hero p,
+.main .domains-hero h1,.main .domains-hero h2,.main .domains-hero p,
+.main .admin-hero h1,.main .admin-hero h2,.main .admin-hero p,
+.main .backup-hero h1,.main .backup-hero h2,.main .backup-hero p,
+.main .domain-store-hero h1,.main .domain-store-hero h2,.main .domain-store-hero p,
+.main .lead-hero h1,.main .lead-hero h2,.main .lead-hero p{
+  color:#344258!important;
+}
+.main .ed,.main .ed .chat,.main .ed .msgs,.main .ed .chips,
+.main .builder-ai-chat,.main .builder-ai-preview,.main .builder-preview-head,
+.main .pw-studio-panel,.main .pw-section-editor,.main .block-editor-card,
+.main .block-item-fields,.main .pw-studio-history-item,.main .pw-studio-media-card{
+  background:#fff!important;color:#344258!important;border-color:#e8edf4!important;
+}
+.main .ed .m,.main .ed .m.ai,.main .builder-ai-private-status{
+  background:#f5f8fc!important;color:#53647d!important;border-color:#e8edf4!important;
+}
+.main .ed input,.main .ed textarea,.main .ed select,
+.main .builder-ai-prompt textarea,.main .pw-studio-panel input,
+.main .pw-studio-panel select{
+  background:#fff!important;color:#29364c!important;border-color:#dfe6ef!important;
+}
+.main .pw-studio-panel h1,.main .pw-studio-panel h2,.main .pw-studio-panel h3,
+.main .pw-section-editor h1,.main .pw-section-editor h2,.main .pw-section-editor h3{
+  color:#344258!important;
+}
+
+.main .pw-build-empty-state{
+  display:flex;min-height:320px;flex-direction:column;align-items:center;justify-content:center;
+  gap:10px;padding:32px;text-align:center;background:#fff;color:#344258;
+  border:1px dashed #dce6f2;border-radius:14px;
+}
+.main .pw-build-empty-state h2{margin:0;color:#344258;font-size:1.2rem}
+.main .pw-build-empty-state p{max-width:38ch;margin:0;color:#8994a7;font-size:.86rem}
+
+
+/* Final component-level cleanup for remaining legacy pink/purple workspace accents. */
+.main .sd-new-pill{
+  background:#eaf2fc!important;color:#4d7fbd!important;border:1px solid #d9e5f3!important;
+}
+.main .pw-step.active span,.main .pw-step.done span{
+  background:linear-gradient(120deg,#5689d7,#7da7df)!important;color:#fff!important;
+}
+.main .pw-ai-avatar{
+  background:linear-gradient(135deg,#5689d7,#7da7df)!important;
+  box-shadow:0 5px 18px rgba(86,137,215,.18)!important;
+}
+.main .pw-build-progress i{
+  background:linear-gradient(90deg,#5689d7,#8bb2e4)!important;
+}
+.main .sd-hero-symbol{
+  background:#eaf2fc!important;color:#4d7fbd!important;border-color:#d9e5f3!important;
+}
+.main .pw-lead-table-wrap td:nth-child(3){color:#5689d7!important}
+
+
+/* The project-card delete action stays visibly destructive and distinct from Edit. */
+.main .sd-project-actions .sd-delete-project{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  background:#d94b55!important;border:1px solid #d94b55!important;color:#fff!important;
+  box-shadow:0 3px 9px rgba(217,75,85,.16)!important;
+}
+.main .sd-project-actions .sd-delete-project:hover{
+  background:#bb3641!important;border-color:#bb3641!important;
+}

@@ -1,0 +1,4 @@
+project_id = "kovinmyvsjzunymapxxm"
+
+[functions.owner-session]
+verify_jwt = false
