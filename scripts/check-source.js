@@ -45,7 +45,7 @@ const contracts = [
   ['AI editor renders its response before cloud flush completes', app.includes("S.busy=false;S.chatStatus='';render();") && app.includes("Promise.resolve().then(()=>window.PWDB.flush())")],
   ['optional Openverse image searches have a hard timeout', app.includes('setTimeout(()=>controller.abort(),6500)') && app.includes('finally{clearTimeout(timer);}')],
   ['visible visual section editor', app.includes('pw-section-editor')],
-  ['walkthrough uses the built-in procedural 3D scene instead of external model upload', !app.includes('data-three-model') && app.includes('External GLB/GLTF-modeller bruges ikke')],
+  ['walkthrough uses the built-in procedural 3D scene instead of external model upload', !app.includes('data-three-model') && app.includes('Eksterne GLB/GLTF-modeller bruges ikke')],
   ['Studio design/media/history panels', ['themePanel','mediaPanel','historyPanel'].every(x => app.includes(x))],
   ['service-card media management', app.includes("key:'itemImage'") && app.includes("d.mediaKey==='itemImage'")],
   ['Supabase Storage uploads', adapter.includes("storage.from('primewebs-media').upload") && app.includes('data-media-upload')],
@@ -112,7 +112,7 @@ contracts.push(
   ['environment example documents active Supabase and owner-login variables', ['SUPABASE_URL=', 'SUPABASE_PUBLISHABLE_KEY=', 'ADMIN_CODE=', 'EDGE_INTERNAL_SECRET='].every(x => envExample.includes(x))],
   ['light theme covers secondary workspace heroes and AI editor surfaces', ['.main .settings-hero', '.main .pricing-hero', '.main .domain-store-hero', '.main .ed .chat', '.main .builder-ai-chat'].every(x => styles.includes(x))],
   ['builder idle preview does not show invented sample business metrics', !app.includes('10+</b>Years experience') && !app.includes('5★</b>Client service') && app.includes('Your website preview will appear here')],
-  ['walkthrough editor does not offer incompatible GLB uploads', !app.includes('data-three-model') && app.includes('External GLB/GLTF-modeller bruges ikke')],
+  ['walkthrough editor does not offer incompatible GLB uploads', !app.includes('data-three-model') && app.includes('Eksterne GLB/GLTF-modeller bruges ikke')],
   ['frontend walkthrough invariant clears external model assets', app.includes("first.modelAsset='';") && app.includes("first.modelName='';") && !app.includes("modelAsset:'car',modelName:'Sport Sedan'")],
   ['server sanitizer clears external model assets from walkthroughs', ai.includes('firstThreeD.modelAsset = "";') && ai.includes('firstThreeD.modelName = "";')]
 );
