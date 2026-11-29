@@ -114,6 +114,8 @@ contracts.push(
   ['server sanitizer clears external model assets from walkthroughs', ai.includes('firstThreeD.modelAsset = "";') && ai.includes('firstThreeD.modelName = "";')],
   ['browser has no direct credit-spend path; the server owns all deductions', !app.includes('spend(a){') && !app.includes("Credits.spend('generate')") && !app.includes("Credits.spend('edit')") && !adapter.includes('spendCredits(amount')],
   ['AI endpoint checks credit balance before calling a model and deducts through the secure RPC', ai.includes('/rest/v1/credit_accounts?select=balance,unlimited') && ai.includes('/rest/v1/rpc/spend_credits') && ai.includes('creditCost')],
+  ['owner and admin roles receive server-side unlimited credits', ai.includes('["owner", "admin"]') && ai.includes('creditAccount.unlimited === true')],
+  ['Gemini builds edited sites while Claude writes the editor chat reply', ai.includes('callClaudeConversation') && ai.includes('action === "edit" && websiteProvider === "gemini"') && ai.includes('conversationProvider = "claude"')],
   ['AI response updates the local credit display from the server result', app.includes('window.PWDB.updateCredits(data.credits)') && adapter.includes('updateCredits(value)')],
   ['new customer websites never inherit PrimeWebs support contact details', !app.includes("||Settings.get().phone") && !app.includes("||Settings.get().email")],
   ['browser never performs a second credit deduction after the API charge', !app.includes("Credits.spend('generate')") && !app.includes("Credits.spend('edit')")],
