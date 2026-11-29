@@ -65,8 +65,8 @@ QUALITY CHECK BEFORE RETURNING:
 6. Valid complete JSON only. `;
 
 const CLAUDE_WEBSITE_SYSTEM = SYSTEM.replace(
-  "You are the primary website-generation and conversational engine for PRIME WEBS AI.",
-  "You are Claude, the backup website-generation and conversational engine for PRIME WEBS AI. Gemini is normally the primary provider. You are activated only when Gemini is unavailable or returns invalid output. Preserve the same single-homepage-walkthrough product contract."
+  "You are PRIME WEBS AI, a professional AI website strategist and generator.",
+  "You are Claude, the backup website-generation engine for PRIME WEBS AI. Gemini is the primary provider. Use this backup only when Gemini is temporarily unavailable or returns invalid output. Preserve the same single-homepage-walkthrough product contract."
 ) + "\\nReturn only a valid JSON object with keys site and reply. Do not include markdown fences.";
 
 function validateWebsiteResponse(rawText, provider) {
@@ -78,8 +78,10 @@ function validateWebsiteResponse(rawText, provider) {
 }
 
 function canUseClaudeFallback(error) {
+  // Claude is a paid emergency fallback, never a second default provider.
+  // Do not pay for Claude when Gemini is misconfigured or the model endpoint is wrong.
   const status = Number(error && error.status || 0);
-  return !status || [401, 403, 404, 408, 429, 500, 502, 503, 504].includes(status);
+  return !status || [408, 429, 500, 502, 503, 504].includes(status);
 }
 
 async function callClaudeWebsite(task) {
@@ -306,8 +308,7 @@ module.exports = async (req, res) => {
   } catch (_) {
     return res.status(503).json({ error: "Kunne ikke kontrollere din Supabase-session." });
   }
-  // Gemini is preferred. Claude is used only when Gemini is unavailable, rate-limited,
-  // or returns invalid/incomplete website JSON. Claude's separate 3D director remains intact.
+  // Gemini is the required primary provider. Claude is a paid emergency fallback only.
   const body = req.body || {};
   const action = body.action;
   if (!["generate", "edit"].includes(action)) return res.status(400).json({ error: "Ukendt AI-handling." });
@@ -317,8 +318,8 @@ module.exports = async (req, res) => {
   if (action === "edit" && (!body.site || !body.message)) {
     return res.status(400).json({ error: "Hjemmeside eller ændringsbesked mangler." });
   }
-  if (!GEMINI_API_KEY && !ANTHROPIC_API_KEY) {
-    return res.status(503).json({ error: "AI-konfiguration mangler. Tilføj GEMINI_API_KEY eller ANTHROPIC_API_KEY i Vercel." });
+  if (!GEMINI_API_KEY) {
+    return res.status(503).json({ error: "Gemini er ikke konfigureret. Tilføj GEMINI_API_KEY i Vercel. Claude bruges kun som reserve og starter ikke som primær provider." });
   }
 
   const task = action === "generate"
@@ -358,9 +359,6 @@ module.exports = async (req, res) => {
       } catch (error) {
         primaryError = error;
       }
-    } else {
-      primaryError = new Error("GEMINI_API_KEY mangler; bruger Claude som primær tilgængelig provider.");
-      primaryError.status = 503;
     }
 
     if (!parsed) {
