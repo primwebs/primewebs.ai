@@ -323,8 +323,8 @@ module.exports = async (req, res) => {
   if (action === "edit" && (!body.site || !body.message)) {
     return res.status(400).json({ error: "Hjemmeside eller ændringsbesked mangler." });
   }
-  if (!GEMINI_API_KEY) {
-    return res.status(503).json({ error: "Gemini er ikke konfigureret. Tilføj GEMINI_API_KEY i Vercel. Claude bruges kun som reserve og starter ikke som primær provider." });
+  if (!GEMINI_API_KEY && !ANTHROPIC_API_KEY) {
+    return res.status(503).json({ error: "AI-generatoren er ikke konfigureret. Tilføj GEMINI_API_KEY eller ANTHROPIC_API_KEY i Vercel." });
   }
 
   const task = action === "generate"
@@ -339,10 +339,7 @@ module.exports = async (req, res) => {
     let websiteProvider = "";
     let primaryError = null;
 
-    if (GEMINI_API_KEY) {
-      if (activeGeminiRequests >= MAX_GEMINI_CONCURRENCY) {
-        return res.status(429).json({ error: "AI-generatoren har travlt lige nu. Vent 10 sekunder, og prøv igen." });
-      }
+    if (GEMINI_API_KEY && activeGeminiRequests < MAX_GEMINI_CONCURRENCY) {
       activeGeminiRequests++;
       try {
         try {
@@ -372,6 +369,10 @@ module.exports = async (req, res) => {
       } finally {
         activeGeminiRequests = Math.max(0, activeGeminiRequests - 1);
       }
+    } else if (GEMINI_API_KEY) {
+      // A local concurrency limit must not block the configured Claude fallback.
+      primaryError = new Error("Gemini har allerede det maksimale antal samtidige forespørgsler.");
+      primaryError.status = 429;
     }
 
     if (!parsed) {
