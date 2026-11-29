@@ -1461,22 +1461,22 @@ function enforceImmersiveInvariants(site, promptContext='') {
   const homeBlocks=Array.isArray(site.blocks)?site.blocks:[];
   const homeTemplate=homeBlocks.find(b=>b&&b.type==='threeD')||null;
   const context=[promptContext,site.meta.title,site.meta.description,...homeBlocks.flatMap(b=>[b&&b.title,b&&b.text])].join(' ').toLowerCase();
-  const industryJourney=/barber|barbershop|barber shop|frisør|frisørsalon|hairdresser|hair salon|hårsalon/.test(context)?'barber':
-    /hussalg|boligsalg|ejendomsmægler|bolig|ejendom|property|real estate|architect|arkitekt|house sale|homes for sale|home builder|byggefirma/.test(context)?'home':
-    /clothing|fashion|tøjshop|tøjbutik|modebutik|boutique|apparel|garment|fashion store|clothing store|retail brand/.test(context)?'clothing':
-    /gym|fitness|fitnesscenter|fitness centre|yoga|pilates|sportsklub|sports club|træningscenter|personlig træner|personal trainer/.test(context)?'gym':
-    /restaurant|cafe|café|hotel|hospitality|food|bistro|takeaway/.test(context)?'restaurant':
-    /autoværksted|automekaniker|bilværksted|bilmekaniker|mekaniker|mechanic|automotive|garage|car dealer|auto repair|car repair/.test(context)?'automotive':
-    /maler|painting|painter|decorator|elektriker|electrician|plumber|tømrer|snedker|contractor|håndværker|handyman/.test(context)?'trade':'generic';
-  const industryScene=/automekaniker|autoværksted|bilværksted|bilmekaniker|mekaniker|mechanic|automotive|garage|car repair/.test(context)?'mechanic':
-    /barber|barbershop|barber shop/.test(context)?'barber':
-    /frisør|frisørsalon|hairdresser|hair salon|beauty salon|skønhedssalon/.test(context)?'salon':
-    /maler|painting|painter|decorator/.test(context)?'painter':
-    /tømrer|snedker|carpenter|woodwork|joinery/.test(context)?'carpenter':
-    /vvs|blikkenslager|plumber|plumbing/.test(context)?'plumber':
-    /elektriker|electrician|el-installatør/.test(context)?'electrician':
-    /murer|bricklayer|masonry|construction|bygge|entreprenør/.test(context)?'construction':
-    /ejendomsmægler|boligsalg|hussalg|real estate|realtor|property/.test(context)?'property':industryJourney;
+  const industryJourney=/barber|barbershop|barber shop|barber[ií]a|barbero|peluquer[ií]a|peluquero|frisør|frisørsalon|hairdresser|hair salon|hårsalon/.test(context)?'barber':
+    /hussalg|boligsalg|ejendomsmægler|inmobiliaria|agente inmobiliario|bienes raíces|venta de casas|bolig|ejendom|property|real estate|architect|arquitecto|arquitectura|arkitekt|house sale|homes for sale|home builder|byggefirma/.test(context)?'home':
+    /clothing|fashion|tøjshop|tøjbutik|modebutik|tienda de ropa|ropa|moda|boutique|apparel|garment|fashion store|clothing store|retail brand/.test(context)?'clothing':
+    /gym|fitness|fitnesscenter|fitness centre|gimnasio|entrenamiento|entrenador personal|yoga|pilates|sportsklub|sports club|træningscenter|personlig træner|personal trainer/.test(context)?'gym':
+    /restaurant|restaurante|cafe|café|cafeter[ií]a|hotel|hospitality|food|comida|bistro|bistr[oó]|takeaway/.test(context)?'restaurant':
+    /autoværksted|automekaniker|bilværksted|bilmekaniker|mekaniker|taller mec[aá]nico|mec[aá]nico|concesionario|coche|coches|autom[oó]vil|mechanic|automotive|garage|car dealer|auto repair|car repair/.test(context)?'automotive':
+    /maler|painting|painter|decorator|pintor|pintura|elektriker|electrician|electricista|plumber|fontanero|fontaner[ií]a|tømrer|snedker|carpenter|carpintero|carpinter[ií]a|albañil|albañiler[ií]a|reformas|contractor|håndværker|handyman/.test(context)?'trade':'generic';
+  const industryScene=/automekaniker|autoværksted|bilværksted|bilmekaniker|mekaniker|taller mec[aá]nico|mec[aá]nico|concesionario|coche|coches|autom[oó]vil|mechanic|automotive|garage|car repair/.test(context)?'mechanic':
+    /barber|barbershop|barber shop|barber[ií]a|barbero/.test(context)?'barber':
+    /peluquer[ií]a|peluquero|frisør|frisørsalon|hairdresser|hair salon|beauty salon|skønhedssalon/.test(context)?'salon':
+    /maler|painting|painter|decorator|pintor|pintura/.test(context)?'painter':
+    /tømrer|snedker|carpenter|carpintero|carpinter[ií]a|woodwork|joinery/.test(context)?'carpenter':
+    /vvs|blikkenslager|plumber|plumbing|fontanero|fontaner[ií]a/.test(context)?'plumber':
+    /elektriker|electrician|electricista|el-installatør/.test(context)?'electrician':
+    /murer|bricklayer|masonry|construction|bygge|entreprenør|albañil|albañiler[ií]a|reformas/.test(context)?'construction':
+    /ejendomsmægler|boligsalg|hussalg|inmobiliaria|agente inmobiliario|bienes raíces|real estate|realtor|property/.test(context)?'property':industryJourney;
   const industryShape='walkthrough';
   const ensurePage=(blocks,label,isHome)=>{
     let list=Array.isArray(blocks)?blocks.filter(b=>!b||b.type!=='garage3D'):[];
