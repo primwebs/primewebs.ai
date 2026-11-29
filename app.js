@@ -167,6 +167,7 @@ const AI={mode:'api',
       let data;
       try{data=JSON.parse(raw)}catch(_){data={error:'Serveren returnerede ikke JSON (HTTP '+response.status+'). '+String(raw||'').replace(/<[^>]*>/g,' ').slice(0,180)}}
       if(!response.ok){const e=new Error(data.error||'AI-forbindelsen fejlede ('+response.status+').');e.status=response.status;throw e}
+      if(data.credits&&window.PWDB&&window.PWDB.updateCredits)window.PWDB.updateCredits(data.credits);
       return data;
     }catch(error){
       if(controller.signal.aborted||error&&error.name==='AbortError'){
@@ -1565,8 +1566,8 @@ async function generate(){
       name:f.name.trim(),description:f.desc.trim(),style:f.style,industry:f.ind||'',
       city:(f.city||'').trim(),services:(f.svc||'').trim(),tone:f.tone||'Professionel',
       language:f.lang||'Dansk',color:f.color||'',background:f.background||'',
-      phone:(f.phone||'').trim()||(f.desc.match(RX_TEL)||[''])[0].trim()||Settings.get().phone,
-      email:(f.email||'').trim()||(f.desc.match(RX_MAIL)||[''])[0]||Settings.get().email
+      phone:(f.phone||'').trim()||(f.desc.match(RX_TEL)||[''])[0].trim(),
+      email:(f.email||'').trim()||(f.desc.match(RX_MAIL)||[''])[0]
     });
     if(!result||!result.site||!Array.isArray(result.site.blocks)){
       throw new Error('Generatoren returnerede ikke en gyldig hjemmeside. Prøv igen.');
@@ -1595,7 +1596,6 @@ async function generate(){
     // Projects.save writes localStorage synchronously. Do not await its Supabase
     // queue here: the editor must open even if the cloud is slow or unavailable.
     const cloudSave=Projects.save([p,...Projects.all()]);
-    Credits.spend('generate');
     S.id=p.id;Storage.set('pw.activeProject',p.id);
     S.form={name:'',desc:'',style:'Moderne'};
     S.busy=false;S.view='builder';S.miniTab='edit';render();
@@ -1635,7 +1635,7 @@ async function send(t){
       enforceImmersiveInvariants(r.site,[p.name,t].join(' '));
 
       const reply=String(r.reply||'Færdigt — jeg har opdateret hjemmesiden efter din besked. Kig i previewet, og fortæl mig, hvis du vil have flere ændringer.');
-      upd(p.id,q=>{q.chat=Array.isArray(q.chat)?q.chat:[];q.history=[...(q.history||[]),q.site].slice(-30);q.future=[];q.site=r.site;q.chat.push({r:'ai',t:reply});Credits.spend('edit')});
+      upd(p.id,q=>{q.chat=Array.isArray(q.chat)?q.chat:[];q.history=[...(q.history||[]),q.site].slice(-30);q.future=[];q.site=r.site;q.chat.push({r:'ai',t:reply})});
     }
   } catch(error) {
     upd(p.id,q=>{q.chat=Array.isArray(q.chat)?q.chat:[];q.chat.push({r:'ai',t:'Jeg kunne ikke gennemføre ændringen: '+(error.message||'AI-forbindelsen svarede ikke. Din hjemmeside er ikke ændret.')})});
