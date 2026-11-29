@@ -445,7 +445,7 @@ try{try{T=await import('https://esm.sh/three@0.170.0')}catch(e){T=await import('
 const {Scene,PerspectiveCamera,WebGLRenderer,Mesh,MeshStandardMaterial,MeshPhysicalMaterial,AmbientLight,HemisphereLight,DirectionalLight,Group,TorusGeometry,SphereGeometry,BoxGeometry,CylinderGeometry,ConeGeometry,LatheGeometry,Vector2,Shape,ExtrudeGeometry,MathUtils,Box3,Vector3}=T;
 let GLTFLoader=null;try{({GLTFLoader}=await import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js'))}catch(_){}
 hosts.forEach(host=>{
- let renderer,ro,io,raf=0;
+ let renderer,ro,io,raf=0;const events=new AbortController();
  try{
   const scene=new Scene(),camera=new PerspectiveCamera(34,1,.1,100);camera.position.set(0,.15,6.1);
   renderer=new WebGLRenderer({alpha:true,antialias:true,powerPreference:'high-performance'});
@@ -755,7 +755,7 @@ hosts.forEach(host=>{
   const rim=new DirectionalLight(0xffd5a1,2);rim.position.set(1,3,-5);scene.add(rim);
   let visible=true,frame=0,auto=true,dragging=false,lastX=0,lastY=0,pinch=0,scrollTarget=0;const pointers=new Map(),scrollJourney=host.closest('[data-pw-scroll3d]');
   const updateScrollPose=()=>{const vh=Math.max(1,window.innerHeight||1);if(scrollJourney){const r=scrollJourney.getBoundingClientRect(),span=Math.max(1,r.height-vh);scrollTarget=Math.max(0,Math.min(1,-r.top/span));}else{const r=host.getBoundingClientRect();scrollTarget=Math.max(-1,Math.min(1,((vh-r.top)/(vh+r.height)-.5)*2));}};
-  updateScrollPose();window.addEventListener('scroll',updateScrollPose,{passive:true});window.addEventListener('resize',updateScrollPose,{passive:true});
+  updateScrollPose();window.addEventListener('scroll',updateScrollPose,{passive:true,signal:events.signal});window.addEventListener('resize',updateScrollPose,{passive:true,signal:events.signal});
   const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)};
   ro=new ResizeObserver(resize);ro.observe(host);
   const clamp=()=>{camera.position.z=Math.max(3.2,Math.min(9,camera.position.z))};
@@ -794,15 +794,16 @@ hosts.forEach(host=>{
   host.style.touchAction='pan-y';host.style.cursor='grab';
   host.addEventListener('pointerdown',e=>{if(e.button!==undefined&&e.button!==0)return;auto=false;const autoButton=host.querySelector('[data-3d-auto]');if(autoButton){autoButton.setAttribute('aria-pressed','false');autoButton.textContent='Rotation paused'}host.style.cursor='grabbing';pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});host.setPointerCapture(e.pointerId);if(pointers.size===1){dragging=true;lastX=e.clientX;lastY=e.clientY}else{dragging=false;const p=[...pointers.values()];pinch=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)}});
   const pointerEnd=e=>{pointers.delete(e.pointerId);dragging=pointers.size===1;if(dragging){const p=[...pointers.values()][0];lastX=p.x;lastY=p.y}else pinch=0};
-  host.addEventListener('pointerup',e=>{pointerEnd(e);host.style.cursor='grab'});host.addEventListener('pointercancel',e=>{pointerEnd(e);host.style.cursor='grab'});
-  host.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===2){const p=[...pointers.values()],d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);if(pinch)camera.position.z=MathUtils.clamp(camera.position.z+(pinch-d)*.016,3.2,9);pinch=d;return}if(dragging){root.rotation.y+=(e.clientX-lastX)*.008;root.rotation.x+=(e.clientY-lastY)*.008;lastX=e.clientX;lastY=e.clientY}});
+  host.addEventListener('pointerup',e=>{pointerEnd(e);host.style.cursor='grab'},{signal:events.signal});host.addEventListener('pointercancel',e=>{pointerEnd(e);host.style.cursor='grab'},{signal:events.signal});
+  host.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===2){const p=[...pointers.values()],d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);if(pinch)camera.position.z=MathUtils.clamp(camera.position.z+(pinch-d)*.016,3.2,9);pinch=d;return}if(dragging){root.rotation.y+=(e.clientX-lastX)*.008;root.rotation.x+=(e.clientY-lastY)*.008;lastX=e.clientX;lastY=e.clientY}},{signal:events.signal});
   // Let the page receive wheel/trackpad scrolling; zoom remains available through controls and touch pinch.
-  host.addEventListener('dblclick',reset);
-  host.querySelectorAll('[data-3d-zoom]').forEach(btn=>btn.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();camera.position.z=MathUtils.clamp(camera.position.z+(Number(btn.dataset['3dZoom'])<0 ? 0.65 : -0.65),3.2,9)}));
-  const rb=host.querySelector('[data-3d-reset]');if(rb)rb.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();reset()});
-  const ab=host.querySelector('[data-3d-auto]');if(ab)ab.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();auto=!auto;ab.setAttribute('aria-pressed',String(auto));ab.textContent=auto?'Auto rotation':'Rotation paused'});
+  host.addEventListener('dblclick',reset,{signal:events.signal});
+  host.querySelectorAll('[data-3d-zoom]').forEach(btn=>btn.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();camera.position.z=MathUtils.clamp(camera.position.z+(Number(btn.dataset['3dZoom'])<0 ? 0.65 : -0.65),3.2,9)},{signal:events.signal}));
+  const rb=host.querySelector('[data-3d-reset]');if(rb)rb.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();reset()},{signal:events.signal});
+  const ab=host.querySelector('[data-3d-auto]');if(ab)ab.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();auto=!auto;ab.setAttribute('aria-pressed',String(auto));ab.textContent=auto?'Auto rotation':'Rotation paused'},{signal:events.signal});
+  host.__pwDisposeProcedural=()=>{events.abort();if(raf)cancelAnimationFrame(raf);raf=0;if(ro)ro.disconnect();if(io)io.disconnect();if(renderer){renderer.dispose();renderer.domElement.remove();}};
   resize();draw();host.classList.add('pw-three-ready');host.dataset.pwThreeStatus='rendered';
- }catch(e){if(raf)cancelAnimationFrame(raf);if(ro)ro.disconnect();if(io)io.disconnect();if(renderer)renderer.dispose();host.classList.remove('pw-three-ready');host.classList.add('pw-three-fallback-only');host.dataset.pwThreeStatus='webgl-render-failed'}
+ }catch(e){events.abort();if(raf)cancelAnimationFrame(raf);if(ro)ro.disconnect();if(io)io.disconnect();if(renderer){renderer.dispose();renderer.domElement.remove()}delete host.__pwDisposeProcedural;host.classList.remove('pw-three-ready');host.classList.add('pw-three-fallback-only');host.dataset.pwThreeStatus='webgl-render-failed'}
 });
 })();<\/script><script type="module">(async()=>{
 const hosts=[...document.querySelectorAll('[data-pw-three][data-model-src]')].filter(h=>h.dataset.modelSrc);
@@ -830,6 +831,7 @@ hosts.forEach(host=>{
   const ready=gltf=>{
    root.add(gltf.scene);
    host.dataset.pwGlbLoaded='true';
+   if(typeof host.__pwDisposeProcedural==='function')host.__pwDisposeProcedural();
    for(const canvas of host.querySelectorAll('canvas'))if(canvas!==renderer.domElement)canvas.remove();
    renderer.domElement.style.visibility='visible';
    const bounds=new Box3().setFromObject(root),size=bounds.getSize(new Vector3()),center=bounds.getCenter(new Vector3()),max=Math.max(size.x,size.y,size.z)||1;
