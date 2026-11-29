@@ -17,6 +17,8 @@ The live Supabase project records these six migrations:
 
 The repository does not contain the original base-schema migration for core tables such as `profiles`, `projects`, `customers`, `credit_accounts`, `credit_transactions`, and `user_settings`. Therefore the current repository cannot recreate the live database from an empty Supabase project.
 
+The live `owner-session` Edge Function was also deployed without its source being tracked in the repository. Its current deployed source has now been copied into `supabase/functions/owner-session/index.ts`, with `verify_jwt = false` declared in `supabase/config.toml`. The function authenticates requests using the internal `EDGE_INTERNAL_SECRET`, then uses Supabase service-role access for owner lookup and login-attempt throttling. Its required secrets (`SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ANON_KEY`, and `EDGE_INTERNAL_SECRET`) must remain in Supabase Function Secrets, never in Git.
+
 The media-bucket migration had a malformed quote in the GLB MIME-type list. The tracked SQL has been corrected. The live `primewebs-media` bucket was inspected read-only and already contains the intended MIME types.
 
 ## Current security observations
@@ -36,6 +38,8 @@ The live project table contains repeated copies of some website records. The app
 The read-only audit found 42 project rows representing 31 distinct website cards by name/status/domain/plan/site content (11 duplicate rows). The current app change fingerprints the website content and project metadata, preserves distinct site versions, and keeps the richest history/chat/future arrays. It does not delete database rows. No user project data has been deleted.
 
 ## Safe next steps
+
+0. Keep the tracked `owner-session` source synchronized with the deployed Edge Function. Its owner email is currently hard-coded in the deployed source; consider moving it to an `OWNER_EMAIL` Function Secret in a separately reviewed change.
 
 1. Recover or reconstruct the four missing historical migration files from authoritative SQL, not from guesses.
 2. Create a reproducible baseline schema for a fresh project, including constraints, indexes, functions, triggers, grants and RLS policies.
