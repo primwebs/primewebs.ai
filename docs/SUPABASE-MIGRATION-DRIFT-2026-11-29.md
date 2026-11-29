@@ -19,7 +19,7 @@ The repository does not contain the original base-schema migration for core tabl
 
 The live `owner-session` Edge Function was also deployed without its source being tracked in the repository. Its current deployed source has now been copied into `supabase/functions/owner-session/index.ts`, with `verify_jwt = false` declared in `supabase/config.toml`. The function authenticates requests using the internal `EDGE_INTERNAL_SECRET`, then uses Supabase service-role access for owner lookup and login-attempt throttling. Its required secrets (`SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ANON_KEY`, and `EDGE_INTERNAL_SECRET`) must remain in Supabase Function Secrets, never in Git.
 
-The media-bucket migration had a malformed quote in the GLB MIME-type list. The tracked SQL has been corrected. The live `primewebs-media` bucket was inspected read-only and already contains the intended MIME types.
+The media-bucket migration had a malformed quote in the GLB MIME-type list. The tracked SQL has been corrected and narrowed to JPG/PNG/WebP/GIF only. The live `primewebs-media` bucket exists, but it still permits legacy GLB/JSON/octet-stream MIME types until the new `20261129170000_restrict_primewebs_media_to_images.sql` migration is applied. That migration only narrows future uploads; it does not delete existing objects. No production DDL was applied during this audit.
 
 ## Current security observations
 
