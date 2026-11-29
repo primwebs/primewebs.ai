@@ -13,7 +13,7 @@ function rateLimited(ip){
   return bucket.count>20;
 }
 module.exports = async (req,res) => {
-  res.setHeader("Cache-Control","public, max-age=300, stale-while-revalidate=3600");
+  res.setHeader("Cache-Control","private, max-age=300");
   if(req.method!=="POST")return res.status(405).json({error:"Use POST."});
   const token=String((req.headers||{}).authorization||"").replace(/^Bearer\s+/i,"").trim();
   const supabaseUrl=String(process.env.SUPABASE_URL||"").trim().replace(/\/+$/,"");
@@ -33,9 +33,9 @@ module.exports = async (req,res) => {
   const limit=Math.max(1,Math.min(8,Number(body.limit)||6));
   if(!query)return res.status(400).json({error:"Image search query is required."});
   const key=query.toLowerCase()+"|"+limit;
+  if(rateLimited(String(user.id)+':'+ip))return res.status(429).json({error:"Image search rate limit reached. Try again shortly.",images:[]});
   const cached=cache.get(key);
   if(cached&&Date.now()-cached.at<6*60*60*1000)return res.status(200).json(cached.value);
-  if(rateLimited(String(user.id)+':'+ip))return res.status(429).json({error:"Image search rate limit reached. Try again shortly.",images:[]});
   try{
     const params=new URLSearchParams({q:query,page_size:String(limit),license_type:"commercial",filter_dead:"true",mature:"false",size:"large"});
     const upstream=await fetch("https://api.openverse.org/v1/images/?" + params.toString(),{headers:{"Accept":"application/json"},signal:AbortSignal.timeout(5000)});
