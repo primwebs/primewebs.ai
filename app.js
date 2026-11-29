@@ -1573,7 +1573,6 @@ async function generate(){
       throw new Error('Generatoren returnerede ikke en gyldig hjemmeside. Prøv igen.');
     }
     const site=result.site;
-    if(!await Credits.spend('generate'))throw new Error('Dine credits kunne ikke trækkes. Tjek din saldo, og prøv igen.');
     site.meta=site.meta&&typeof site.meta==='object'?site.meta:{};
     site.meta.language=({Dansk:'da',English:'en',Español:'es',Deutsch:'de',Français:'fr'})[f.lang||'Dansk']||'da';
     const promptText=[f.name,f.desc,f.ind,f.svc].filter(Boolean).join(' ');
@@ -1635,7 +1634,6 @@ async function send(t){
       keepImages(p.site,r.site);r.site=await enrichIndustryImages(r.site,[p.name,t].join(' '));
       enforceImmersiveInvariants(r.site,[p.name,t].join(' '));
 
-      if(!await Credits.spend('edit'))throw new Error('Dine credits kunne ikke trækkes. Ændringen er ikke gemt.');
       const reply=String(r.reply||'Færdigt — jeg har opdateret hjemmesiden efter din besked. Kig i previewet, og fortæl mig, hvis du vil have flere ændringer.');
       upd(p.id,q=>{q.chat=Array.isArray(q.chat)?q.chat:[];q.history=[...(q.history||[]),q.site].slice(-30);q.future=[];q.site=r.site;q.chat.push({r:'ai',t:reply})});
     }
