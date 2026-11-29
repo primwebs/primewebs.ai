@@ -1512,7 +1512,7 @@ function enforceImmersiveInvariants(site, promptContext='') {
         first={id:uid(),type:'threeD',title:automotive?(english?'Explore the vehicle in 3D':'Oplev bilen i 3D'):(english?'Explore in 3D':'Oplev det i 3D'),
           text:automotive?(english?'Explore the vehicle from every angle.':'Udforsk bilen fra alle vinkler.'):(english?'A scroll-responsive 3D scene created for this business.':'En scrollstyret 3D-scene skabt til denne virksomhed.'),
           shape:industryShape,journey:industryJourney,color:(site.meta.theme&&site.meta.theme.accent)||'#6D7CFF',scrollMode:true,modelData:'',modelFormat:'glb',
-          ...(automotive?{modelAsset:'car',modelName:'Sport Sedan'}:{})};
+          };
       }
       const heroIndex=list.findIndex(b=>b&&b.type==='hero');
       list.splice(heroIndex>=0?heroIndex+1:0,0,first);
