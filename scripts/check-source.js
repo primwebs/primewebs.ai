@@ -114,7 +114,11 @@ contracts.push(
   ['builder idle preview does not show invented sample business metrics', !app.includes('10+</b>Years experience') && !app.includes('5★</b>Client service') && app.includes('Your website preview will appear here')],
   ['walkthrough editor does not offer incompatible GLB uploads', !app.includes('data-three-model') && app.includes('Eksterne GLB/GLTF-modeller bruges ikke')],
   ['frontend walkthrough invariant clears external model assets', app.includes("first.modelAsset='';") && app.includes("first.modelName='';") && !app.includes("modelAsset:'car',modelName:'Sport Sedan'")],
-  ['server sanitizer clears external model assets from walkthroughs', ai.includes('firstThreeD.modelAsset = "";') && ai.includes('firstThreeD.modelName = "";')]
+  ['server sanitizer clears external model assets from walkthroughs', ai.includes('firstThreeD.modelAsset = "";') && ai.includes('firstThreeD.modelName = "";')],
+  ['AI endpoint checks credit balance before calling a model and deducts through the secure RPC', ai.includes('/rest/v1/credit_accounts?select=balance,unlimited') && ai.includes('/rest/v1/rpc/spend_credits') && ai.includes('creditCost')],
+  ['AI response updates the local credit display from the server result', app.includes('window.PWDB.updateCredits(data.credits)') && adapter.includes('updateCredits(value)')],
+  ['new customer websites never inherit PrimeWebs support contact details', !app.includes("||Settings.get().phone") && !app.includes("||Settings.get().email")],
+  ['credits are not deducted a second time in the browser after the API charge', !app.includes("Credits.spend('generate')") && !app.includes("Credits.spend('edit')")]
 );
 
 let failed = false;
