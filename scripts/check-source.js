@@ -29,7 +29,7 @@ const contracts = [
   ['server sanitizer sets standard animation flags', ai.includes('animation: { level: "standard", scroll: false, floatingImages: false, threeD: false, animatedText: true }')],
   ['server removes 3D and legacy garage blocks', ai.includes('block.type !== "threeD" && block.type !== "garage3D"')],
   ['subpages are independently sanitized', ai.includes('out.pages = (Array.isArray(site.pages)') && ai.includes('blocks: pageBlocks')],
-  ['client removes 3D from existing saved projects', app.includes("b.type!=='threeD'&&b.type!=='garage3D'") && app.includes('function fixP(value)')),
+  ['client removes 3D from existing saved projects', app.includes("b.type!=='threeD'&&b.type!=='garage3D'") && app.includes('function fixP(value)'),
   ['client forces standard animation flags', app.includes("level:'standard',scroll:false,floatingImages:false,threeD:false,animatedText:true")],
   ['client standard invariant is applied after generation and edits', app.includes('function enforceStandardSiteInvariants(site)') && app.includes('enforceStandardSiteInvariants(site)') && app.includes('enforceStandardSiteInvariants(r.site)')],
   ['renderer defaults to standard browser scrolling', app.includes("const animLevel='standard';")],
