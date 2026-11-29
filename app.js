@@ -251,10 +251,52 @@ const DemoAI={mode:'test',
 /* AI-lag: rigtig AI via /api/ai; falder tilbage til demo-tilstand, hvis serveren ikke er sat op */
 const AI={mode:'api',
   async request(action,payload){
-    let sessionResult=window.PWDB&&window.PWDB.client?await window.PWDB.client.auth.getSession():null;let token=sessionResult&&sessionResult.data&&sessionResult.data.session&&sessionResult.data.session.access_token;if(!token&&window.PWDB&&window.PWDB.client){const refreshed=await window.PWDB.client.auth.refreshSession();token=refreshed&&refreshed.data&&refreshed.data.session&&refreshed.data.session.access_token}if(!token){const e=new Error('Din login-session kunne ikke fornyes. Log ind igen, hvis problemet fortsætter.');e.status=401;throw e}let response=await fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({action,...payload})});if(response.status===401&&window.PWDB&&window.PWDB.client){const refreshed=await window.PWDB.client.auth.refreshSession();const nextToken=refreshed&&refreshed.data&&refreshed.data.session&&refreshed.data.session.access_token;if(nextToken)response=await fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+nextToken},body:JSON.stringify({action,...payload})})}
-    const raw=await response.text();let data;try{data=JSON.parse(raw)}catch(_){data={error:'Serveren returnerede ikke JSON (HTTP '+response.status+'). '+String(raw||'').replace(/<[^>]*>/g,' ').slice(0,180)}}
-    if(!response.ok){const e=new Error(data.error||'AI-forbindelsen fejlede ('+response.status+').');e.status=response.status;throw e}
-    return data;
+    const controller=new AbortController();
+    const deadline=Date.now()+58000;
+    const timeout=setTimeout(()=>controller.abort(),58000);
+    const authCall=async operation=>{
+      const remaining=deadline-Date.now();
+      if(remaining<=0)throw new Error('AI-forbindelsen tog for lang tid. Prøv igen.');
+      let timer;
+      try{
+        return await Promise.race([
+          operation,
+          new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Loginserveren svarede ikke i tide. Prøv igen.')),Math.min(8000,remaining))})
+        ]);
+      }finally{clearTimeout(timer)}
+    };
+    try{
+      const client=window.PWDB&&window.PWDB.client;
+      let sessionResult=client?await authCall(client.auth.getSession()):null;
+      let token=sessionResult&&sessionResult.data&&sessionResult.data.session&&sessionResult.data.session.access_token;
+      if(!token&&client){
+        const refreshed=await authCall(client.auth.refreshSession());
+        token=refreshed&&refreshed.data&&refreshed.data.session&&refreshed.data.session.access_token;
+      }
+      if(!token){const e=new Error('Din login-session kunne ikke fornyes. Log ind igen, hvis problemet fortsætter.');e.status=401;throw e}
+      const send=accessToken=>fetch('/api/ai',{
+        method:'POST',
+        headers:{'Content-Type':'application/json','Authorization':'Bearer '+accessToken},
+        body:JSON.stringify({action,...payload}),
+        signal:controller.signal
+      });
+      let response=await send(token);
+      if(response.status===401&&client){
+        const refreshed=await authCall(client.auth.refreshSession());
+        const nextToken=refreshed&&refreshed.data&&refreshed.data.session&&refreshed.data.session.access_token;
+        if(nextToken)response=await send(nextToken);
+      }
+      const raw=await response.text();
+      let data;
+      try{data=JSON.parse(raw)}catch(_){data={error:'Serveren returnerede ikke JSON (HTTP '+response.status+'). '+String(raw||'').replace(/<[^>]*>/g,' ').slice(0,180)}}
+      if(!response.ok){const e=new Error(data.error||'AI-forbindelsen fejlede ('+response.status+').');e.status=response.status;throw e}
+      return data;
+    }catch(error){
+      if(controller.signal.aborted||error&&error.name==='AbortError'){
+        throw new Error('AI-generatoren brugte for lang tid. Prøv igen om lidt; din hjemmeside er ikke blevet slettet.');
+      }
+      throw error;
+    }finally{clearTimeout(timeout)}
   },
   async run(action,payload,demo){
     try{const r=await this.request(action,payload);this.mode='api';return r}
