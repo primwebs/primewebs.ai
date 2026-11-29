@@ -24,7 +24,7 @@ function normalizeProjectIds(list){
   });
   return{projects,changed};
 }
-const wait=ms=>new Promise(r=>setTimeout(r,ms));
+
 const $=s=>document.querySelector(s);
 
 /* ===== Lag 1: adaptere (udskiftes senere med backend) ===== */
@@ -124,131 +124,8 @@ function fixC(value){
 const Customers={all:()=>Storage.get('pw.customers',[]).map(fixC).filter(Boolean),save:l=>Storage.set('pw.customers',l)};
 const Settings={d:{company:'PrimeWebs',email:'primewebssupport@gmail.com',phone:'+45 30 95 05 93',web:'https://primewebs.site',ownerEmail:'primewebssupport@gmail.com',theme:'auto'},get(){const s={...this.d,...Storage.get('pw.settings',{})};['company','email','phone','web','ownerEmail'].forEach(k=>{s[k]=String(s[k]??'')});return s},set(k,v){Storage.set('pw.settings',{...Storage.get('pw.settings',{}),[k]:v})}};
 
-/* ===== Lag 2: rigtig AI via sikker serverfunktion ===== */
-const STYLES={Moderne:{accent:'#2540D9',font:'sans',mode:'light'},Elegant:{accent:'#9A6B2F',font:'serif',mode:'light'},Frisk:{accent:'#1E8E5A',font:'sans',mode:'light'},Mørk:{accent:'#8DA0FF',font:'sans',mode:'dark'},Natur:{accent:'#3F7D4E',font:'sans',mode:'light'},Hav:{accent:'#0E7C86',font:'sans',mode:'light'},Solnedgang:{accent:'#E8730C',font:'sans',mode:'light'},Rosa:{accent:'#D6457F',font:'sans',mode:'light'},Lavendel:{accent:'#7B3FD1',font:'sans',mode:'light'},Premium:{accent:'#C9A24B',font:'serif',mode:'dark'}};
-const COLORS={blå:'#2540D9',grøn:'#1E8E5A',rød:'#D12C3F',lilla:'#7B3FD1',orange:'#E8730C',sort:'#111111',gul:'#E3B505',turkis:'#0E9AA7',pink:'#D6457F',lyserød:'#E58BB0',brun:'#8A5A3B',grå:'#6B7280',navy:'#1E3A8A',marineblå:'#1E3A8A',guld:'#C9A24B',mint:'#2BB48D',bordeaux:'#7A1F3D',himmelblå:'#38A3F1'};
-const mk={
-  hero:(n,d)=>({id:uid(),type:'hero',title:'Velkommen til '+n,text:(d?d+' ':'')+'Vi hjælper dig godt i gang med en løsning, der passer til dine behov. Kontakt os i dag for en uforpligtende samtale.',cta:'Kontakt os'}),
-  threeD:(n)=>({id:uid(),type:'threeD',title:'Oplev virksomheden i 3D',text:'En sammenhængende 3D-gennemgang, der bevæger sig med din scrolling.',shape:'walkthrough',journey:'generic',scrollMode:true,color:'#6D7CFF',modelData:'',modelFormat:'glb',modelName:''}),
-  features:()=>({id:uid(),type:'features',title:'Hvorfor vælge os',items:[
-    {t:'Erfaring',d:'Vi kender branchen og leverer arbejde, du kan regne med.'},
-    {t:'Hurtig levering',d:'Du får svar og løsning hurtigt, uden unødige omveje.'},
-    {t:'Personlig service',d:'Du taler direkte med dem, der løser opgaven.'},
-    {t:'Klar pris',d:'Du ved, hvad det koster, før vi går i gang.'}]}),
-  about:(n,d)=>({id:uid(),type:'about',title:'Om '+n,text:(d?d+'\n\n':'')+'Vi er et lokalt team, der brænder for at gøre en forskel for vores kunder. Vi lytter først og leverer derefter løsninger, der er tænkt igennem.\n\nVores mål er, at du føler dig godt hjulpet fra første henvendelse, til opgaven er løst.'}),
-  services:()=>({id:uid(),type:'services',title:'Vores ydelser',items:[
-    {t:'Rådgivning',d:'Vi starter med en uforpligtende samtale, hvor vi lytter til dine behov og finder den bedste løsning sammen med dig.'},
-    {t:'Løsning og udførelse',d:'Vi udfører opgaven grundigt og med fokus på kvalitet, så resultatet holder længe.'},
-    {t:'Opfølgning',d:'Efter levering følger vi op, så du er tryg ved resultatet, og vi kan justere, hvis noget skal være anderledes.'},
-    {t:'Løbende support',d:'Har du spørgsmål undervejs eller bagefter, er du altid velkommen til at kontakte os.'}]}),
-  steps:()=>({id:uid(),type:'steps',title:'Sådan foregår det',items:[
-    {t:'Du kontakter os',d:'Fortæl kort, hvad du har brug for, enten på telefon eller via mail.'},
-    {t:'Vi aftaler detaljerne',d:'Vi gennemgår opgaven, tidsplan og pris, så der ikke er nogen overraskelser.'},
-    {t:'Vi leverer',d:'Vi udfører arbejdet og holder dig opdateret undervejs.'},
-    {t:'Du er tilfreds',d:'Vi følger op og sikrer, at resultatet lever op til dine forventninger.'}]}),
-  faq:()=>({id:uid(),type:'faq',title:'Ofte stillede spørgsmål',items:[
-    {t:'Hvordan kommer jeg i gang?',d:'Kontakt os på telefon eller mail, så aftaler vi en uforpligtende samtale.'},
-    {t:'Hvor hurtigt kan I hjælpe?',d:'Det afhænger af opgaven, men du får altid et realistisk tidsestimat fra start.'},
-    {t:'Hvad koster det?',d:'Prisen afhænger af opgavens omfang. Du får et tilbud, før vi går i gang.'},
-    {t:'Kan jeg få rettet noget bagefter?',d:'Ja, sig til, hvis noget skal justeres, så kigger vi på det sammen.'}]}),
-  cta:n=>({id:uid(),type:'cta',title:'Klar til at komme i gang?',text:'Kontakt '+n+' i dag, og hør, hvordan vi kan hjælpe dig. Samtalen er uforpligtende.',cta:'Kontakt os nu'}),
-  gallery:()=>({id:uid(),type:'gallery',title:'Galleri',images:[]}),
-  booking:()=>({id:uid(),type:'booking',title:'Book en tid',text:'Vælg en ydelse og send os din ønskede tid.',cta:'Book en tid'}),
-  pricing:()=>({id:uid(),type:'pricing',title:'Priser og pakker',items:[{t:'Ydelse',d:'Beskriv ydelsen her.',price:'Kontakt os'}]}),
-  team:()=>({id:uid(),type:'team',title:'Mød teamet',items:[{t:'Navn',d:'Rolle og ansvarsområde'}]}),
-  reviews:()=>({id:uid(),type:'reviews',title:'Det siger vores kunder',items:[{name:'Kundenavn',text:'Indsæt en ægte kundeanmeldelse her.',rating:5}]}),
-  map:()=>({id:uid(),type:'map',title:'Find os',address:''}),
-  contact:()=>({id:uid(),type:'contact',title:'Kontakt',text:'Skriv eller ring, så vender vi hurtigt tilbage.',email:Settings.get().email,phone:Settings.get().phone})};
-const DemoAI={mode:'test',
-  async generate(input){await wait(500);return smartSite(input)},
-  async edit(site,msg){await wait(250);
-    const s=structuredClone(site),m=String(msg||'').toLowerCase(),th=s.meta.theme,name=s.meta.title,out=[];
-    const quoted=(msg.match(/[“"„»]([^”"“«]+)[”"“«]/)||[])[1];
-    const say=x=>out.push(x);
-    const colorNames={...COLORS,hvid:'#FFFFFF',hvidt:'#FFFFFF',creme:'#F7F1E8',koksgrå:'#292D32'};
-    const colorKey=Object.keys(colorNames).sort((x,y)=>y.length-x.length).find(k=>m.includes(k));
-    const hex=(msg.match(/#[0-9a-f]{6}\b/i)||[])[0];
-    const wantsColor=/farve|farver|tema|design|baggrund|baggrunde|rød|rødt|grøn|blå|sort|hvid|orange|pink|lilla|gul|turkis|bordeaux/.test(m);
-    const bgRequest=/baggrund|baggrundsfarve|baggrunden/.test(m);
-    if((hex||colorKey)&&wantsColor){
-      const c=hex||colorNames[colorKey];
-      th.accent=c;
-      if(bgRequest){
-        th.background=c;
-        const n=parseInt(c.slice(1),16),r=(n>>16)&255,g=(n>>8)&255,b=n&255,bright=(r*299+g*587+b*114)/1000;
-        th.surface=bright>155?'#FFFFFF':'#252A35';th.text=bright>155?'#111111':'#FFFFFF';th.mode='light';
-        say('Baggrundsfarven er ændret');
-      } else if(/hele|overalt|alt skal være|gennemgående|tema/.test(m)){
-        th.background=c;
-        th.surface=/rød|bordeaux/.test(m)?(c.toLowerCase()==='#7a1f3d'?'#5D172E':'#B82032'):c;
-        th.text=/sort tekst|sort skrift|sort font/.test(m)?'#111111':(/hvid tekst|hvid skrift|hvid font/.test(m)?'#FFFFFF':(c.toLowerCase()==='#ffffff'?'#111111':'#FFFFFF'));
-        th.mode='light';
-        say('Hele hjemmesidens farvetema er ændret');
-      } else say('Hjemmesidens accentfarve er ændret');
-    }
-    if(/hvid tekst|hvid skrift|hvid font/.test(m)){th.text='#FFFFFF';say('Teksten er gjort hvid')}
-    if(/sort tekst|sort skrift|sort font/.test(m)){th.text='#111111';say('Teksten er gjort sort')}
-    if(/mørk/.test(m)){th.mode='dark';say('Siden er sat i mørk tilstand')}
-    else if(/\blys\b|lyst/.test(m)){th.mode='light';say('Siden er sat i lys tilstand')}
-    if(/serif|elegant|klassisk/.test(m)){th.font='serif';say('Skriften er ændret til serif')}
-    else if(/sans|moderne/.test(m)){th.font='sans';say('Skriften er ændret til sans-serif')}
-    const hero=s.blocks.find(x=>x.type==='hero');
-    if(hero){
-      if(/overskrift|headline|titel/.test(m)&&quoted){hero.title=quoted;say('Forsidens overskrift er ændret')}
-      if(/tekst|beskrivelse|brødtekst/.test(m)&&quoted){hero.text=quoted;say('Forsidens tekst er ændret')}
-      if(/knap|call.to.action/.test(m)&&quoted){hero.cta=quoted;say('Forsidens knaptekst er ændret')}
-      if(/kortere overskrift/.test(m)){hero.title=name;say('Overskriften er gjort kortere')}
-    }
-    const add=/tilføj|opret|indsæt|lav også|lav en/.test(m),remove=/fjern|slet|tag .* væk/.test(m);
-    const sectionMap=[
-      [['kontakt','kontaktsektion'],'contact','Kontakt'],
-      [['fordele','fordelssektion'],'features','Fordele'],
-      [['om os','om-sektion'],'about','Om os'],
-      [['ydelser','services'],'services','Ydelser'],
-      [['sådan foregår','proces','trin'],'steps','Sådan foregår det'],
-      [['faq','spørgsmål og svar','ofte stillede'],'faq','FAQ'],
-      [['opfordring','call to action','cta'],'cta','Opfordring'],
-      [['galleri','billeder','portfolio'],'gallery','Galleri']
-    ];
-    for(const [words,type,label] of sectionMap){
-      if(!words.some(w=>m.includes(w)))continue;
-      const exists=s.blocks.some(x=>x.type===type);
-      if(add&&!exists){
-        const nb=type==='about'?mk.about(name,''):type==='cta'?mk.cta(name):mk[type]();
-        const ci=s.blocks.findIndex(x=>x.type==='contact');
-        if(type!=='contact'&&ci>=0)s.blocks.splice(ci,0,nb);else s.blocks.push(nb);
-        say(label+'-sektionen er tilføjet');
-      } else if(remove&&exists&&type!=='hero'&&type!=='contact'){
-        s.blocks=s.blocks.filter(x=>x.type!==type);say(label+'-sektionen er fjernet');
-      }
-    }
-    if(/flere fordele|flere kort|flere ydelser/.test(m)){
-      const block=s.blocks.find(x=>x.type==='features'||x.type==='services');
-      if(block){const base=block.items[0]||{t:'Personlig service',d:'Kontakt os for en løsning, der passer til dine behov.'};block.items=[...block.items,{...base,t:'Fleksible løsninger'},{...base,t:'Personlig rådgivning'}].slice(0,8);say('Flere indholdskort er tilføjet')}
-    }
-    if(/mere professionel|mere detaljeret|mere indhold|uddyb/.test(m)){
-      const f=s.blocks.find(x=>x.type==='features');
-      if(f&&f.items.length<6)f.items=[...f.items,{t:'Gennemtænkt kvalitet',d:'Vi lægger vægt på tydelig kommunikation, godt håndværk og en løsning, der passer til opgaven.'}];
-      say('Indholdet er udbygget med mere forklarende tekst og flere detaljer');
-    }
-    if(/centrer|centreret/.test(m)){th.align='center';say('Layoutet er sat mere centralt')}
-    if(/afrundede hjørner|runde hjørner/.test(m)){th.radius='large';say('Kort og knapper får mere afrundede hjørner')}
-    if(/fjern billeder|uden billeder/.test(m)){
-      s.blocks.forEach(x=>{if(x.image)delete x.image;if(x.type==='gallery')x.images=[]});say('Billeder er fjernet fra hjemmesiden');
-    }
-    if(/\bbook(?:ing)?\s*(?:system|funktion|side)?\b|bestil\s+(?:en\s+)?tid|book\s+(?:en\s+)?tid|tidsbestilling|online\s+booking|lav\s+(?:et\s+)?booking(?:system|funktion|side)?/i.test(m)){
-      if(!s.blocks.some(x=>x.type==='booking')){
-        const ci=s.blocks.findIndex(x=>x.type==='contact');
-        const block={id:uid(),type:'booking',title:'Book en tid',text:'Vælg en ydelse og send os din ønskede tid.',cta:'Book en tid'};
-        ci>=0?s.blocks.splice(ci,0,block):s.blocks.push(block);
-      }
-      say('En separat bookingside med bookingformular er tilføjet');
-    }
-    if(!out.length)return{site:null,reply:'Testgeneratoren kan nu håndtere flere faste ændringer, men forstod ikke netop den formulering. Prøv fx: "Gør hele hjemmesiden rød med hvid tekst", "tilføj et galleri", "lav flere fordele", "skift overskriften til \"Velkommen\" eller "gør hjørnerne mere afrundede".'};
-    return{site:s,reply:out.join('. ')+'.'};}
-};
-
-/* AI-lag: rigtig AI via /api/ai; falder tilbage til demo-tilstand, hvis serveren ikke er sat op */
+/* ===== Lag 2: AI via sikker serverfunktion ===== */
+/* AI-lag: rigtig AI via /api/ai. Fejl vises direkte; ingen skjult demo-fallback. */
 const AI={mode:'api',
   async request(action,payload){
     const controller=new AbortController();
@@ -298,7 +175,7 @@ const AI={mode:'api',
       throw error;
     }finally{clearTimeout(timeout)}
   },
-  async run(action,payload,demo){
+  async run(action,payload){
     try{const r=await this.request(action,payload);this.mode='api';return r}
     catch(e){
       // Never silently replace real AI with the local demo generator.
@@ -307,8 +184,8 @@ const AI={mode:'api',
       throw e;
     }
   },
-  generate(input){return this.run('generate',input,async()=>({site:await DemoAI.generate(input),reply:'Demo-tilstand: AI-serveren er ikke sat op endnu, så siden er lavet af testgeneratoren.'}))},
-  edit(site,message,history=[]){return this.run('edit',{site,message,history},async()=>{const r=await DemoAI.edit(site,message);return{site:r.site,reply:'Demo: '+r.reply}})}
+  generate(input){return this.run('generate',input)},
+  edit(site,message,history=[]){return this.run('edit',{site,message,history})}
 };
 
 /* ===== Lag 3: renderer (JSON -> HTML). Samme output bruges til udgivelse/eksport senere ===== */
@@ -1796,50 +1673,7 @@ document.addEventListener('change',e=>{const d=e.target.dataset,v=e.target.value
 const PAL={Blå:'#2540D9',Himmel:'#38A3F1',Turkis:'#0E9AA7',Mint:'#2BB48D',Grøn:'#1E8E5A',Gul:'#E3B505',Orange:'#E8730C',Rød:'#D12C3F',Pink:'#D6457F',Lilla:'#7B3FD1',Brun:'#8A5A3B',Guld:'#C9A24B',Navy:'#1E3A8A',Sort:'#111111'};
 const INDS=['','Restaurant/café','Frisør/skønhed','Håndværker','Konsulent/rådgiver','Webshop/butik','Sundhed/træning'];
 const TONES=['Professionel','Venlig','Eksklusiv','Energisk'];
-const IND=[
- [/restaurant|café|cafe|bistro|pizza|sushi|takeaway|bageri|kaffe/,'Restaurant/café','Mad og stemning, du har lyst til at vende tilbage til.',['Frokost og aftensmad','Selskaber og arrangementer','Takeaway','Sæsonens menu'],['Kan jeg bestille bord?','Ja, ring eller skriv til os, så finder vi en tid, der passer.']],
- [/frisør|salon|klip|hår|barber|negle|skønhed|kosmetolog/,'Frisør/skønhed','Hos os går du ud med et resultat, du er glad for.',['Klip og styling','Farve og striber','Behandlinger','Rådgivning'],['Skal jeg bestille tid?','Ja, kontakt os, så finder vi et tidspunkt, der passer dig.']],
- [/håndværker|tømrer|maler|murer|vvs|elektriker|gulv|renovering|byg|montør|tag/,'Håndværker','Solidt håndværk og klare aftaler fra start til slut.',['Renovering','Nybyggeri og tilbygning','Reparation og service','Rådgivning og tilbud'],['Kan jeg få et tilbud?','Ja, beskriv opgaven, så vender vi tilbage med et tilbud.']],
- [/konsulent|rådgiv|coach|bogholder|revisor|advokat|jurid|regnskab|strategi/,'Konsulent/rådgiver','Klar rådgivning, der skaber værdi i hverdagen.',['Indledende afklaring','Rådgivning og analyse','Implementering','Løbende sparring'],['Hvordan starter vi?','Book en uforpligtende samtale, hvor vi afklarer dine behov.']],
- [/webshop|butik|shop|e-handel|produkt|tøj|smykke|boutique|gave/,'Webshop/butik','Produkter udvalgt med omtanke.',['Udvalg og nyheder','Levering','Retur og bytte','Kundeservice'],['Hvordan bestiller jeg?','Kontakt os, så hjælper vi dig gennem bestillingen.']],
- [/fysioterap|klinik|tandlæge|massage|kiropraktor|sundhed|træning|fitness|yoga|zoneterapi|psykolog/,'Sundhed/træning','Fokus på din trivsel, med tid og omsorg.',['Konsultation','Behandling og træning','Forløb tilpasset dig','Opfølgning'],['Skal jeg have en henvisning?','Det afhænger af ydelsen. Kontakt os, så guider vi dig.']]
-];
 const RX_MAIL=/[\w.+-]+@[\w-]+\.[\w.-]+/,RX_TEL=/(?:\+45\s?)?(?:\d{2}\s?){4}/;
-function smartSite(i){
-  const desc=String(i.description||''),n=i.name,txt=(desc+' '+n+' '+(i.services||'')).toLowerCase();
-  const b=IND.find(x=>x[1]===i.industry)||IND.find(x=>x[0].test(txt))||[0,'','Vi hjælper dig godt i gang med en løsning, der passer til dine behov.',[],['Hvordan kommer jeg i gang?','Kontakt os, så aftaler vi en uforpligtende samtale.']];
-  const city=(i.city||'').trim()||(desc.match(/\bi\s+([A-ZÆØÅ][\wæøåÆØÅ-]+)/)||[])[1]||'';
-  const th={...(STYLES[i.style]||STYLES.Moderne)},tk=txt.split(/[^a-zæøå]+/);
-  const has=k=>tk.some(w=>w===k||w===k+'t'||w===k+'e'||w===k+'ne'),pk=Object.keys(PAL).find(k=>has(k.toLowerCase())),ck=Object.keys(COLORS).find(has);
-  const col=i.color||(pk&&PAL[pk])||(ck&&COLORS[ck]);if(col)th.accent=col;
-  if(/^#[0-9a-f]{6}$/i.test(i.background||'')){
-    const bg=i.background,lumBg=parseInt(bg.slice(1),16);
-    const r=(lumBg>>16)&255,g=(lumBg>>8)&255,bgB=lumBg&255,brightness=(r*299+g*587+bgB*114)/1000;
-    th.background=bg;th.surface=brightness>155?'#FFFFFF':'#252A35';
-    th.text=brightness>155?'#111111':'#FFFFFF';th.mode='light';
-  }
-  if(/hele hjemmesiden.*rød|rød.*hele hjemmesiden|alt.*rødt|gennemgående.*rød|rødt farvetema|rød baggrund/.test(txt)){
-    th.accent='#D12C3F';th.background='#D12C3F';th.surface='#B82032';
-    th.text=/sort tekst|sort skrift|sort font/.test(txt)?'#111111':'#FFFFFF';
-  } else if(/hele hjemmesiden.*grøn|grøn.*hele hjemmesiden|grønt farvetema|grøn baggrund/.test(txt)){
-    th.accent='#1E8E5A';th.background='#1E8E5A';th.surface='#176F45';
-    th.text=/sort tekst|sort skrift|sort font/.test(txt)?'#111111':'#FFFFFF';
-  } else if(/hvid tekst|hvid skrift/.test(txt))th.text='#FFFFFF';
-  else if(/sort tekst|sort skrift/.test(txt))th.text='#111111';
-  if(/mørk|dark/.test(txt))th.mode='dark';
-  if(/elegant|klassisk|eksklusiv/.test(txt)||i.tone==='Eksklusiv')th.font='serif';
-  const clean=desc.replace(RX_MAIL,'').replace(RX_TEL,'').replace(/\s+/g,' ').trim();
-  const hero=mk.hero(n,'');hero.text=b[2]+(city?' Vi findes i '+city+'.':'')+' Kontakt os i dag for en uforpligtende samtale.';
-  const svc=mk.services(),list=(i.services?i.services.split(',').map(x=>x.trim()).filter(Boolean):b[3]).slice(0,6);
-  if(list.length)svc.items=list.map(x=>({t:x.charAt(0).toUpperCase()+x.slice(1),d:'Vi tilbyder '+x.toLowerCase()+' med fokus på kvalitet og din tilfredshed.'}));
-  const faq=mk.faq();faq.items=[{t:b[4][0],d:b[4][1]},...faq.items].slice(0,5);
-  const cta=mk.cta(n);if(i.tone==='Venlig')cta.cta='Skriv til os';if(i.tone==='Energisk')cta.cta='Kom i gang nu';
-  const wantsBooking=/\bbook(?:ing)?\s*(?:system|funktion|side)?\b|bestil\s+(?:en\s+)?tid|book\s+(?:en\s+)?tid|tidsbestilling|online\s+booking|lav\s+(?:et\s+)?booking(?:system|funktion|side)?/i.test(txt);
-  const ct=mk.contact();ct.email=i.email||(desc.match(RX_MAIL)||[])[0]||Settings.get().email;ct.phone=i.phone||(desc.match(RX_TEL)||[''])[0].trim()||Settings.get().phone;
-  const blocks=[hero,mk.features(),svc,mk.about(n,clean),mk.steps(),faq,cta];
-  if(wantsBooking)blocks.push({id:uid(),type:'booking',title:'Book en tid',text:'Vælg en ydelse og send os din ønskede tid.',cta:'Book en tid'});
-  blocks.push(ct);
-  return{v:1,meta:{title:n,theme:th},blocks}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-x="fcol"]');if(b){S.form={...S.form,color:b.dataset.c};render()}});
 /* ===== Farver: hjemmesidens design og dashboardets accentfarve ===== */
 const swatch=(x,n,h,on)=>`<button type="button" class="swb" data-x="${x}" data-c="${h}" title="${n}" aria-label="${n}" aria-pressed="${on}" style="background:${h}"></button>`;
