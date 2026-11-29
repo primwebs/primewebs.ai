@@ -1942,3 +1942,64 @@ body{
 .sd-dashboard .sd-project-search input{background:#fff!important;color:#263247!important}
 .sd-dashboard .sd-compose-send,.sd-dashboard .sd-edit-project-btn,
 .sd-dashboard .btn{background:linear-gradient(115deg,#FF399B,#E51B86)!important;color:#fff!important;border-color:#FF399B!important}
+
+
+/* PrimeWebs workspace theme correction — dashboard and support pages.
+   Keep the mauve/charcoal canvas; only the dashboard prompt remains white. */
+html,body{background:#604B59!important;color:#F8F1F6!important}
+.shell,.main,.main>.page,.main>.view{background:transparent!important;color:#F8F1F6!important}
+.sd-dashboard{width:min(100%,1130px);margin:0 auto;background:transparent!important;color:#F8F1F6!important}
+.sd-welcome{background:transparent!important}
+.sd-welcome h1{color:#FF8FC4!important}
+.sd-welcome>p{color:#D0C0CB!important}
+.sd-own-app{background:#302430!important;border-color:#745366!important;color:#F4DCE9!important}
+.sd-compose{background:#fff!important;border:1px solid #F3D5E5!important;color:#263247!important;box-shadow:0 10px 28px rgba(20,10,18,.18)!important}
+.sd-compose textarea,.sd-compose textarea:focus{background:#fff!important;color:#263247!important}
+.sd-compose textarea::placeholder{color:#8993A3!important}
+.sd-compose:focus-within{border-color:#FF399B!important;box-shadow:0 0 0 3px rgba(255,57,155,.18),0 10px 28px rgba(20,10,18,.18)!important}
+.sd-library-title h2{color:#FFF7FB!important}
+.sd-library-title>span,.sd-library-tabs,.sd-project-filter button{color:#D0C0CB!important}
+.sd-project-library,.sd-project-grid,.sd-project-card,.sd-project-card-foot,
+.sd-empty-projects,.sd-no-projects{background:transparent!important;color:#F8F1F6!important}
+.sd-project-card{background:#211B23!important;border-color:#493846!important}
+.sd-project-card-foot{background:#211B23!important;border-color:#493846!important}
+.sd-project-card-foot strong{color:#FFF7FB!important}
+.sd-project-card-foot small{color:#C2B2BD!important}
+.sd-project-search,.sd-project-search input,.sd-project-filter select{background:#211B23!important;color:#FFF7FB!important;border-color:#574252!important}
+.sd-project-filter button.active{background:#3B2937!important;color:#FFB0D5!important}
+.sd-project-state,.sd-project-open{background:#302430!important;color:#FFEAF4!important;border-color:#745366!important}
+
+/* Lead Finder: make phone numbers stand out in pink, not white. */
+.pw-lead-table-wrap td:nth-child(3){color:#FF8FC4!important;font-weight:750}
+.pw-lead-table-wrap td:nth-child(3) small{display:block;color:#C2B2BD!important;font-weight:400}
+
+/* Domains, Finance, What's New and Help use the same dark mauve workspace. */
+.pw-domain-add,.pw-domain-list,.pw-domain-stats article,
+.pw-finance-page .pw-fin-card,.pw-finance-page .pw-step,
+.pw-lead-save,.pw-lead-results,.sd-page-hero,.sd-help-card,
+.sd-help-contact,.sd-learning-card{
+  background:#211B23!important;border:1px solid #493846!important;
+  color:#F8F1F6!important;box-shadow:0 10px 28px rgba(20,10,18,.16)!important;
+}
+.pw-domain-add h2,.pw-finance-page .pw-fin-card h2,
+.sd-page-hero h1,.sd-help-card h2,.sd-help-contact h2,
+.sd-learning-card h2{color:#FFF7FB!important}
+.pw-domain-add p,.pw-finance-page .pw-fin-card>p,
+.sd-page-hero p,.sd-help-card p,.sd-help-contact p,
+.sd-learning-card p{color:#C2B2BD!important}
+.pw-domain-add label,.pw-finance-page .pw-fin-field,
+.pw-finance-page .pw-step,.pw-finance-page .pw-review-list>div{color:#EBDDE6!important}
+.pw-domain-add input,.pw-domain-add select,
+.pw-finance-page .pw-fin-card input,.pw-finance-page .pw-fin-card select{
+  background:#17141A!important;color:#FFF7FB!important;border-color:#574252!important;
+}
+.pw-finance-page .pw-step.active{background:#38202F!important;border-color:#F53394!important;color:#FFF7FB!important}
+.pw-finance-page .pw-step.active>span,.pw-finance-page .pw-step.done>span{background:#F53394!important;color:#fff!important}
+.pw-finance-page .pw-info-note,.pw-finance-page .pw-live-pill{
+  background:#302430!important;color:#F4DCE9!important;border-color:#574252!important;
+}
+.sd-page-hero{background:linear-gradient(125deg,#211B23,#38202F)!important}
+.sd-hero-symbol{background:#38202F!important;color:#FF8FC4!important;border-color:#745366!important}
+.sd-help-card button.btn.ghost{background:#302430!important;color:#FFEAF4!important;border-color:#745366!important}
+.sd-learning-card span,.sd-learning-card b{color:#FF9BCB!important}
+.sd-help-contact a.btn{color:#fff!important}
