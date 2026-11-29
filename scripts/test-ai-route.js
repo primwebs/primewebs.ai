@@ -67,7 +67,9 @@ async function invoke(body, ip, authorization = 'Bearer test-session') {
       if (target.includes('api.anthropic.com')) {
         state.calls.claude++;
         if (state.claudeStatus !== 200) return upstreamResponse(state.claudeStatus, { error: { message: 'Claude test error' } });
-        return upstreamResponse(200, { content: [{ type: 'text', text: JSON.stringify(website) }] });
+        const requestBody = JSON.parse(options.body || '{}');
+        const text = requestBody.max_tokens === 220 ? 'Jeg har opdateret teksten.' : JSON.stringify(website);
+        return upstreamResponse(200, { content: [{ type: 'text', text }] });
       }
       throw new Error('Unexpected upstream request: ' + target);
     };
@@ -114,6 +116,10 @@ async function invoke(body, ip, authorization = 'Bearer test-session') {
     const edit = await invoke({ action: 'edit', site: website.site, message: 'Ret teksten' }, '198.51.100.16');
     assert.equal(edit.statusCode, 200);
     assert.equal(edit.payload.credits.balance, 9);
+    assert.equal(edit.payload.providers.website, 'gemini', 'Gemini should continue to build the website');
+    assert.equal(edit.payload.providers.conversation, 'claude', 'Claude should handle the natural editor chat reply');
+    assert.equal(edit.payload.reply, 'Jeg har opdateret teksten.');
+    assert.equal(state.calls.claude, 2, 'Claude should be called once for fallback and once for the editor conversation');
     assert.equal(state.calls.spend, spendBeforeInvalidKey + 1, 'edits must cost one credit');
 
     state.role = 'admin';
