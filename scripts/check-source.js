@@ -27,6 +27,7 @@ const ai = fs.readFileSync(path.join(root, 'api/ai.js'), 'utf8');
 const images = fs.readFileSync(path.join(root, 'api/images.js'), 'utf8');
 const ownerFunction = fs.readFileSync(path.join(root, 'supabase/functions/owner-session/index.ts'), 'utf8');
 const supabaseConfig = fs.readFileSync(path.join(root, 'supabase/config.toml'), 'utf8');
+const vercelConfig = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
 const { classifyBusinessJourney } = require(path.join(root, 'api/ai.js'));
 const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const styles = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
@@ -111,6 +112,7 @@ contracts.push(
   ['environment example documents active Supabase and owner-login variables', ['SUPABASE_URL=', 'SUPABASE_PUBLISHABLE_KEY=', 'ADMIN_CODE=', 'EDGE_INTERNAL_SECRET='].every(x => envExample.includes(x))],
   ['owner-session Edge Function is source-controlled with internal-secret verification and JWT verification disabled', ownerFunction.includes('x-edge-internal-secret') && ownerFunction.includes('admin_login_attempts') && ownerFunction.includes('SUPABASE_SERVICE_ROLE_KEY') && supabaseConfig.includes('[functions.owner-session]') && supabaseConfig.includes('verify_jwt = false')],
   ['legacy GitHub cookie-auth endpoints and their secrets are removed', !fs.existsSync(path.join(root, 'api/_auth.js')) && !fs.existsSync(path.join(root, 'api/auth/login.js')) && !fs.existsSync(path.join(root, 'api/auth/callback.js')) && !fs.existsSync(path.join(root, 'api/auth/logout.js')) && !fs.existsSync(path.join(root, 'api/auth/me.js')) && !envExample.includes('GITHUB_CLIENT_ID') && adapter.includes('/api/auth/admin-code')],
+  ['legacy dashboard and CRM prototypes cannot shadow the active app routes', vercelConfig.redirects.some(r => r.source === '/dashboard/:path*' && r.destination === '/') && vercelConfig.redirects.some(r => r.source === '/crm/:path*' && r.destination === '/')],
   ['light theme covers secondary workspace heroes and AI editor surfaces', ['.main .settings-hero', '.main .pricing-hero', '.main .domain-store-hero', '.main .ed .chat', '.main .builder-ai-chat'].every(x => styles.includes(x))],
   ['builder idle preview does not show invented sample business metrics', !app.includes('10+</b>Years experience') && !app.includes('5★</b>Client service') && app.includes('Your website preview will appear here')],
   ['walkthrough editor does not offer incompatible GLB uploads', !app.includes('data-three-model') && app.includes('Eksterne GLB/GLTF-modeller bruges ikke')],
