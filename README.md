@@ -27,11 +27,14 @@ Den nuværende kode bruger ikke `AI_PROVIDER` til at vælge udbyder. Gemini er a
 
 ## Login og sikkerhed
 
-Det private ejerlogin bruger disse Vercel-variabler:
+Det aktive ejerlogin bruger:
 
-- `ADMIN_CODE`: din hemmelige ejerkode.
-- `SESSION_SECRET`: tilfældig hemmelig tekst på mindst 32 tegn.
-- `EDGE_INTERNAL_SECRET`: intern nøgle mellem Vercel og Supabase owner-session-funktionen.
+- `ADMIN_CODE` i Vercel: ejerens hemmelige kode.
+- `EDGE_INTERNAL_SECRET` i både Vercel og Supabase Edge Function `owner-session`: samme tilfældige, hemmelige værdi.
+- `SUPABASE_URL` og `SUPABASE_PUBLISHABLE_KEY` i Vercel.
+- Supabase Edge Function secrets: `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ANON_KEY` og den samme `EDGE_INTERNAL_SECRET`.
+
+`SESSION_SECRET`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` og `ALLOWED_EMAIL` hører kun til de arkiverede GitHub OAuth-endpoints og er ikke nødvendige for det aktive dashboard-login.
 
 AI-endpointet kræver en gyldig Supabase access token. API-nøglerne til Gemini og Claude bliver kun læst på serveren og sendes aldrig til browseren.
 
