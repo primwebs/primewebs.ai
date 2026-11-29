@@ -47,7 +47,7 @@ This file consolidates the generator rules so older Claude/ChatGPT handover note
 
 ## 5. Images and booking
 
-- Optional image enrichment uses Openverse stock-image search with commercial-use filtering and attribution metadata. It is not AI image generation.
+- Optional image enrichment uses authenticated Openverse stock-image search with commercial-use filtering and attribution metadata and a best-effort per-instance user/IP rate limit. It is not AI image generation.
 - Image enrichment runs after the first editor preview opens; it must not block the primary Build flow or overwrite a project that the user has edited in the meantime.
 - Do not create a gallery automatically unless the brief asks for one.
 - Booking forms submit through the Supabase `submit_booking` RPC and save requests to `booking_requests`.
