@@ -1498,7 +1498,7 @@ async function enrichIndustryImages(site,prompt,replaceGeneratedImages=false) {
   if(!needsHero&&!needsGallery)return site;
   try{
     const terms=imageSearchTerms(prompt);
-    const responses=await Promise.all(terms.slice(0,explicitImageRequest?3:2).map(query=>fetch('/api/images',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query,limit:explicitImageRequest?8:4})}).then(r=>r.ok?r.json():null).catch(()=>null)));
+    const responses=await Promise.all(terms.slice(0,explicitImageRequest?3:2).map(async query=>{const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),6500);try{const r=await fetch('/api/images',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query,limit:explicitImageRequest?8:4}),signal:controller.signal});return r.ok?await r.json():null;}catch(_){return null;}finally{clearTimeout(timer);}}));
     const media=responses.flatMap(r=>r&&Array.isArray(r.images)?r.images:[]);
     const unique=Array.from(new Map(media.filter(x=>x&&x.url).map(x=>[x.url,x])).values());
     if(!unique.length)return site;
@@ -1611,30 +1611,69 @@ function keepImages(previousSite, nextSite) {
   return nextSite;
 }
 async function generate(){
-  // Prevent duplicate project creation when mobile taps are delivered twice.
+  // One build at a time. Never let optional image or cloud services hold the UI open.
   if(S.busy)return;
   const f=S.form;
   if(!f.name.trim()){S.err='Skriv et navn til projektet.';return render()}
   if(!String(f.desc||'').trim()){S.err='Beskriv først hjemmesiden, du vil bygge.';return render()}
   if(Credits.balance()<Credits.cost.generate){S.err='Du har ikke nok credits.';return render()}
   S.err='';S.busy=true;render();
-  let result;
-  try { result=await AI.generate({name:f.name.trim(),description:f.desc.trim(),style:f.style,industry:f.ind||'',city:(f.city||'').trim(),services:(f.svc||'').trim(),tone:f.tone||'Professionel',language:f.lang||'Dansk',color:f.color||'',background:f.background||'',phone:(f.phone||'').trim()||(f.desc.match(RX_TEL)||[''])[0].trim()||Settings.get().phone,email:(f.email||'').trim()||(f.desc.match(RX_MAIL)||[''])[0]||Settings.get().email}); }
-  catch(error){S.busy=false;S.err=error.message||'AI-generatoren kunne ikke kontaktes.';return render()}
-  if(!result||!result.site||!Array.isArray(result.site.blocks)){S.busy=false;S.err='Generatoren returnerede ikke en gyldig hjemmeside. Prøv igen.';return render()}
-  const site=result.site;
-  site.meta=site.meta&&typeof site.meta==='object'?site.meta:{};
-  site.meta.language=({Dansk:'da',English:'en',Español:'es',Deutsch:'de',Français:'fr'})[f.lang||'Dansk']||'da';
-  const promptText=[f.name,f.desc,f.ind,f.svc].filter(Boolean).join(' ');
-  await enrichIndustryImages(site,promptText,true);
-  enforceImmersiveInvariants(site,promptText);
+  try {
+    const result=await AI.generate({
+      name:f.name.trim(),description:f.desc.trim(),style:f.style,industry:f.ind||'',
+      city:(f.city||'').trim(),services:(f.svc||'').trim(),tone:f.tone||'Professionel',
+      language:f.lang||'Dansk',color:f.color||'',background:f.background||'',
+      phone:(f.phone||'').trim()||(f.desc.match(RX_TEL)||[''])[0].trim()||Settings.get().phone,
+      email:(f.email||'').trim()||(f.desc.match(RX_MAIL)||[''])[0]||Settings.get().email
+    });
+    if(!result||!result.site||!Array.isArray(result.site.blocks)){
+      throw new Error('Generatoren returnerede ikke en gyldig hjemmeside. Prøv igen.');
+    }
+    const site=result.site;
+    site.meta=site.meta&&typeof site.meta==='object'?site.meta:{};
+    site.meta.language=({Dansk:'da',English:'en',Español:'es',Deutsch:'de',Français:'fr'})[f.lang||'Dansk']||'da';
+    const promptText=[f.name,f.desc,f.ind,f.svc].filter(Boolean).join(' ');
 
-  Credits.spend('generate');
-  const now=Date.now(),p={v:1,id:newProjectId(),ownerId:Session.user().id,workspaceMode:Storage.get('pw.workMode','clients')==='own'?'own':'clients',name:f.name.trim(),status:'draft',domain:null,plan:'free',createdAt:now,updatedAt:now,site,history:[],future:[],chat:[{r:'u',t:f.desc.trim()},{r:'ai',t:(result.reply||'Din hjemmeside er klar. Skriv, hvad du vil ændre.')}]};
-  if(result.reply)p.chat=[{r:'u',t:f.desc.trim()},{r:'ai',t:result.reply}];
-  try{await Projects.save([p,...Projects.all()]);if(window.PWDB&&window.PWDB.flush)await window.PWDB.flush();window.__pwCloudError=null;}catch(saveError){console.error('New project cloud save failed:',saveError);window.__pwCloudError=saveError.message||'Projektet kunne ikke synkroniseres til skyen.';banner('Hjemmesiden er oprettet, men cloud-gemningen fejlede. Den ligger lokalt og prøver igen ved næste synkronisering.');}
-  S.id=p.id;Storage.set('pw.activeProject',p.id);
-  S.form={name:'',desc:'',style:'Moderne'};S.busy=false;S.view='builder';S.miniTab='edit';S.id=p.id;render();
+    // Keep the 3D/business structure valid before optional media enrichment.
+    enforceImmersiveInvariants(site,promptText);
+    // Image enrichment is optional. Its own requests are time-bounded below.
+    await enrichIndustryImages(site,promptText,true);
+    enforceImmersiveInvariants(site,promptText);
+
+    const now=Date.now();
+    const p={
+      v:1,id:newProjectId(),ownerId:Session.user().id,
+      workspaceMode:Storage.get('pw.workMode','clients')==='own'?'own':'clients',
+      name:f.name.trim(),status:'draft',domain:null,plan:'free',
+      createdAt:now,updatedAt:now,site,history:[],future:[],
+      chat:[{r:'u',t:f.desc.trim()},{r:'ai',t:(result.reply||'Din hjemmeside er klar. Skriv, hvad du vil ændre.')}]
+    };
+    if(result.reply)p.chat=[{r:'u',t:f.desc.trim()},{r:'ai',t:result.reply}];
+
+    // Projects.save writes localStorage synchronously. Do not await its Supabase
+    // queue here: the editor must open even if the cloud is slow or unavailable.
+    const cloudSave=Projects.save([p,...Projects.all()]);
+    Credits.spend('generate');
+    S.id=p.id;Storage.set('pw.activeProject',p.id);
+    S.form={name:'',desc:'',style:'Moderne'};
+    S.busy=false;S.view='builder';S.miniTab='edit';render();
+
+    Promise.resolve(cloudSave)
+      .then(async()=>{
+        if(window.PWDB&&window.PWDB.flush)await window.PWDB.flush();
+        window.__pwCloudError=null;
+      })
+      .catch(saveError=>{
+        console.error('New project cloud save failed:',saveError);
+        window.__pwCloudError=saveError.message||'Projektet kunne ikke synkroniseres til skyen.';
+        banner('Hjemmesiden er oprettet og gemt lokalt. Cloud-gemningen prøver igen senere.');
+      });
+  } catch(error) {
+    console.error('Website generation failed:',error);
+    S.busy=false;
+    S.err=error&&error.message?error.message:'AI-generatoren kunne ikke færdiggøre hjemmesiden. Prøv igen.';
+    render();
+  }
 }
 async function send(t){
   t=String(t||'').trim();if(!t||S.busy)return;
