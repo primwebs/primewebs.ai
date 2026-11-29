@@ -33,7 +33,7 @@ The media-bucket migration had a malformed quote in the GLB MIME-type list. The 
 
 The live project table contains repeated copies of some website records. The application previously included chat/history/future arrays in its duplicate fingerprint, so two copies of the same current website could still render as separate cards if their chat histories differed.
 
-The current app change fingerprints the website content and project metadata, preserves distinct site versions, and keeps the richest history/chat/future arrays. It does not delete database rows. No user project data has been deleted.
+The read-only audit found 42 project rows representing 31 distinct website cards by name/status/domain/plan/site content (11 duplicate rows). The current app change fingerprints the website content and project metadata, preserves distinct site versions, and keeps the richest history/chat/future arrays. It does not delete database rows. No user project data has been deleted.
 
 ## Safe next steps
 
