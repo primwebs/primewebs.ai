@@ -61,7 +61,6 @@ function dedupeProjectRecords(list){
     const keepCurrent=String(p.id)===active;
     const canonical=keepCurrent?p:old;
     const other=keepCurrent?old:p;
-    const pIsNewer=(Number(p.updatedAt)||0)>(Number(old.updatedAt)||0);
     const chooseArray=(a,b)=>{
       const left=Array.isArray(a)?a:[],right=Array.isArray(b)?b:[];
       if(left.length!==right.length)return left.length>right.length?left:right;
