@@ -38,7 +38,7 @@
 10. **Regression prompt suite — NEXT.** Add repeatable Danish and English test cases for generation, short follow-ups, targeted edits, full redesigns, booking and multi-page preservation.
 
 ### Visual quality, images and 3D
-11. **Real stock-image retrieval — PARTIAL.** `api/images.js` uses Openverse with commercial-use filtering, attribution metadata, a per-IP rate limit and a bounded timeout. This retrieves stock imagery; it is not AI image generation.
+11. **Real stock-image retrieval — PARTIAL.** `api/images.js` uses Openverse with commercial-use filtering, attribution metadata, a best-effort per-instance per-user/IP rate limit and a bounded timeout. This retrieves stock imagery; it is not AI image generation.
 12. **Image intent and placement — PARTIAL.** Openverse queries use industry/service terms and enrich selected image slots; per-section semantic ranking and more detailed visual QA remain next.
 13. **Image quality and licensing metadata — PARTIAL.** Openverse attribution, license and source URL are retained; relevance and resolution still need browser-level QA.
 14. **Responsive image delivery — NEXT.** Use suitable image sizes, lazy loading, aspect ratios and fallbacks; avoid huge base64 images in saved project JSON.
@@ -158,7 +158,7 @@ The following changes were made in the audit branch after inspecting the current
 - **Credit enforcement:** The AI API checks the signed-in user's credit account before calling a model and charges through `spend_credits` after a successful response. Generate costs 6; edit costs 1. Owner/admin roles are unlimited server-side; the browser no longer performs a second deduction.
 - **Project duplicates:** Exact duplicate website content now collapses to one card while preserving the most complete history/chat/future arrays. Distinct site versions remain separate. No database rows are deleted.
 - **Workspace theme:** Added final light-blue/white overrides for secondary page heroes and AI editor surfaces; generated customer-site themes remain isolated.
-- **Image endpoint:** Openverse requests are rate-limited per IP and have a six-second upstream timeout aligned with the client.
+- **Image endpoint:** Openverse requests require a Supabase session, use a best-effort per-instance per-user/IP rate limit and have bounded auth/upstream timeouts aligned with the client.
 - **CI:** Added AI route and project-deduplication tests and removed the duplicate workflow that ran the same `npm test` suite twice.
 
 ### Live checks and remaining gaps
