@@ -1369,7 +1369,7 @@ async function enrichIndustryImages(site,prompt,replaceGeneratedImages=false) {
   if(!needsHero&&!needsGallery)return site;
   try{
     const terms=imageSearchTerms(prompt);
-    const responses=await Promise.all(terms.slice(0,explicitImageRequest?3:2).map(async query=>{const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),6500);try{const r=await fetch('/api/images',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query,limit:explicitImageRequest?8:4}),signal:controller.signal});return r.ok?await r.json():null;}catch(_){return null;}finally{clearTimeout(timer);}}));
+    const responses=await Promise.all(terms.slice(0,explicitImageRequest?3:2).map(async query=>{const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),6500);try{const token=window.PWDB&&window.PWDB.getAccessToken?window.PWDB.getAccessToken():'';const r=await fetch('/api/images',{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({query,limit:explicitImageRequest?8:4}),signal:controller.signal});return r.ok?await r.json():null;}catch(_){return null;}finally{clearTimeout(timer);}}));
     const media=responses.flatMap(r=>r&&Array.isArray(r.images)?r.images:[]);
     const unique=Array.from(new Map(media.filter(x=>x&&x.url).map(x=>[x.url,x])).values());
     if(!unique.length)return site;
