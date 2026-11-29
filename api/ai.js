@@ -155,14 +155,14 @@ function normalizeLanguage(value, fallback) {
 
 function classifyBusinessJourney(description) {
   const value = String(description || "").toLowerCase();
-  if (/barber|barbershop|barber shop|frisør|frisørsalon|hairdresser|hair salon|hårsalon/.test(value)) return "barber";
-  if (/clothing|fashion|tøjshop|tøjbutik|modebutik|boutique|apparel|garment|fashion store|clothing store|retail/.test(value)) return "clothing";
-  if (/fitnesscenter|fitness centre|fitness|gym|sport|træning|yoga|pilates|personal trainer|personlig træner/.test(value)) return "gym";
-  if (/restaurant|cafe|café|hotel|hospitality|food|bistro|takeaway/.test(value)) return "restaurant";
+  if (/barber|barbershop|barber shop|barber[ií]a|barbero|peluquer[ií]a|peluquero|frisør|frisørsalon|hairdresser|hair salon|hårsalon/.test(value)) return "barber";
+  if (/clothing|fashion|tøjshop|tøjbutik|modebutik|tienda de ropa|ropa|moda|boutique|apparel|garment|fashion store|clothing store|retail/.test(value)) return "clothing";
+  if (/fitnesscenter|fitness centre|fitness|gym|gimnasio|entrenamiento|entrenador personal|sport|træning|yoga|pilates|personal trainer|personlig træner/.test(value)) return "gym";
+  if (/restaurant|restaurante|cafe|café|cafeter[ií]a|hotel|hospitality|food|comida|bistro|bistr[oó]|takeaway/.test(value)) return "restaurant";
   // Trade terms are checked before automotive: "carpenter" must never match "car".
-  if (/maler|painter|painting|decorator|electrician|electric|elektriker|lighting|belysning|plumber|vvs|tømrer|snedker|carpenter|woodworker|woodworking|contractor|håndværker|handyman|murer|bricklayer/.test(value)) return "trade";
-  if (/hussalg|boligsalg|ejendomsmægler|architecture|architect|property|real estate|house sale|homes for sale|home builder|house builder|real estate agency|bolig|byggeri|byggefirma|ejendomsfirma/.test(value)) return "home";
-  if (/\bcar\b|\bauto(?:motive)?\b|mekaniker|autoværksted|automekaniker|bilværksted|mechanic|garage|værksted|bil|dæk|tyre|tire/.test(value)) return "automotive";
+  if (/maler|painter|painting|decorator|pintor|pintura|electrician|electric|elektriker|electricista|lighting|belysning|plumber|plumbing|fontanero|fontaner[ií]a|vvs|tømrer|snedker|carpenter|carpintero|carpinter[ií]a|woodworker|woodworking|contractor|håndværker|handyman|murer|bricklayer|albañil|albañiler[ií]a|reformas/.test(value)) return "trade";
+  if (/hussalg|boligsalg|ejendomsmægler|inmobiliaria|agente inmobiliario|bienes raíces|venta de casas|architecture|architect|arquitecto|arquitectura|property|real estate|house sale|homes for sale|home builder|house builder|real estate agency|bolig|vivienda|byggeri|byggefirma|ejendomsfirma/.test(value)) return "home";
+  if (/\bcar\b|\bauto(?:motive)?\b|coche|coches|autom[oó]vil|taller mec[aá]nico|mec[aá]nico|concesionario|neum[aá]ticos|mekaniker|autoværksted|automekaniker|bilværksted|mechanic|garage|værksted|bil|dæk|tyre|tire/.test(value)) return "automotive";
   return "generic";
 }
 
