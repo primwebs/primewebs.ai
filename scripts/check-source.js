@@ -48,6 +48,7 @@ const contracts = [
   ['Studio design/media/history panels', ['themePanel','mediaPanel','historyPanel'].every(x => app.includes(x))],
   ['service-card media management', app.includes("key:'itemImage'") && app.includes("d.mediaKey==='itemImage'")],
   ['Supabase Storage uploads', adapter.includes("storage.from('primewebs-media').upload") && app.includes('data-media-upload')],
+  ['Supabase browser SDK is pinned to one exact v2 release', index.includes('@2.119.2/dist/umd/supabase.min.js') && app.includes('@2.119.2/dist/umd/supabase.min.js') && !index.includes('@supabase/supabase-js@2/dist') && !app.includes('@supabase/supabase-js@2/dist')],
   ['Storage migration tracked', fs.existsSync(path.join(root, 'supabase/migrations/20261126230521_create_primewebs_media_bucket.sql'))],
   ['no automatic gallery by default', app.includes('const needsGallery=explicitImageRequest||!!(gallery&&')],
   ['automotive keeps immersive scroll animation enabled', app.includes("level:'immersive',scroll:true,floatingImages:true,threeD:true,animatedText:true") && !app.includes("level:'none',scroll:false,floatingImages:false,threeD:false,animatedText:false")],
