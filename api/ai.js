@@ -415,15 +415,27 @@ module.exports = async (req, res) => {
   const creditCost = action === "generate" ? 6 : 1;
   let creditAccount;
   try {
-    const creditResponse = await fetch(supabaseUrl + "/rest/v1/credit_accounts?select=balance,unlimited&user_id=eq." + encodeURIComponent(verifiedUser.id), {
-      headers: { apikey: publishableKey, Authorization: "Bearer " + token },
-      signal: AbortSignal.timeout(4000)
-    });
-    if (!creditResponse.ok) return res.status(503).json({ error: "Kunne ikke kontrollere din credit-konto." });
-    const creditRows = await creditResponse.json().catch(() => []);
+    const [creditResponse, profileResponse] = await Promise.all([
+      fetch(supabaseUrl + "/rest/v1/credit_accounts?select=balance,unlimited&user_id=eq." + encodeURIComponent(verifiedUser.id), {
+        headers: { apikey: publishableKey, Authorization: "Bearer " + token },
+        signal: AbortSignal.timeout(4000)
+      }),
+      fetch(supabaseUrl + "/rest/v1/profiles?select=role&id=eq." + encodeURIComponent(verifiedUser.id), {
+        headers: { apikey: publishableKey, Authorization: "Bearer " + token },
+        signal: AbortSignal.timeout(4000)
+      })
+    ]);
+    if (!creditResponse.ok || !profileResponse.ok) return res.status(503).json({ error: "Kunne ikke kontrollere din credit-konto." });
+    const [creditRows, profileRows] = await Promise.all([
+      creditResponse.json().catch(() => []),
+      profileResponse.json().catch(() => [])
+    ]);
     creditAccount = Array.isArray(creditRows) ? creditRows[0] : null;
+    const profile = Array.isArray(profileRows) ? profileRows[0] : null;
     if (!creditAccount) return res.status(403).json({ error: "Der er ikke oprettet en credit-konto til denne bruger." });
-    if (creditAccount.unlimited !== true && Number(creditAccount.balance || 0) < creditCost) {
+    const privileged = !!(profile && ["owner", "admin"].includes(String(profile.role || "").toLowerCase()));
+    creditAccount.unlimited = creditAccount.unlimited === true || privileged;
+    if (!creditAccount.unlimited && Number(creditAccount.balance || 0) < creditCost) {
       return res.status(402).json({ error: "Du har ikke nok credits til denne handling.", credits: { balance: Number(creditAccount.balance || 0), unlimited: false } });
     }
   } catch (_) {
@@ -494,19 +506,24 @@ module.exports = async (req, res) => {
     const safeSite = sanitizeSite(parsed.site, action === "generate" ? body.language : (body.site && body.site.meta && body.site.meta.language), businessContext);
     const reply = String(parsed.reply || (action === "generate" ? "Din hjemmeside er genereret. Fortæl mig, hvad du vil ændre." : "Ændringerne er udført.")).slice(0, 1000);
     const conversationProvider = websiteProvider;
-    const spendResponse = await fetch(supabaseUrl + "/rest/v1/rpc/spend_credits", {
-      method: "POST",
-      headers: {
-        apikey: publishableKey,
-        Authorization: "Bearer " + token,
-        "content-type": "application/json"
-      },
-      body: JSON.stringify({ p_amount: creditCost, p_kind: action, p_description: "PRIME WEBS AI " + action }),
-      signal: AbortSignal.timeout(4000)
-    });
-    const spent = await spendResponse.json().catch(() => ({}));
-    if (!spendResponse.ok) return res.status(503).json({ error: "Hjemmesiden blev genereret, men credits kunne ikke registreres. Kontakt support, før du prøver igen." });
-    if (!spent || spent.success !== true) return res.status(402).json({ error: "Der er ikke nok credits til at gemme denne AI-handling.", credits: { balance: Number(spent && spent.balance || 0), unlimited: Boolean(spent && spent.unlimited) } });
+    let spent;
+    if (creditAccount.unlimited === true) {
+      spent = { success: true, unlimited: true, balance: null };
+    } else {
+      const spendResponse = await fetch(supabaseUrl + "/rest/v1/rpc/spend_credits", {
+        method: "POST",
+        headers: {
+          apikey: publishableKey,
+          Authorization: "Bearer " + token,
+          "content-type": "application/json"
+        },
+        body: JSON.stringify({ p_amount: creditCost, p_kind: action, p_description: "PRIME WEBS AI " + action }),
+        signal: AbortSignal.timeout(4000)
+      });
+      spent = await spendResponse.json().catch(() => ({}));
+      if (!spendResponse.ok) return res.status(503).json({ error: "Hjemmesiden blev genereret, men credits kunne ikke registreres. Kontakt support, før du prøver igen." });
+      if (!spent || spent.success !== true) return res.status(402).json({ error: "Der er ikke nok credits til at gemme denne AI-handling.", credits: { balance: Number(spent && spent.balance || 0), unlimited: Boolean(spent && spent.unlimited) } });
+    }
     return res.status(200).json({
       site: safeSite,
       reply,
