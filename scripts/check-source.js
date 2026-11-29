@@ -65,7 +65,7 @@ const contracts = [
   ['distinct visual blueprint prevents generic template repetition', ai.includes('VISUAL ART DIRECTION') && ai.includes('The 3D walkthrough must feel integrated into the brand')],
   ['versioned production assets', ['app.js','pw-supabase.js','styles.css'].every(x => index.includes(x + '?v='))],
   ['Gemini is required primary and Claude is only an optional paid fallback', ai.includes('if (!GEMINI_API_KEY)') && ai.includes('websiteProvider = "claude-fallback"') && ai.includes('conversationProvider = websiteProvider') && ai.includes('Claude is a paid emergency fallback only')],
-  ['Claude does not take over for missing or misconfigured Gemini credentials', ai.includes('return !status || [408, 429, 500, 502, 503, 504].includes(status)') && ai.includes('Gemini bruges kun som reserve') === false],
+  ['Claude does not take over for missing or misconfigured Gemini credentials', ai.includes('return !status || [408, 429, 500, 502, 503, 504].includes(status)') && !ai.includes('[401, 403, 404, 408')],
   ['3D walkthrough has one canonical client-side invariant pass per generate/edit flow', !app.includes('function ensureIndustry3D(') && !app.includes('enrichIndustryModels(') && app.includes('enforceImmersiveInvariants(site,promptText)') && app.includes("enforceImmersiveInvariants(r.site,[p.name,t].join(' '))")],
   ['Gemini timeout leaves time for Claude fallback inside the AI function budget', ai.includes('AbortSignal.timeout(25000)') && ai.includes('AbortSignal.timeout(28000)')],
   ['website provider metadata reports when Claude handled generation and chat', ai.includes('website: websiteProvider, conversation: conversationProvider') && !ai.includes('sceneDirector')],
