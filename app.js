@@ -40,19 +40,16 @@ const Credits={cost:{generate:6,edit:1},
 };
 // Projects: repository, samme interface mod database senere
 function projectContentKey(p){
-  // IDs are deliberately excluded: this key detects the same saved website
-  // copied into Supabase under multiple IDs, while preserving genuinely
-  // different versions of a project (including the two distinct barbershops).
+  // Treat identical website content as one project card even when duplicate
+  // rows have different chat/history metadata. Keep genuinely different site
+  // versions separate.
   return JSON.stringify([
-    p.name||'',p.status||'draft',p.domain||null,p.plan||null,
-    p.site||{},p.history||[],p.future||[],p.chat||[]
+    p.name||'',p.status||'draft',p.domain||null,p.plan||null,p.site||{}
   ]);
 }
 function dedupeProjectRecords(list){
   const active=String(S.id||Storage.get('pw.activeProject','')||'');
   const byContent=new Map();
-  // Supabase does not guarantee row order. Pick one stable canonical ID for
-  // identical copies so a dashboard card never changes identity between loads.
   const ordered=(Array.isArray(list)?list:[]).slice().sort((a,b)=>{
     const createdA=Number(a.createdAt||0),createdB=Number(b.createdAt||0);
     if(createdA!==createdB)return createdA-createdB;
@@ -60,7 +57,22 @@ function dedupeProjectRecords(list){
   });
   for(const p of ordered){
     const key=projectContentKey(p),old=byContent.get(key);
-    if(!old || String(p.id)===active)byContent.set(key,p);
+    if(!old){byContent.set(key,p);continue;}
+    const keepCurrent=String(p.id)===active;
+    const canonical=keepCurrent?p:old;
+    const other=keepCurrent?old:p;
+    const pIsNewer=(Number(p.updatedAt)||0)>(Number(old.updatedAt)||0);
+    const chooseArray=(a,b)=>{
+      const left=Array.isArray(a)?a:[],right=Array.isArray(b)?b:[];
+      if(left.length!==right.length)return left.length>right.length?left:right;
+      return pIsNewer?right:left;
+    };
+    canonical.history=chooseArray(canonical.history,other.history);
+    canonical.future=chooseArray(canonical.future,other.future);
+    canonical.chat=chooseArray(canonical.chat,other.chat);
+    canonical.createdAt=Math.min(Number(canonical.createdAt)||Infinity,Number(other.createdAt)||Infinity);
+    canonical.updatedAt=Math.max(Number(canonical.updatedAt)||0,Number(other.updatedAt)||0);
+    byContent.set(key,canonical);
   }
   return Array.from(byContent.values());
 }
