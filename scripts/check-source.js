@@ -18,8 +18,7 @@ walk(root);
 
 for (const file of files) {
   execFileSync(process.execPath, ['--check', file], { stdio: 'inherit' });
-  process.stdout.write('✓ ' + path.relative(root, file) + '
-');
+  process.stdout.write('✓ ' + path.relative(root, file) + '\n');
 }
 
 const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
@@ -120,16 +119,13 @@ const architectureContracts = [
   ['legacy garage markup, styling and runtime have been removed', !app.includes('garage3D:b=>') && !app.includes('data-pw-garage') && !app.includes('.pw-garage-experience{')],
 ];
 for (const [name, ok] of architectureContracts) {
-  process.stdout.write((ok ? '✓ ' : '✗ ') + name + '\
-');
+  process.stdout.write((ok ? '✓ ' : '✗ ') + name + '\\n');
   if (!ok) failed = true;
 }
 
 for (const [name, ok] of contracts) {
-  process.stdout.write((ok ? '✓ ' : '✗ ') + name + '
-');
+  process.stdout.write((ok ? '✓ ' : '✗ ') + name + '\n');
   if (!ok) failed = true;
 }
 if (failed) process.exitCode = 1;
-else process.stdout.write('All source checks passed.
-');
+else process.stdout.write('All source checks passed.\n');
