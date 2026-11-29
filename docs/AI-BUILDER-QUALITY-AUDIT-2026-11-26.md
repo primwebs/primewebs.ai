@@ -149,6 +149,7 @@ Do not count these as implemented until the provider/backend action is connected
 
 The following changes were made in the audit branch after inspecting the current source and live Supabase project:
 
+- **Multi-page output:** New builds are rejected if they contain fewer than two subpages. When booking is requested or the homepage includes a booking CTA/block, a dedicated `booking` page with a booking block is required. Accented page slugs are normalized correctly.
 - **Generator rules consolidated:** `docs/AI-GENERATOR-CONTRACT.md` is now the active rule document. It records the procedural-only 3D walkthrough, industry-specific scenes, six captions, nine camera beats, multi-page site rules, no invented business facts, and the actual Gemini/Claude responsibilities.
 - **Gemini/Claude responsibilities:** Gemini remains the preferred website JSON generator. Claude is the fallback/direct generator when required and now provides the concise editor chat reply after Gemini edits when the Anthropic key is configured. Claude must not hide invalid Gemini credentials.
 - **3D consistency:** Removed the dead GLTFLoader module, the unused public `/api/models` proxy, the GLB upload control and stale model assignments. Both server and client normalize the homepage to one procedural walkthrough; subpages have no walkthrough blocks.
@@ -159,7 +160,10 @@ The following changes were made in the audit branch after inspecting the current
 - **Project duplicates:** Exact duplicate website content now collapses to one card while preserving the most complete history/chat/future arrays. Distinct site versions remain separate. No database rows are deleted.
 - **Workspace theme:** Added final light-blue/white overrides for secondary page heroes and AI editor surfaces; generated customer-site themes remain isolated.
 - **Image endpoint:** Openverse requests require a Supabase session, use a best-effort per-instance per-user/IP rate limit and have bounded auth/upstream timeouts aligned with the client.
-- **CI:** Added AI route and project-deduplication tests and removed the duplicate workflow that ran the same `npm test` suite twice.
+- **CI:** Added AI route, project-deduplication and authenticated image-search tests and removed the duplicate workflow that ran the same `npm test` suite twice.
+- **Owner login source:** Retrieved the live `owner-session` Supabase Edge Function and added its source plus `supabase/config.toml` to the repository. Removed unused legacy GitHub cookie-auth endpoints and their obsolete environment variables.
+- **Startup reliability:** Added an immediate workspace loading state, a mounted-state check and a 12-second failure fallback so a slow Supabase session lookup does not trigger a premature three-second startup error. Removed the temporary delete-debug script.
+- **Project actions:** The project-card Delete action is now clearly red, separate from the blue Edit action, and requires confirmation.
 
 ### Live checks and remaining gaps
 
