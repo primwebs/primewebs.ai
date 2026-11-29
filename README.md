@@ -60,3 +60,7 @@ Det aktive login bruger Supabase Auth via e-mailkode eller det beskyttede ejerlo
 - [Supabase migration drift and recovery notes](docs/SUPABASE-MIGRATION-DRIFT-2026-11-29.md)
 
 Older ChatGPT/Claude handovers and project notes are retained as historical context. They are not the current source of truth.
+
+## Archived prototypes
+
+The old local dashboard and CRM prototypes remain in the repository as reference material, but Vercel redirects their old `/dashboard/*` and `/crm/*` URLs to the active application. They are not loaded by the current PrimeWebs workspace.
