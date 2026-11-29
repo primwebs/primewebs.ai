@@ -111,7 +111,10 @@ contracts.push(
   ['media migration contains valid quoted GLB MIME types', mediaMigration.includes("'model/gltf-binary'") && mediaMigration.includes("'model/gltf+json'") && !mediaMigration.includes("''model/gltf-binary'")],
   ['environment example documents active Supabase and owner-login variables', ['SUPABASE_URL=', 'SUPABASE_PUBLISHABLE_KEY=', 'ADMIN_CODE=', 'EDGE_INTERNAL_SECRET='].every(x => envExample.includes(x))],
   ['light theme covers secondary workspace heroes and AI editor surfaces', ['.main .settings-hero', '.main .pricing-hero', '.main .domain-store-hero', '.main .ed .chat', '.main .builder-ai-chat'].every(x => styles.includes(x))],
-  ['builder idle preview does not show invented sample business metrics', !app.includes('10+</b>Years experience') && !app.includes('5★</b>Client service') && app.includes('Your website preview will appear here'))
+  ['builder idle preview does not show invented sample business metrics', !app.includes('10+</b>Years experience') && !app.includes('5★</b>Client service') && app.includes('Your website preview will appear here')],
+  ['walkthrough editor does not offer incompatible GLB uploads', !app.includes('data-three-model') && app.includes('External GLB/GLTF-modeller bruges ikke')],
+  ['frontend walkthrough invariant clears external model assets', app.includes("first.modelAsset='';") && app.includes("first.modelName='';")],
+  ['server sanitizer clears external model assets from walkthroughs', ai.includes('firstThreeD.modelAsset = "";') && ai.includes('firstThreeD.modelName = "";'))
 );
 
 let failed = false;
