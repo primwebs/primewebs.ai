@@ -46,18 +46,6 @@ Læg aldrig nøgler eller adgangskoder i filer eller i en chat. Repositoryet er 
 - `website/primewebs.html`, `primewebs.html`: salgssiden
 - `docs/`: projektnoter
 
-## Privat admin-login med kode
-Dashboardet kan låses med en personlig admin-kode. Tilføj disse miljøvariabler i Vercel → Settings → Environment Variables:
-- `ADMIN_CODE`: din nye, hemmelige admin-kode (brug ikke en kode, der allerede er delt i chat eller andre steder).
-- `SESSION_SECRET`: en tilfældig hemmelig tekst på mindst 32 tegn.
-Deploy igen. Login-siden viser derefter feltet **Admin code**. En korrekt kode opretter en sikker, httpOnly-sessioncookie i 7 dage. AI-endpointet kræver også denne session.
+## Ældre GitHub OAuth-endpoints
 
-## Login med GitHub (alternativ)
-Du kan også aktivere GitHub OAuth med én godkendt e-mail:
-
-1. GitHub → Settings → Developer settings → OAuth Apps → New OAuth App. Homepage URL: din Vercel-adresse. Callback URL: `<din Vercel-adresse>/api/auth/callback`. Kopiér Client ID, og opret en Client secret.
-2. Vercel → Settings → Environment Variables, tilføj `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `SESSION_SECRET` (en tilfældig tekst på mindst 32 tegn), `ALLOWED_EMAIL` (den e-mail, der må logge ind, og som er bekræftet på din GitHub-konto) og helst `PUBLIC_URL`. Deploy igen.
-3. Når alle fire er sat, kræver både dashboardet og AI-generatoren login. Kun en GitHub-konto med den bekræftede e-mail slipper ind.
-4. Kommer du til at låse dig ude: slet en af variablerne i Vercel, og deploy igen. Så er login slået fra.
-
-E-mailen ligger kun i Vercel og står ikke i koden. Koden i dette repository er offentlig, så login beskytter brugen af siden og AI-generatoren, ikke selve kildekoden.
+Filerne `api/auth/login.js` og `api/auth/callback.js` er bevaret fra et tidligere login-flow. Det nuværende dashboard bruger dem ikke. GitHub OAuth erstatter derfor ikke den Supabase-session, som AI-endpointet kræver. Brug ejerlogin med admin-kode til den aktive PrimeWebs-version.
