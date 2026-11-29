@@ -105,81 +105,6 @@ function classifyBusinessJourney(description) {
   return "generic";
 }
 
-const WALKTHROUGH_STAGE_FALLBACKS = {
-  home: [
-    ["Ankomst","Se ejendommen udefra, og nærm dig indgangen."],
-    ["Facade","Få overblik over arkitekturen og indgangspartiet."],
-    ["Taget åbner","Tagfladerne løftes, så rummene kommer til syne."],
-    ["Opholdsrum","Bevæg dig ind i boligens centrale opholdsareal."],
-    ["Soveværelse","Se soveværelsets indretning og materialer."],
-    ["Køkken og afslutning","Fortsæt gennem køkkenet og oplev helheden."]
-  ],
-  automotive: [
-    ["Ankomst","Kom ind fra vejen og se værkstedets facade."],
-    ["Indkørsel","Følg kameraet gennem porten til værkstedsområdet."],
-    ["Modtagelse","Se området hvor bilen modtages og klargøres."],
-    ["Værkstedsplads","Bevæg dig ind mellem lifte og arbejdsstationer."],
-    ["Serviceområde","Se værktøj og udstyr til bilens service."],
-    ["Motor og afslutning","Kom tæt på det tekniske arbejde og se værkstedet samlet."]
-  ],
-  barber: [
-    ["Ankomst","Se salonen udefra og nærm dig indgangen."],
-    ["Indgang","Træd ind i salonens velkomstområde."],
-    ["Barberstole","Se stolene og de vigtigste arbejdsstationer."],
-    ["Spejle og stationer","Bevæg dig forbi spejle og stylingpladser."],
-    ["Vask og pleje","Oplev området til hårvask og pleje."],
-    ["Salonen samlet","Få et samlet overblik over salonens indretning."]
-  ],
-  gym: [
-    ["Ankomst","Se træningsstedet udefra og nærm dig indgangen."],
-    ["Indgang","Træd ind i receptionen og velkomstområdet."],
-    ["Cardio","Se løbebånd og konditionsområdet."],
-    ["Styrketræning","Bevæg dig gennem maskiner og vægte."],
-    ["Frie vægte","Kom tæt på håndvægte og træningsstationer."],
-    ["Træningsgulvet","Få et samlet overblik over træningsmiljøet."]
-  ],
-  clothing: [
-    ["Ankomst","Se butikken udefra og nærm dig indgangen."],
-    ["Indgang","Træd ind i butikkens første udstillingsområde."],
-    ["Kollektioner","Se tøjstativer og udvalgte kollektioner."],
-    ["Udstilling","Bevæg dig gennem butikkens centrale område."],
-    ["Prøverum","Se prøverumsområdet og detaljerne."],
-    ["Butikken samlet","Få et samlet overblik over butikkens univers."]
-  ],
-  restaurant: [
-    ["Ankomst","Se restauranten udefra og nærm dig indgangen."],
-    ["Indgang","Træd ind i restaurantens velkomstområde."],
-    ["Spiseområde","Se borde og siddepladser i restauranten."],
-    ["Bar og servering","Bevæg dig forbi baren og serveringsområdet."],
-    ["Køkken","Kom tættere på køkkenets arbejdsområde."],
-    ["Gæsteoplevelsen","Få et samlet overblik over restaurantens atmosfære."]
-  ],
-  trade: [
-    ["Ankomst","Se virksomheden udefra og nærm dig arbejdsstedet."],
-    ["Indgang","Træd ind i værkstedet eller arbejdsområdet."],
-    ["Materialer","Se de materialer og løsninger arbejdet kræver."],
-    ["Arbejdsstation","Bevæg dig gennem det centrale arbejdsområde."],
-    ["Værktøj","Kom tæt på værktøjet og håndværket."],
-    ["Arbejdet samlet","Få et samlet overblik over virksomhedens arbejdsområde."]
-  ],
-  generic: [
-    ["Ankomst","Se virksomheden udefra og nærm dig indgangen."],
-    ["Indgang","Træd ind i virksomhedens velkomstområde."],
-    ["Hovedområde","Se det centrale område og dets vigtigste funktioner."],
-    ["Detaljer","Bevæg dig tættere på de vigtigste elementer."],
-    ["Arbejdsområde","Oplev området hvor virksomheden udfører sit arbejde."],
-    ["Helhedsindtryk","Få et samlet overblik over virksomhedens miljø."]
-  ]
-};
-function normalizeWalkthroughStages(value, journey) {
-  const fallback = WALKTHROUGH_STAGE_FALLBACKS[journey] || WALKTHROUGH_STAGE_FALLBACKS.generic;
-  return Array.from({ length: 6 }, (_, index) => {
-    const item = Array.isArray(value) ? value[index] : null;
-    const base = fallback[index];
-    return { title: str(item && item.title || base[0], 80), text: str(item && item.text || base[1], 240) };
-  });
-}
-
 function sanitizeSite(site, fallbackLanguage, businessContext='') {
   const meta = site.meta || {};
   const t = meta.theme || {};
@@ -253,7 +178,7 @@ function sanitizeSite(site, fallbackLanguage, businessContext='') {
       .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 50);
     if (!slug) return null;
     const clean = sanitizeSite({ meta: { title: str(page.title || slug, 120), language: out.meta.language, theme: out.meta.theme }, blocks: page.blocks }, out.meta.language);
-    const pageBlocks = clean.blocks.filter(block => block.type !== "threeD");
+    const pageBlocks = clean.blocks.filter(block => block.type !== "threeD" && block.type !== "garage3D");
     return { id: str(page.id, 40) || Math.random().toString(36).slice(2, 9), title: str(page.title || slug, 120), slug, blocks: pageBlocks };
   }).filter(Boolean);
   return out;
@@ -300,7 +225,7 @@ module.exports = async (req, res) => {
   } catch (_) {
     return res.status(503).json({ error: "Kunne ikke kontrollere din Supabase-session." });
   }
-  // Gemini is the required primary provider. Claude is a paid emergency fallback only.
+  // Gemini is the only configured AI provider.
   const body = req.body || {};
   const action = body.action;
   if (!["generate", "edit"].includes(action)) return res.status(400).json({ error: "Ukendt AI-handling." });
