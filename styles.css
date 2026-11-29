@@ -2306,3 +2306,23 @@ a{color:#5689d7}a:hover{color:#3f70bd}
 }
 .main .pw-build-empty-state h2{margin:0;color:#344258;font-size:1.2rem}
 .main .pw-build-empty-state p{max-width:38ch;margin:0;color:#8994a7;font-size:.86rem}
+
+
+/* Final component-level cleanup for remaining legacy pink/purple workspace accents. */
+.main .sd-new-pill{
+  background:#eaf2fc!important;color:#4d7fbd!important;border:1px solid #d9e5f3!important;
+}
+.main .pw-step.active span,.main .pw-step.done span{
+  background:linear-gradient(120deg,#5689d7,#7da7df)!important;color:#fff!important;
+}
+.main .pw-ai-avatar{
+  background:linear-gradient(135deg,#5689d7,#7da7df)!important;
+  box-shadow:0 5px 18px rgba(86,137,215,.18)!important;
+}
+.main .pw-build-progress i{
+  background:linear-gradient(90deg,#5689d7,#8bb2e4)!important;
+}
+.main .sd-hero-symbol{
+  background:#eaf2fc!important;color:#4d7fbd!important;border-color:#d9e5f3!important;
+}
+.main .pw-lead-table-wrap td:nth-child(3){color:#5689d7!important}
