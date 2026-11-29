@@ -81,7 +81,7 @@ const contracts = [
   ['unused local demo website generator and mock templates are removed', !app.includes('DemoAI') && !app.includes('smartSite') && !app.includes('const mk=') && !app.includes('const STYLES=')],
   ['Gemini concurrency limit falls through to the configured Claude fallback', ai.includes('activeGeminiRequests < MAX_GEMINI_CONCURRENCY') && ai.includes('else if (GEMINI_API_KEY)') && ai.includes('primaryError.status = 429') && ai.includes('websiteProvider = "claude-fallback"')],
   ['website provider metadata reports when Claude handled generation and chat', ai.includes('website: websiteProvider, conversation: conversationProvider') && !ai.includes('sceneDirector')],
-  ['procedural walkthrough has no external GLB loader or public model proxy', !app.includes('GLTFLoader') && !app.includes('/api/models?asset=') && !app.includes('data-model-src')],
+  ['procedural walkthrough has no external GLB loader or public model proxy', !app.includes('GLTFLoader') && !app.includes('/api/models?asset=') && !app.includes('data-model-src') && !app.includes('data-three-model')],
   ['one global smooth-scroll controller is used', app.split('new Lenis(').length === 2 && app.includes('lenis.on(\'scroll\',ScrollTrigger.update)')],
   ['one shared walkthrough renderer supports all industry journeys', app.includes("const makeWalkthrough=()=>") && app.includes('const cameraWaypoints=journey===') && app.includes('sampleCameraPath(p,0)') && app.includes('sampleCameraPath(p,1)') && app.includes("journey==='barber'") && app.includes("journey==='home'") && app.includes("journey==='clothing'") && app.includes("journey==='gym'") && app.includes("journey==='restaurant'") && app.includes("journey==='automotive'")],
   ['legacy flat split-hero design instruction removed', !ai.includes('For every new website, use the supplied PRIME WEBS visual reference')],
@@ -123,7 +123,7 @@ let failed = false;
 const architectureContracts = [
   ['generator creates exactly one homepage walkthrough and no subpage 3D scenes', ai.includes('exactly ONE continuous, scroll-driven Three.js walkthrough on the HOMEPAGE') && ai.includes('pageBlocks = clean.blocks.filter(block => block.type !== "threeD")') && app.includes('if(!isHome)return list.filter(b=>!b||b.type!==\'threeD\')')],
   ['legacy garage blocks are migrated into the single automotive walkthrough', app.includes("blocks.some(b=>b&&b.type==='garage3D')") && app.includes("blocks.filter(b=>!b||b.type!=='garage3D')") && !app.includes('data-pw-garage')],
-  ['industry enrichment does not download additional 3D model sets', app.includes("const curatedAsset=host.dataset.pwAsset||''") && app.includes('loader.load(modelUrl,gltf=>') && app.includes('loadedAssetRoot=model')===false && app.includes('loadedAssetRoot=assetRoot')],
+  ['industry enrichment does not download external 3D model sets', !app.includes('curatedAsset=') && !app.includes('loader.load(modelUrl') && !app.includes('loadedAssetRoot=model')],
   ['one shared walkthrough renderer supports the business journeys', app.includes('const makeWalkthrough=()=>') && app.includes('const cameraWaypoints=journey===') && app.includes('sampleCameraPath(p,0)') && app.includes('sampleCameraPath(p,1)')],
   ['redundant Claude 3D director has been removed', !app.includes('requestAnimationDirection(') && !app.includes('AI.animate(') && !fs.existsSync(path.join(root, 'api/animation.js'))],
   ['legacy garage markup, styling and runtime have been removed', !app.includes('garage3D:b=>') && !app.includes('data-pw-garage') && !app.includes('.pw-garage-experience{')],
