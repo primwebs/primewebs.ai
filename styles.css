@@ -2364,3 +2364,36 @@ a{color:#3478F6!important}a:hover{color:#2459A6!important}
  background:#FFFFFF!important;color:#172B4D!important;border-color:#D5E4F5!important;
 }
 .pv iframe,iframe.mobile,.sd-project-preview iframe{background:#FFFFFF!important}
+
+
+/* Build a Buddy final cleanup: enforce the approved baby-blue / blue palette
+   over legacy pink styles, including Lead Finder and every dashboard action. */
+:root{--ac:#3478F6!important}
+.sd-brand,.sd-brand span,.sd-brand-mark{color:#172B4D!important;text-shadow:none!important}
+.sd-brand-mark svg{display:block;width:42px;height:42px}
+.sd-welcome h1,.sd-dashboard .sd-welcome h1,.pw-lead-hero h1 em,
+.pw-lead-hero h1,.pw-lead-hero .pw-eyebrow,.pw-eyebrow,
+.pw-lead-table-wrap td:nth-child(3),.pw-lead-table-wrap td:nth-child(3) small{
+ color:#2868CF!important;text-shadow:none!important
+}
+.pw-lead-table-wrap td:nth-child(3) small{color:#647995!important}
+.sd-dashboard .sd-edit-project-btn,.sd-project-actions .sd-edit-project-btn,
+.sd-compose-send,.sd-compose-submit,.sd-send-btn,.pw-lead-search button,
+.pw-lead-save button,.pw-domain-head button,.pw-domain-add button,
+.pw-fin-actions button,.pw-fin-card button,.pw-studio-panel button.primary,
+.pw-finance-page button:not(.ghost),.pw-domains-page button:not(.ghost),
+.pw-leads-page button:not(.ghost),.pw-builder-page button:not(.ghost),
+button.btn:not(.ghost),.btn:not(.ghost),button[type=submit]{
+ background:#3478F6!important;background-image:none!important;
+ border-color:#3478F6!important;color:#FFFFFF!important;
+ box-shadow:0 3px 10px rgba(52,120,246,.13)!important
+}
+.sd-project-actions .sd-delete-project{background:#FFF1F2!important;color:#B42332!important;border-color:#F4C7CC!important}
+.sd-project-state i{background:#3478F6!important}
+.sd-project-card:hover{border-color:#9BC7FF!important}
+.sd-project-filter button.active,.pw-step.active,.pw-step.done{
+ background:#E4F0FF!important;color:#2868CF!important;border-color:#B9D5FA!important
+}
+.pw-step.active span,.pw-step.done span{background:#3478F6!important;color:#fff!important}
+.pw-lead-hero h1 em{font-style:normal}
+.sd-brand:hover{color:#2868CF!important}
