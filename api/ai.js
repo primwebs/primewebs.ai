@@ -95,7 +95,7 @@ async function callClaudeWebsite(task) {
     },
     body: JSON.stringify({
       model: ANTHROPIC_MODEL,
-      max_tokens: 8192,
+      max_tokens: 32768,
       system: CLAUDE_WEBSITE_SYSTEM,
       messages: [{ role: "user", content: task }]
     }),
@@ -428,7 +428,7 @@ module.exports = async (req, res) => {
               systemInstruction: { parts: [{ text: SYSTEM + "\\nReturn only a JSON object with keys site and reply." }] },
               contents: [{ role: "user", parts: [{ text: task }] }],
               // Gemini 3.8 removed temperature/topP/topK sampling parameters. Keep this config API-compatible.
-              generationConfig: { responseMimeType: "application/json", maxOutputTokens: 8192 }
+              generationConfig: { responseMimeType: "application/json", maxOutputTokens: 32768 }
             }),
             // One bounded attempt; no automatic retry storm against Gemini.
             signal: AbortSignal.timeout(280000)
@@ -437,6 +437,12 @@ module.exports = async (req, res) => {
           if (!upstream.ok) {
             const error = new Error(result && result.error && result.error.message || "Gemini afviste forespørgslen.");
             error.status = upstream.status;
+            throw error;
+          }
+          const candidate = (result.candidates || [])[0];
+          if (candidate && candidate.finishReason === "MAX_TOKENS") {
+            const error = new Error("Gemini afbrød hjemmesidens JSON, fordi outputgrænsen blev nået. Prøv igen; generatoren bruger nu en større outputgrænse.");
+            error.status = 502;
             throw error;
           }
           const raw = (result.candidates || []).flatMap(candidate => candidate.content && candidate.content.parts || []).map(part => part.text || "").join("\\n");
