@@ -2253,3 +2253,47 @@ a{color:#5689d7}a:hover{color:#3f70bd}
 @media(prefers-reduced-motion:reduce){
  .pw-scroll3d-sticky{scroll-behavior:auto}
 }
+
+
+/* PrimeWebs light blue workspace theme */
+:root,
+:root[data-theme="dark"],
+:root[data-theme="light"]{
+  --bg:#EAF3FF;
+  --sf:#FFFFFF;
+  --card:#FFFFFF;
+  --ink:#172B4D;
+  --mu:#647995;
+  --ln:#D5E4F5;
+  --ac:#3478F6;
+  --ai:#FFFFFF;
+  --so:#DCEBFF;
+  --gc:#3478F6;
+  --ni:#647995;
+  color-scheme:light;
+}
+body{background:var(--bg);color:var(--ink)}
+.side{background:#FFFFFF;border-color:#D5E4F5}
+.main{background:transparent}
+.card,.chat,table,.settings-card,.pw-builder-controls,.pw-builder-preview{background:#FFFFFF;border-color:#D5E4F5}
+.btn{background:#3478F6;border-color:#3478F6;color:#FFFFFF}
+.btn.ghost{background:#FFFFFF;color:#2459A6;border-color:#C8DCF5}
+.nv{color:#294365}
+.nv.on,.nv.kid[aria-current="page"]{background:#E4F0FF}
+.nv:hover:not(:disabled),.gh:hover{background:#F1F7FF}
+input,textarea,select{background:#F7FAFF;color:#172B4D;border-color:#D5E4F5}
+.m{background:#F0F6FF}
+.m.u{background:#3478F6;color:#FFFFFF}
+.badge,.dash-project-symbol,.dash-empty-symbol,.pricing-how-icon{background:#E1EEFF;color:#2868CF}
+.dash-hero{background:radial-gradient(ellipse at 88% 15%,rgba(255,255,255,.55),transparent 38%),linear-gradient(115deg,#D8E9FF 0%,#B9D7FF 54%,#9CC5FF 100%);border-color:#C5DDFF;color:#17345C;box-shadow:0 14px 34px rgba(52,120,246,.10)}
+.dash-hero h1{color:#17345C}
+.dash-hero p{color:#3E5F88}
+.dash-eyebrow{color:#2868CF}
+.dash-status-pill{background:rgba(255,255,255,.55);border-color:rgba(52,120,246,.18);color:#24518B}
+.dash-hero-mark{color:#3478F6}
+.dash-hero-mark span{color:#6CA5FF}
+.pricing-hero{background:radial-gradient(ellipse at 82% 20%,rgba(255,255,255,.6),transparent 34%),linear-gradient(115deg,#DDEEFF 0%,#C7E0FF 54%,#A9CEFF 100%);border-color:#C5DDFF;color:#17345C}
+.pricing-hero h1{color:#17345C}
+.pricing-hero p{color:#3E5F88}
+.pricing-eyebrow,.pricing-hero-points{color:#2868CF}
+.pw-builder-top{background:#FFFFFF;border-color:#D5E4F5;color:#172B4D}
