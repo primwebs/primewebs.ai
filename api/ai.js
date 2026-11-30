@@ -156,7 +156,7 @@ function normalizeLanguage(value, fallback) {
 function classifyBusinessJourney(description) {
   const value = String(description || "").toLowerCase();
   if (/barber|barbershop|barber shop|barber[ií]a|barbero|peluquer[ií]a|peluquero|frisør|frisørsalon|hairdresser|hair salon|hårsalon/.test(value)) return "barber";
-  if (/clothing|fashion|tøjshop|tøjbutik|modebutik|tienda de ropa|ropa|moda|boutique|apparel|garment|fashion store|clothing store|retail/.test(value)) return "clothing";
+  if (/clothing|fashion|tøjshop|tøjbutik|modebutik|tienda de ropa|(?:^|[^a-z])ropa(?:$|[^a-z])|moda|boutique|apparel|garment|fashion store|clothing store|retail/.test(value)) return "clothing";
   if (/fitnesscenter|fitness centre|fitness|gym|gimnasio|entrenamiento|entrenador personal|sport|træning|yoga|pilates|personal trainer|personlig træner/.test(value)) return "gym";
   if (/restaurant|restaurante|cafe|café|cafeter[ií]a|hotel|hospitality|food|comida|bistro|bistr[oó]|takeaway/.test(value)) return "restaurant";
   // Trade terms are checked before automotive: "carpenter" must never match "car".
@@ -322,7 +322,7 @@ function sanitizeSite(site, fallbackLanguage, businessContext='') {
     const isEnglish = out.meta.language === "en";
     const title = isEnglish ? "Experience the business in 3D" : "Oplev virksomheden i 3D";
     const text = isEnglish ? "Explore the business in one immersive 3D scene as you scroll." : "Oplev virksomheden i én sammenhængende 3D-scene, mens du scroller.";
-    firstThreeD = { id: "pw-3d-" + Math.random().toString(36).slice(2, 9), type: "threeD", title, text, shape: "walkthrough", journey: defaultJourney, color: out.meta.theme.accent || "#F53394", scrollMode: true };
+    firstThreeD = { id: "pw-3d-" + Math.random().toString(36).slice(2, 9), type: "threeD", title, text, shape: "walkthrough", journey: defaultJourney, color: out.meta.theme.accent || "#F53394", scrollMode: true, stages: normalizeWalkthroughStages([], defaultJourney) };
     const heroIndex = out.blocks.findIndex(block => block.type === "hero");
     out.blocks.splice(heroIndex >= 0 ? heroIndex + 1 : 0, 0, firstThreeD);
   } else {
@@ -481,3 +481,4 @@ module.exports = async (req, res) => {
 };
 
 module.exports.classifyBusinessJourney = classifyBusinessJourney;
+module.exports.normalizeWalkthroughStages = normalizeWalkthroughStages;
