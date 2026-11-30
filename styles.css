@@ -2397,3 +2397,60 @@ button.btn:not(.ghost),.btn:not(.ghost),button[type=submit]{
 .pw-step.active span,.pw-step.done span{background:#3478F6!important;color:#fff!important}
 .pw-lead-hero h1 em{font-style:normal}
 .sd-brand:hover{color:#2868CF!important}
+
+
+/* Correct Build a Buddy brand lockup: mascot beside the wordmark.
+   Explicitly disable the legacy pseudo-element that rendered the old P. */
+.sd-brand{
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:10px!important;
+  white-space:nowrap!important;
+  height:46px!important;
+  line-height:1!important;
+}
+.sd-brand-mark{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  flex:0 0 42px!important;
+  width:42px!important;
+  height:42px!important;
+  min-width:42px!important;
+  margin:0!important;
+  padding:0!important;
+  overflow:visible!important;
+  background:transparent!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  transform:none!important;
+  font-size:0!important;
+}
+.sd-brand-mark:before,
+.sd-brand-mark::before{
+  content:none!important;
+  display:none!important;
+}
+.sd-brand-mark svg{
+  display:block!important;
+  width:42px!important;
+  height:42px!important;
+  max-width:42px!important;
+  flex:0 0 42px!important;
+  transform:none!important;
+}
+.sd-brand>span:last-child{
+  display:block!important;
+  flex:0 0 auto!important;
+  margin:0!important;
+  padding:0!important;
+  line-height:1!important;
+  white-space:nowrap!important;
+}
+@media(max-width:700px){
+  .sd-brand{height:42px!important;margin:0 0 10px!important}
+  .sd-brand-mark,.sd-brand-mark svg{width:36px!important;height:36px!important;min-width:36px!important;flex-basis:36px!important}
+}
