@@ -2297,3 +2297,70 @@ input,textarea,select{background:#F7FAFF;color:#172B4D;border-color:#D5E4F5}
 .pricing-hero p{color:#3E5F88}
 .pricing-eyebrow,.pricing-hero-points{color:#2868CF}
 .pw-builder-top{background:#FFFFFF;border-color:#D5E4F5;color:#172B4D}
+
+
+/* Final brand palette override: baby blue across every workspace and builder surface.
+   This intentionally comes after legacy theme blocks so old pink !important rules cannot win. */
+:root,:root[data-theme="dark"],:root[data-theme="light"]{
+ --bg:#EAF3FF!important;--sf:#FFFFFF!important;--card:#FFFFFF!important;
+ --ink:#172B4D!important;--mu:#647995!important;--ln:#D5E4F5!important;
+ --ac:#3478F6!important;--ai:#FFFFFF!important;--so:#DCEBFF!important;
+ --gc:#3478F6!important;--ni:#647995!important;color-scheme:light!important;
+}
+html,body,#app,.shell,.main{background:#EAF3FF!important;color:#172B4D!important}
+.side,.side.sd-sidebar,.sd-sidebar{background:#FFFFFF!important;color:#172B4D!important;border-color:#D5E4F5!important}
+.card,.chat,.msgs,.chips,.block-editor-card,.settings-card,.pw-builder-controls,
+.pw-builder-preview,.sd-compose,.sd-project-card,.sd-project-card-foot,
+.sd-help-grid,.sd-learning-grid,.sd-help-card,.pw-invoice-compose,.pw-invoice-side{
+ background:#FFFFFF!important;color:#172B4D!important;border-color:#D5E4F5!important;
+}
+button.btn,.btn,.sd-btn,.sd-primary-btn,.sd-compose-submit,.sd-send-btn,
+button[type=submit],.pw-builder-top button,.ed button.primary{
+ background:#3478F6!important;border-color:#3478F6!important;color:#FFFFFF!important;
+ box-shadow:0 3px 10px rgba(52,120,246,.13)!important;
+}
+button.btn.ghost,.btn.ghost,.sd-help-card button.btn.ghost,.chip,
+.sd-compose-add,.sd-project-filter button.active,.pw-secondary-btn{
+ background:#EAF3FF!important;color:#2868CF!important;border-color:#C8DCF5!important;
+ box-shadow:none!important;
+}
+.nv,.nv:not(.on),.sd-side-link{color:#294365!important}
+.nv.on,.nv.kid[aria-current=page],.sd-side-link.active{
+ background:#E4F0FF!important;color:#2868CF!important;box-shadow:inset 3px 0 0 #3478F6!important;
+}
+.nv:hover:not(:disabled),.gh:hover,.sd-side-link:hover{background:#F1F7FF!important;color:#2868CF!important}
+input,textarea,select,.sd-compose textarea,.sd-project-search,.sd-project-search input,
+.ed input,.ed textarea,.ed select{
+ background:#F7FAFF!important;color:#172B4D!important;border-color:#D5E4F5!important;
+}
+.m{background:#F0F6FF!important;color:#294365!important}
+.m.u{background:#3478F6!important;color:#FFFFFF!important}
+.badge,.ct,.dash-project-symbol,.dash-empty-symbol,.pricing-how-icon,.sd-hero-symbol,
+.sd-compose-add,.pw-builder-top,.pw-invoice-status{
+ background:#E1EEFF!important;color:#2868CF!important;border-color:#C8DCF5!important;
+}
+.dash-hero,.pricing-hero,.pw-lead-hero,.sd-page-hero{
+ background:linear-gradient(120deg,#DDEEFF 0%,#C7E0FF 55%,#B5D6FF 100%)!important;
+ border-color:#C5DDFF!important;color:#17345C!important;box-shadow:none!important;
+}
+.dash-hero h1,.dash-hero p,.pricing-hero h1,.pricing-hero p,
+.sd-page-hero h1,.sd-page-hero p{color:#24466F!important}
+.dash-eyebrow,.dash-section-kicker,.pricing-eyebrow,.pricing-hero-points,
+.pw-eyebrow,.sd-eyebrow,.sd-section-kicker,.logo{color:#3478F6!important}
+.dash-kpi-accent,.bar2{background:linear-gradient(90deg,#3478F6,#9BC7FF)!important}
+.pricing-featured{border-color:#3478F6!important;box-shadow:0 10px 28px rgba(52,120,246,.12)!important}
+.pricing-popular,.pw-info-note,.pw-inline-note,.pw-method,.pw-live-pill{
+ background:#EAF3FF!important;color:#4D6F98!important;border-color:#D5E4F5!important;
+}
+.sd-welcome h1{color:#24466F!important}
+.sd-compose textarea,.sd-compose textarea:focus{background:#FFFFFF!important;color:#172B4D!important}
+.sd-project-card-foot strong{color:#172B4D!important}
+.sd-project-card-foot small{color:#647995!important}
+.sd-project-filter button{color:#647995!important}
+.sd-project-filter button.active{background:#EAF3FF!important;color:#2868CF!important}
+a{color:#3478F6!important}a:hover{color:#2459A6!important}
+:focus-visible{outline:3px solid #8BBEFF!important;outline-offset:2px!important}
+.ed,.ed .chat,.ed .msgs,.ed .chips,.ed .block-editor-card{
+ background:#FFFFFF!important;color:#172B4D!important;border-color:#D5E4F5!important;
+}
+.pv iframe,iframe.mobile,.sd-project-preview iframe{background:#FFFFFF!important}
