@@ -22,5 +22,6 @@
     "api/ai.js": {
       "maxDuration": 300
     }
-  }
+  },
+  "fluid": true
 }
