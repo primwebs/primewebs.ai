@@ -28,6 +28,7 @@ const models = fs.readFileSync(path.join(root, 'api/models.js'), 'utf8');
 const { classifyBusinessJourney } = require(path.join(root, 'api/ai.js'));
 const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const styles = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
+const vercel = fs.readFileSync(path.join(root, 'vercel.json'), 'utf8');
 
 const contracts = [
   ['generator has one homepage walkthrough and no subpage 3D contradiction', ai.includes('Subpages must contain ZERO threeD blocks') && !ai.includes('Every new homepage and every generated subpage') && ai.includes('pageBlocks = clean.blocks.filter(block => block.type !== "threeD")')],
@@ -76,9 +77,9 @@ const contracts = [
   ['Gemini is primary while Claude can generate when Gemini is unavailable', ai.includes('if (!GEMINI_API_KEY && !ANTHROPIC_API_KEY)') && ai.includes('websiteProvider = "claude-fallback"') && ai.includes('conversationProvider = websiteProvider') && ai.includes('Claude is a paid emergency fallback only')],
   ['Claude fallback handles unavailable Gemini model endpoints but not invalid credentials', ai.includes('return !status || [404, 408, 429, 500, 502, 503, 504].includes(status)') && !ai.includes('[401, 403, 404, 408')],
   ['3D walkthrough has one canonical client-side invariant pass per generate/edit flow', !app.includes('function ensureIndustry3D(') && !app.includes('enrichIndustryModels(') && app.includes('enforceImmersiveInvariants(site,promptText)') && app.includes("enforceImmersiveInvariants(r.site,[p.name,t].join(' '))")],
-  ['Gemini timeout leaves time for Claude fallback inside the AI function budget', ai.includes('AbortSignal.timeout(25000)') && ai.includes('AbortSignal.timeout(28000)')],
+  ['long AI provider timeouts match the Fluid Compute function budget', (ai.match(/AbortSignal\\.timeout\\(260000\\)/g) || []).length === 2 && vercel.includes('"maxDuration": 300') && vercel.includes('"fluid": true')],
   ['Supabase server-side session verification has a hard timeout before provider calls', ai.includes('signal: AbortSignal.timeout(5000)')],
-  ['AI browser requests have a bounded total deadline and bounded auth refresh', app.includes('const deadline=Date.now()+58000') && app.includes('signal:controller.signal') && app.includes('Math.min(8000,remaining)') && app.includes('AI-generatoren brugte for lang tid')],
+  ['AI browser requests allow long generation and bound login refresh', app.includes('const deadline=Date.now()+58000') && app.includes('setTimeout(()=>controller.abort(),290000)') && app.includes('signal:controller.signal') && app.includes('Math.min(8000,remaining)') && app.includes('AI-generatoren brugte for lang tid')],
   ['unused local demo website generator and mock templates are removed', !app.includes('DemoAI') && !app.includes('smartSite') && !app.includes('const mk=') && !app.includes('const STYLES=')],
   ['Gemini concurrency limit falls through to the configured Claude fallback', ai.includes('activeGeminiRequests < MAX_GEMINI_CONCURRENCY') && ai.includes('else if (GEMINI_API_KEY)') && ai.includes('primaryError.status = 429') && ai.includes('websiteProvider = "claude-fallback"')],
   ['website provider metadata reports when Claude handled generation and chat', ai.includes('website: websiteProvider, conversation: conversationProvider') && !ai.includes('sceneDirector')],
