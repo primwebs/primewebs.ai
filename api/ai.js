@@ -99,7 +99,7 @@ async function callClaudeWebsite(task) {
       system: CLAUDE_WEBSITE_SYSTEM,
       messages: [{ role: "user", content: task }]
     }),
-    signal: AbortSignal.timeout(260000)
+    signal: AbortSignal.timeout(280000)
   });
   const result = await upstream.json().catch(() => ({}));
   if (!upstream.ok) {
@@ -431,7 +431,7 @@ module.exports = async (req, res) => {
               generationConfig: { responseMimeType: "application/json", maxOutputTokens: 8192 }
             }),
             // One bounded attempt; no automatic retry storm against Gemini.
-            signal: AbortSignal.timeout(260000)
+            signal: AbortSignal.timeout(280000)
           });
           const result = await upstream.json().catch(() => ({}));
           if (!upstream.ok) {
