@@ -1594,8 +1594,8 @@ async function generate(){
   const promptLanguage=String(f.lang||'').trim();
   const promptTextForLanguage=String(f.desc||'');
   const websiteLanguage=promptLanguage||(
-    /\\b(in english|english[- ]language|write (?:the )?(?:website|site|content) in english|make (?:the )?(?:website|site) in english)\\b/i.test(promptTextForLanguage) ||
-    /\\b(the|and|for|with|your|website|business|services|contact|about|home|book|create|build|make|please|need|want)\\b/i.test(promptTextForLanguage)
+    /\b(in english|english[- ]language|write (?:the )?(?:website|site|content) in english|make (?:the )?(?:website|site) in english)\b/i.test(promptTextForLanguage) ||
+    /\b(the|and|for|with|your|website|business|services|contact|about|home|book|create|build|make|please|need|want)\b/i.test(promptTextForLanguage)
       ? 'English' : 'Dansk'
   );
   if(!f.name.trim()){S.err='Skriv et navn til projektet.';return render()}
