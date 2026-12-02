@@ -1697,7 +1697,7 @@ document.addEventListener('click',e=>{
 
   if(a==='list'){S.view='dash';S.del=null}
   else if(a==='new'){S.view='new';S.err=''}
-  else if(a==='del'){Projects.save(Projects.all().filter(p=>String(p.id)!==String(id)));if(window.PWDB&&window.PWDB.deleteProject)window.PWDB.deleteProject(id).catch(err=>banner('Projektet kunne ikke slettes i skyen: '+err.message));if(String(S.id)===String(id)){S.id=null;Storage.set('pw.activeProject',null)}S.del=null;banner('Project deleted from your workspace.')}
+  else if(a==='del'){(async()=>{try{if(window.PWDB&&window.PWDB.deleteProject)await window.PWDB.deleteProject(id);Projects.save(Projects.all().filter(p=>String(p.id)!==String(id)));if(String(S.id)===String(id)){S.id=null;Storage.set('pw.activeProject',null)}S.del=null;banner('Project deleted from your workspace.')}catch(err){banner('Projektet kunne ikke slettes: '+String(err&&err.message||'Prøv igen.'))}render()})();return}
   else if(a==='undo'||a==='redo')hist(a);
   else if(a==='dev')S.device=b.dataset.d;
   render();
