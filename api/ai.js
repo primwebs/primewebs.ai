@@ -232,8 +232,17 @@ const WALKTHROUGH_STAGE_FALLBACKS = {
     ["Helhedsindtryk","Få et samlet overblik over virksomhedens miljø."]
   ]
 };
-function normalizeWalkthroughStages(value, journey) {
-  const fallback = WALKTHROUGH_STAGE_FALLBACKS[journey] || WALKTHROUGH_STAGE_FALLBACKS.generic;
+function normalizeWalkthroughStages(value, journey, language) {
+  const fallback = language === "en"
+    ? [
+        ["Arrival", "View the business from outside and approach the entrance."],
+        ["Entrance", "Step inside the welcome area."],
+        ["Main area", "Explore the central area and its key features."],
+        ["Details", "Move closer to the most important elements."],
+        ["Work area", "Explore where the business carries out its work."],
+        ["The full experience", "Take in the complete business environment."]
+      ]
+    : (WALKTHROUGH_STAGE_FALLBACKS[journey] || WALKTHROUGH_STAGE_FALLBACKS.generic);
   return Array.from({ length: 6 }, (_, index) => {
     const item = Array.isArray(value) ? value[index] : null;
     const base = fallback[index];
@@ -299,7 +308,7 @@ function sanitizeSite(site, fallbackLanguage, businessContext='') {
       const modelData = !isWalkthrough && typeof b.modelData === "string" && /^data:model\/(gltf-binary|gltf\+json);base64,/i.test(b.modelData) && b.modelData.length <= 2800000 ? b.modelData : "";
       const modelUrl = !isWalkthrough && typeof b.modelUrl === "string" && /^https:\/\/dl\.polyhaven\.org\//i.test(b.modelUrl) ? str(b.modelUrl, 1000) : "";
       const modelAsset = !isWalkthrough && ["barber-chair","barber-pole","salon-styling-chair","shampoo-backwash-unit","car","executive-sedan","grand-tourer","realistic-muscle-coupe","v12-grand-coupe","muscle-coupe","double-garage","car-lift","rolling-tool-chest","hydraulic-floor-jack","wheel-balancer","garage-workbench","engine-hoist","mechanic-creeper","v8-engine","alloy-wheel"].includes(b.modelAsset) ? b.modelAsset : "";
-      const stages = normalizeWalkthroughStages(b.stages, journey);
+      const stages = normalizeWalkthroughStages(b.stages, journey, out.meta.language);
       out.blocks.push({ id, type: "threeD", title: str(b.title || "Oplev det i 3D", 160), text: str(b.text || "", 500), shape, journey, color, scrollMode: b.scrollMode === true, stages, modelData, modelUrl, modelAsset, modelProvider: modelAsset ? "vinish.dev" : (modelUrl ? "Poly Haven" : ""), modelLicense: modelAsset ? "CC BY 4.0" : (modelUrl ? "CC0" : ""), modelFormat: b.modelFormat === "gltf" ? "gltf" : "glb", modelName: str(b.modelName || "", 120) });
     } else if (b.type === "booking") {
       out.blocks.push({ id, type: "booking", title: str(b.title || "Book en tid", 160), text: str(b.text || "Vælg en ydelse og ønsket tidspunkt.", 600), cta: str(b.cta || "Book en tid", 80) });
