@@ -1589,6 +1589,15 @@ async function generate(){
   // One build at a time. Never let optional image or cloud services hold the UI open.
   if(S.busy)return;
   const f=S.form;
+  // Respect an explicit language choice; otherwise infer the prompt language.
+  // This prevents the old Danish form default from overriding English requests.
+  const promptLanguage=String(f.lang||'').trim();
+  const promptTextForLanguage=String(f.desc||'');
+  const websiteLanguage=promptLanguage||(
+    /\\b(in english|english[- ]language|write (?:the )?(?:website|site|content) in english|make (?:the )?(?:website|site) in english)\\b/i.test(promptTextForLanguage) ||
+    /\\b(the|and|for|with|your|website|business|services|contact|about|home|book|create|build|make|please|need|want)\\b/i.test(promptTextForLanguage)
+      ? 'English' : 'Dansk'
+  );
   if(!f.name.trim()){S.err='Skriv et navn til projektet.';return render()}
   if(!String(f.desc||'').trim()){S.err='Beskriv først hjemmesiden, du vil bygge.';return render()}
   if(Credits.balance()<Credits.cost.generate){S.err='Du har ikke nok credits.';return render()}
@@ -1597,7 +1606,7 @@ async function generate(){
     const result=await AI.generate({
       name:f.name.trim(),description:f.desc.trim(),style:f.style,industry:f.ind||'',
       city:(f.city||'').trim(),services:(f.svc||'').trim(),tone:f.tone||'Professionel',
-      language:f.lang||'Dansk',color:f.color||'',background:f.background||'',
+      language:websiteLanguage,color:f.color||'',background:f.background||'',
       phone:(f.phone||'').trim()||(f.desc.match(RX_TEL)||[''])[0].trim()||Settings.get().phone,
       email:(f.email||'').trim()||(f.desc.match(RX_MAIL)||[''])[0]||Settings.get().email
     });
@@ -1606,7 +1615,7 @@ async function generate(){
     }
     const site=result.site;
     site.meta=site.meta&&typeof site.meta==='object'?site.meta:{};
-    site.meta.language=({Dansk:'da',English:'en',Español:'es',Deutsch:'de',Français:'fr'})[f.lang||'Dansk']||'da';
+    site.meta.language=({Dansk:'da',English:'en',Español:'es',Deutsch:'de',Français:'fr'})[websiteLanguage]||'da';
     const promptText=[f.name,f.desc,f.ind,f.svc].filter(Boolean).join(' ');
 
     // Keep the 3D/business structure valid before optional media enrichment.
