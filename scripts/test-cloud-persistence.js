@@ -12,11 +12,18 @@ const newId = '44444444-4444-4444-8444-444444444444';
 
 const tables = {
   profiles: [{ id: userId, email: 'owner@test.invalid', role: 'owner' }],
-  projects: [{
-    id: cloudId, user_id: userId, name: 'Cloud project', status: 'draft',
-    site: { blocks: [] }, history: [], future: [], chat: [],
-    created_at: '2026-11-26T20:00:00Z', updated_at: '2026-11-26T20:00:00Z'
-  }],
+  projects: [
+    {
+      id: cloudId, user_id: userId, name: 'Cloud project', status: 'draft',
+      site: { blocks: [] }, history: [], future: [], chat: [],
+      created_at: '2026-11-26T20:00:00Z', updated_at: '2026-11-26T20:00:00Z'
+    },
+    {
+      id: '66666666-6666-4666-8666-666666666666', user_id: userId, name: 'Cloud project', status: 'draft',
+      site: { blocks: [] }, history: [], future: [], chat: [],
+      created_at: '2026-11-26T20:00:00Z', updated_at: '2026-11-26T20:00:00Z'
+    }
+  ],
   customers: [],
   user_settings: [{ user_id: userId, settings: { finance: [], leads: [], images: {} } }],
   credit_accounts: [{ user_id: userId, balance: 50, unlimited: false }],
@@ -42,17 +49,7 @@ const client = {
     const query = {
       filters: [], action: 'select',
       select() { if(this.action!=='delete')this.action = 'select'; return this; },
-      eq(key, value) {
-        if (this.action === 'delete') {
-          const rows = tables[table] || [];
-          for (let i = rows.length - 1; i >= 0; i--) {
-            if (rows[i][key] === value) rows.splice(i, 1);
-          }
-          return this;
-        }
-        this.filters.push([key, value]);
-        return this;
-      },
+      eq(key, value) { this.filters.push([key, value]); return this; },
       maybeSingle() {
         const row = (tables[table] || []).find(item => this.filters.every(([key, value]) => item[key] === value)) || null;
         return Promise.resolve({ data: row, error: null });
@@ -68,13 +65,20 @@ const client = {
         return Promise.resolve({ error: null });
       },
       delete() { this.action = 'delete'; return this; },
-      in(key, values) { return Promise.resolve({ error: null }); },
+      in(key, values) { this.filters.push([key, values, 'in']); return this; },
       maybeSingle() {
         const data = (tables[table] || []).find(item => this.filters.every(([key, value]) => item[key] === value)) || null;
         return Promise.resolve({ data, error: null });
       },
       then(resolve, reject) {
-        const data = (tables[table] || []).filter(item => this.filters.every(([key, value]) => item[key] === value));
+        const matches = item => this.filters.every(([key, value, op]) => op === 'in' ? value.includes(item[key]) : item[key] === value);
+        const rows = tables[table] || [];
+        if (this.action === 'delete') {
+          const removed = rows.filter(matches);
+          for (let i = rows.length - 1; i >= 0; i--) if (matches(rows[i])) rows.splice(i, 1);
+          return Promise.resolve({ data: removed.map(row => ({ id: row.id })), error: null, count: removed.length }).then(resolve, reject);
+        }
+        const data = rows.filter(matches);
         return Promise.resolve({ data, error: null }).then(resolve, reject);
       }
     };
