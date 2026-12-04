@@ -242,13 +242,11 @@
       if(!state.client||!state.user)throw new Error('Log ind igen.');
       const task=state.writeQueue.catch(()=>{}).then(async()=>{
         state.writeError=null;window.__pwCloudError=null;
-        const {error}=await state.client.from('projects').delete().eq('id',String(id));
+        const {data:deletedRows,error}=await state.client.from('projects').delete({count:'exact'}).eq('id',String(id)).select('id');
         if(error)throw error;
-        const {data:stillThere,error:verifyError}=await state.client.from('projects').select('id').eq('id',String(id)).maybeSingle();
-        if(verifyError)throw verifyError;
-        if(stillThere)throw new Error('Supabase did not remove this project. Check the projects table DELETE policy (RLS) for the signed-in user.');
+        if(!Array.isArray(deletedRows)||deletedRows.length===0)throw new Error('Supabase deleted 0 rows. The project is not owned by the signed-in account or the projects DELETE policy is blocking it. No local copy was removed.');
         state.lastProjects=state.lastProjects.filter(x=>String(x)!==String(id));
-        return true;
+        return {deleted:true,count:deletedRows.length};
       });
       state.writeQueue=task.catch(e=>{
         state.writeError=e;
