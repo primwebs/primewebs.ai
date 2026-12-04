@@ -244,6 +244,9 @@
         state.writeError=null;window.__pwCloudError=null;
         const {error}=await state.client.from('projects').delete().eq('id',String(id));
         if(error)throw error;
+        const {data:stillThere,error:verifyError}=await state.client.from('projects').select('id').eq('id',String(id)).maybeSingle();
+        if(verifyError)throw verifyError;
+        if(stillThere)throw new Error('Supabase did not remove this project. Check the projects table DELETE policy (RLS) for the signed-in user.');
         state.lastProjects=state.lastProjects.filter(x=>String(x)!==String(id));
         return true;
       });
