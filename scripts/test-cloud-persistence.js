@@ -41,14 +41,14 @@ const client = {
   from(table) {
     const query = {
       filters: [], action: 'select',
-      select() { this.action = 'select'; return this; },
+      select() { if(this.action!=='delete')this.action = 'select'; return this; },
       eq(key, value) {
         if (this.action === 'delete') {
           const rows = tables[table] || [];
           for (let i = rows.length - 1; i >= 0; i--) {
             if (rows[i][key] === value) rows.splice(i, 1);
           }
-          return Promise.resolve({ error: null });
+          return this;
         }
         this.filters.push([key, value]);
         return this;
@@ -69,6 +69,10 @@ const client = {
       },
       delete() { this.action = 'delete'; return this; },
       in(key, values) { return Promise.resolve({ error: null }); },
+      maybeSingle() {
+        const data = (tables[table] || []).find(item => this.filters.every(([key, value]) => item[key] === value)) || null;
+        return Promise.resolve({ data, error: null });
+      },
       then(resolve, reject) {
         const data = (tables[table] || []).filter(item => this.filters.every(([key, value]) => item[key] === value));
         return Promise.resolve({ data, error: null }).then(resolve, reject);
