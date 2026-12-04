@@ -242,10 +242,20 @@
       if(!state.client||!state.user)throw new Error('Log ind igen.');
       const task=state.writeQueue.catch(()=>{}).then(async()=>{
         state.writeError=null;window.__pwCloudError=null;
-        const {data:deletedRows,error}=await state.client.from('projects').delete({count:'exact'}).eq('id',String(id)).select('id');
+        const columns='id,user_id,name,status,domain,plan,site,history,future,chat';
+        const {data:target,error:targetError}=await state.client.from('projects').select(columns).eq('id',String(id)).eq('user_id',state.user.id).maybeSingle();
+        if(targetError)throw targetError;
+        if(!target)throw new Error('Projektet blev ikke fundet i din cloud-konto. Genindlæs projektlisten, før du prøver igen.');
+        const contentKey=row=>JSON.stringify([row.name||'',row.status||'draft',row.domain||null,row.plan||null,row.site||{},row.history||[],row.future||[],row.chat||[]]);
+        const key=contentKey(target);
+        const {data:candidates,error:listError}=await state.client.from('projects').select(columns).eq('user_id',state.user.id).eq('name',target.name);
+        if(listError)throw listError;
+        const ids=(candidates||[]).filter(row=>contentKey(row)===key).map(row=>String(row.id));
+        if(!ids.includes(String(id)))throw new Error('Projektets cloud-kopi kunne ikke bekræftes. Ingen projekter blev slettet.');
+        const {data:deletedRows,error}=await state.client.from('projects').delete({count:'exact'}).in('id',ids).eq('user_id',state.user.id).select('id');
         if(error)throw error;
-        if(!Array.isArray(deletedRows)||deletedRows.length===0)throw new Error('Supabase deleted 0 rows. The project is not owned by the signed-in account or the projects DELETE policy is blocking it. No local copy was removed.');
-        state.lastProjects=state.lastProjects.filter(x=>String(x)!==String(id));
+        if(!Array.isArray(deletedRows)||deletedRows.length!==ids.length)throw new Error('Supabase bekræftede ikke sletning af alle identiske kopier. Genindlæs projektlisten, før du prøver igen.');
+        state.lastProjects=state.lastProjects.filter(x=>!ids.includes(String(x)));
         return {deleted:true,count:deletedRows.length};
       });
       state.writeQueue=task.catch(e=>{
