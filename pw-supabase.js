@@ -245,6 +245,7 @@
         const {error}=await state.client.from('projects').delete().eq('id',String(id));
         if(error)throw error;
         state.lastProjects=state.lastProjects.filter(x=>String(x)!==String(id));
+        return true;
       });
       state.writeQueue=task.catch(e=>{
         state.writeError=e;
