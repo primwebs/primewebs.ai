@@ -1726,7 +1726,6 @@ document.addEventListener('click',e=>{
   else if(a==='del'){
     const project=Projects.all().find(p=>String(p.id)===String(id));
     if(!project){banner('Project not found. Refresh the dashboard and try again.');return render()}
-    if(!window.confirm('Delete "'+String(project.name||'this project')+'" permanently? This cannot be undone.'))return;
     deleteWorkspaceProject(id);
     return;
   }
