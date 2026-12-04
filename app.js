@@ -1687,6 +1687,20 @@ async function send(t){
 }
 async function hist(a){upd(S.id,q=>{const from=a==='undo'?q.history:q.future,to=a==='undo'?q.future:q.history;if(!from.length)return;to.push(q.site);q.site=from.pop()});if(window.PWDB&&window.PWDB.flush){try{await window.PWDB.flush()}catch(e){banner('Versionen er ændret lokalt, men cloud-sync fejlede.')}}}
 
+async function deleteWorkspaceProject(id){
+  try{
+    if(window.PWDB&&typeof window.PWDB.deleteProject==='function')await window.PWDB.deleteProject(id);
+    const remaining=Projects.all().filter(p=>String(p.id)!==String(id));
+    Projects.save(remaining);
+    if(String(S.id)===String(id)){S.id=null;Storage.set('pw.activeProject',null)}
+    S.del=null;
+    banner('Project deleted successfully.');
+  }catch(error){
+    banner('Could not delete the project. It has been kept in your workspace. '+(error&&error.message||'Please try again.'));
+  }
+  render();
+}
+
 document.addEventListener('click',e=>{
   const target=e.target&&e.target.nodeType===1?e.target:e.target&&e.target.parentElement;
   const b=target&&target.closest&&target.closest('[data-act]');
@@ -1706,7 +1720,13 @@ document.addEventListener('click',e=>{
 
   if(a==='list'){S.view='dash';S.del=null}
   else if(a==='new'){S.view='new';S.err=''}
-  else if(a==='del'){Projects.save(Projects.all().filter(p=>String(p.id)!==String(id)));if(window.PWDB&&window.PWDB.deleteProject)window.PWDB.deleteProject(id).catch(err=>banner('Projektet kunne ikke slettes i skyen: '+err.message));if(String(S.id)===String(id)){S.id=null;Storage.set('pw.activeProject',null)}S.del=null;banner('Project deleted from your workspace.')}
+  else if(a==='del'){
+    const project=Projects.all().find(p=>String(p.id)===String(id));
+    if(!project){banner('Project not found. Refresh the dashboard and try again.');return render()}
+    if(!window.confirm('Delete "'+String(project.name||'this project')+'" permanently? This cannot be undone.'))return;
+    deleteWorkspaceProject(id);
+    return;
+  }
   else if(a==='undo'||a==='redo')hist(a);
   else if(a==='dev')S.device=b.dataset.d;
   render();
