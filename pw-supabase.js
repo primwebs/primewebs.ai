@@ -242,25 +242,31 @@
       if(!state.client||!state.user)throw new Error('Log ind igen.');
       const task=state.writeQueue.catch(()=>{}).then(async()=>{
         state.writeError=null;window.__pwCloudError=null;
+        const isOwner=state.profile?.role==='owner';
         const columns='id,user_id,name,status,domain,plan,site,history,future,chat';
-        const {data:target,error:targetError}=await state.client.from('projects').select(columns).eq('id',String(id)).eq('user_id',state.user.id).maybeSingle();
+        let targetQuery=state.client.from('projects').select(columns).eq('id',String(id));
+        // Owner accounts may manage client projects. Let Supabase RLS decide
+        // whether this owner can see the requested row; regular users stay scoped.
+        if(!isOwner)targetQuery=targetQuery.eq('user_id',state.user.id);
+        const {data:target,error:targetError}=await targetQuery.maybeSingle();
         if(targetError)throw targetError;
         if(!target)throw new Error('Projektet blev ikke fundet i din cloud-konto. Genindlæs projektlisten, før du prøver igen.');
         const contentKey=row=>JSON.stringify([row.name||'',row.status||'draft',row.domain||null,row.plan||null,row.site||{},row.history||[],row.future||[],row.chat||[]]);
         const key=contentKey(target);
-        const {data:candidates,error:listError}=await state.client.from('projects').select(columns).eq('user_id',state.user.id).eq('name',target.name);
+        // Only remove exact duplicate copies belonging to the same project owner.
+        // This avoids deleting an unrelated client project with identical content.
+        const {data:candidates,error:listError}=await state.client.from('projects').select(columns).eq('user_id',target.user_id).eq('name',target.name);
         if(listError)throw listError;
         const ids=(candidates||[]).filter(row=>contentKey(row)===key).map(row=>String(row.id));
         if(!ids.includes(String(id)))throw new Error('Projektets cloud-kopi kunne ikke bekræftes. Ingen projekter blev slettet.');
-        const {error:deleteError}=await state.client.from('projects').delete().in('id',ids).eq('user_id',state.user.id);
+        const {error:deleteError}=await state.client.from('projects').delete().in('id',ids).eq('user_id',target.user_id);
         if(deleteError)throw deleteError;
-        // Verify with a fresh SELECT rather than relying on DELETE RETURNING,
-        // which can be empty when the table's SELECT policy hides deleted rows.
-        const {data:remainingRows,error:verifyError}=await state.client.from('projects').select('id').in('id',ids).eq('user_id',state.user.id);
+        // Verify with a fresh SELECT rather than relying on DELETE RETURNING.
+        const {data:remainingRows,error:verifyError}=await state.client.from('projects').select('id').in('id',ids).eq('user_id',target.user_id);
         if(verifyError)throw verifyError;
         if(Array.isArray(remainingRows)&&remainingRows.length)throw new Error('Supabase afviste sletningen eller har stadig projektet. Kontrollér DELETE-politikken på projects-tabellen.');
         state.lastProjects=state.lastProjects.filter(x=>!ids.includes(String(x)));
-        return {deleted:true,count:deletedRows.length};
+        return {deleted:true,count:ids.length};
       });
       state.writeQueue=task.catch(e=>{
         state.writeError=e;
