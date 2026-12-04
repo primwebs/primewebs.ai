@@ -252,9 +252,13 @@
         if(listError)throw listError;
         const ids=(candidates||[]).filter(row=>contentKey(row)===key).map(row=>String(row.id));
         if(!ids.includes(String(id)))throw new Error('Projektets cloud-kopi kunne ikke bekræftes. Ingen projekter blev slettet.');
-        const {data:deletedRows,error}=await state.client.from('projects').delete({count:'exact'}).in('id',ids).eq('user_id',state.user.id).select('id');
-        if(error)throw error;
-        if(!Array.isArray(deletedRows)||deletedRows.length!==ids.length)throw new Error('Supabase bekræftede ikke sletning af alle identiske kopier. Genindlæs projektlisten, før du prøver igen.');
+        const {error:deleteError}=await state.client.from('projects').delete().in('id',ids).eq('user_id',state.user.id);
+        if(deleteError)throw deleteError;
+        // Verify with a fresh SELECT rather than relying on DELETE RETURNING,
+        // which can be empty when the table's SELECT policy hides deleted rows.
+        const {data:remainingRows,error:verifyError}=await state.client.from('projects').select('id').in('id',ids).eq('user_id',state.user.id);
+        if(verifyError)throw verifyError;
+        if(Array.isArray(remainingRows)&&remainingRows.length)throw new Error('Supabase afviste sletningen eller har stadig projektet. Kontrollér DELETE-politikken på projects-tabellen.');
         state.lastProjects=state.lastProjects.filter(x=>!ids.includes(String(x)));
         return {deleted:true,count:deletedRows.length};
       });
