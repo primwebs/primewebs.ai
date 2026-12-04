@@ -1689,12 +1689,15 @@ async function hist(a){upd(S.id,q=>{const from=a==='undo'?q.history:q.future,to=
 
 async function deleteWorkspaceProject(id){
   try{
+    const selected=Projects.all().find(p=>String(p.id)===String(id));
+    if(!selected)throw new Error('Projektet findes ikke længere i projektlisten.');
+    const selectedKey=projectContentKey(selected);
     if(window.PWDB&&typeof window.PWDB.deleteProject==='function')await window.PWDB.deleteProject(id);
-    const remaining=Projects.all().filter(p=>String(p.id)!==String(id));
+    const remaining=Projects.all().filter(p=>projectContentKey(p)!==selectedKey);
     Projects.save(remaining);
     if(String(S.id)===String(id)){S.id=null;Storage.set('pw.activeProject',null)}
     S.del=null;
-    banner('Project deleted successfully.');
+    banner('Project and identical saved copies deleted successfully.');
   }catch(error){
     banner('Could not delete the project. It has been kept in your workspace. '+(error&&error.message||'Please try again.'));
   }
