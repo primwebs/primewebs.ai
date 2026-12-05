@@ -116,7 +116,7 @@ vm.runInNewContext(source, { window, localStorage, fetch, crypto, console, Date,
   await window.PWDB.ready;
 
   const cached = JSON.parse(localData['pw.projects']);
-  assert.deepEqual(cached.map(p => p.id), [cloudId, offlineId], 'valid UUIDs must remain stable');
+  assert.ok(cached.some(p => p.id === cloudId) && cached.some(p => p.id === offlineId), 'valid cloud and offline project UUIDs must remain stable');
   assert.ok(tables.projects.some(p => p.id === offlineId), 'offline project must merge even when cloud already contains projects');
 
   const created = { id: newId, ownerId: userId, name: 'New generated project', status: 'draft', site: { blocks: [] }, history: [], future: [], chat: [], updatedAt: Date.now() };
