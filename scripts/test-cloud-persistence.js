@@ -141,7 +141,17 @@ vm.runInNewContext(source, { window, localStorage, fetch, crypto, console, Date,
   await window.PWDB.deleteProject(newId);
   assert.ok(!tables.projects.some(p => p.id === newId), 'explicit project delete must target the selected project');
 
-  process.stdout.write('Cloud persistence, stable IDs, workspace data and Storage upload checks passed.\n');
+  assert.ok(!JSON.parse(localData['pw.projects']).some(p => p.id === newId), 'delete must immediately remove the project from the local cache');
+
+  // Simulate an old tab writing the deleted project back into local storage.
+  const staleCache = JSON.parse(localData['pw.projects']);
+  staleCache.push({ ...created, updatedAt: Date.now() + 5000 });
+  localData['pw.projects'] = JSON.stringify(staleCache);
+  await window.PWDB.refresh();
+  assert.ok(!tables.projects.some(p => p.id === newId), 'cloud refresh must not resurrect a tombstoned project');
+  assert.ok(!JSON.parse(localData['pw.projects']).some(p => p.id === newId), 'fresh cloud snapshot must replace the stale local project');
+
+  process.stdout.write('Cloud persistence, stable IDs, workspace data, Storage upload and delete-resurrection checks passed.\n');
 })().catch(error => {
   console.error(error);
   process.exitCode = 1;
