@@ -129,7 +129,7 @@ const Settings={d:{company:'PrimeWebs',email:'primewebssupport@gmail.com',phone:
 const AI={mode:'api',
   async request(action,payload){
     const controller=new AbortController();
-    const deadline=Date.now()+58000;
+    const deadline=Date.now()+295000;
     const timeout=setTimeout(()=>controller.abort(),295000);
     const authCall=async operation=>{
       const remaining=deadline-Date.now();
