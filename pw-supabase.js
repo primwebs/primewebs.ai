@@ -246,6 +246,8 @@
     async flush(){await state.writeQueue;if(state.writeError)throw new Error(state.writeError.message||'Cloud sync failed');return true;},
     async deleteProject(id){
       if(!state.client||!state.user)throw new Error('Log ind igen.');
+      // Finish any login/refresh reconciliation before writing a deletion tombstone.
+      if(state.loadPromise)await state.loadPromise.catch(()=>{});
       const pendingDeleteIds=new Set();
       const task=state.writeQueue.catch(()=>{}).then(async()=>{
         state.writeError=null;window.__pwCloudError=null;
