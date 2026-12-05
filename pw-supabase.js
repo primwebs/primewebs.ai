@@ -43,6 +43,8 @@
     state.credits = credits.data || {user_id:user.id,balance:50,unlimited:false};
     const isOwner = state.profile.role === 'owner';
     const localProjects = local('pw.projects',[]);
+    // Tombstones stop stale browser caches from re-importing deleted cloud rows.
+    const deletedProjectIds = new Set((local('pw.deletedProjects',[])||[]).map(String));
     const localCustomers = local('pw.customers',[]);
     // Reconcile this browser's cache with Supabase on every login.
     // The old import ran only when the cloud table was empty, so local-only
@@ -51,6 +53,7 @@
     const projectPayload=[];
     for(const p of localProjects){
       if(!p||typeof p!=='object')continue;
+      if(deletedProjectIds.has(String(p.id||'')))continue;
       const localOwner=String(p._userId||p.ownerId||'');
       if(localOwner&&localOwner!==user.id)continue;
       if(!localOwner&&!isOwner)continue;
@@ -82,6 +85,8 @@
     const freshProjects = await rows('projects');
     const freshCustomers = await rows('customers');
     put('pw.projects', freshProjects.map(p=>({id:p.id,_userId:p.user_id,ownerId:p.user_id,name:p.name,status:p.status,domain:p.domain,plan:p.plan,site:p.site,history:p.history,future:p.future,chat:p.chat,createdAt:Date.parse(p.created_at)||Date.now(),updatedAt:Date.parse(p.updated_at)||Date.now()})));
+    // The authoritative cloud snapshot has replaced the cache; clear tombstones.
+    put('pw.deletedProjects',[]);
     put('pw.customers', freshCustomers.map(c=>Object.assign({id:c.id,_userId:c.user_id,name:c.name,email:c.email||'',phone:c.phone||'',notes:c.notes||'',createdAt:Date.parse(c.created_at)||Date.now()},c.data||{})));
     state.lastProjects=freshProjects.map(p=>p.id);
     state.lastCustomers=freshCustomers.map(c=>c.id);
@@ -154,7 +159,8 @@
       if(!user)return;
       state.writeError=null;window.__pwCloudError=null;
       if (key==='pw.projects' && Array.isArray(value)) {
-        const list=value.map(p=>{ if(!isUuid(p.id)) p.id=uuid(); return p; });
+        const deletedIds=new Set((local('pw.deletedProjects',[])||[]).map(String));
+        const list=value.map(p=>{ if(!isUuid(p.id)) p.id=uuid(); return p; }).filter(p=>!deletedIds.has(String(p.id)));
         put(key,list);
         const payload=list.filter(p=>{const owner=String(p._userId||p.ownerId||user.id);return state.profile?.role==='owner'||owner===user.id;}).map(p=>({id:p.id,user_id:p._userId||p.ownerId||user.id,name:p.name||'Nyt projekt',status:p.status||'draft',domain:p.domain||null,plan:p.plan||null,site:p.site||{},history:p.history||[],future:p.future||[],chat:p.chat||[],updated_at:new Date(p.updatedAt||Date.now()).toISOString()}));
         if(payload.length){const {error}=await db.from('projects').upsert(payload);if(error)throw error;}
@@ -240,6 +246,7 @@
     async flush(){await state.writeQueue;if(state.writeError)throw new Error(state.writeError.message||'Cloud sync failed');return true;},
     async deleteProject(id){
       if(!state.client||!state.user)throw new Error('Log ind igen.');
+      const pendingDeleteIds=new Set();
       const task=state.writeQueue.catch(()=>{}).then(async()=>{
         state.writeError=null;window.__pwCloudError=null;
         const isOwner=state.profile?.role==='owner';
@@ -259,16 +266,25 @@
         if(listError)throw listError;
         const ids=(candidates||[]).filter(row=>contentKey(row)===key).map(row=>String(row.id));
         if(!ids.includes(String(id)))throw new Error('Projektets cloud-kopi kunne ikke bekræftes. Ingen projekter blev slettet.');
+        // Write tombstones before remote deletion to block overlapping refreshes.
+        ids.forEach(projectId=>pendingDeleteIds.add(String(projectId)));
+        const tombstones=new Set((local('pw.deletedProjects',[])||[]).map(String));
+        pendingDeleteIds.forEach(projectId=>tombstones.add(projectId));
+        put('pw.deletedProjects',[...tombstones]);
         const {error:deleteError}=await state.client.from('projects').delete().in('id',ids).eq('user_id',target.user_id);
         if(deleteError)throw deleteError;
         // Verify with a fresh SELECT rather than relying on DELETE RETURNING.
         const {data:remainingRows,error:verifyError}=await state.client.from('projects').select('id').in('id',ids).eq('user_id',target.user_id);
         if(verifyError)throw verifyError;
         if(Array.isArray(remainingRows)&&remainingRows.length)throw new Error('Supabase afviste sletningen eller har stadig projektet. Kontrollér DELETE-politikken på projects-tabellen.');
+        // Remove the local copy immediately; keep tombstones until cloud refresh.
+        const cachedProjects=local('pw.projects',[]);
+        put('pw.projects',(Array.isArray(cachedProjects)?cachedProjects:[]).filter(p=>!ids.includes(String(p&&p.id))));
         state.lastProjects=state.lastProjects.filter(x=>!ids.includes(String(x)));
         return {deleted:true,count:ids.length};
       });
       state.writeQueue=task.catch(e=>{
+        // Retain tombstones on uncertain failures; refresh reconciles against cloud.
         state.writeError=e;
         window.__pwCloudError=e.message||'Project delete failed';
         if(window.render)window.render();
