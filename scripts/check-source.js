@@ -104,7 +104,7 @@ const contracts = [
   ['walkthrough stages are normalized to six captions for every industry', ai.includes('function normalizeWalkthroughStages') && ai.includes('Array.from({ length: 6 }') && ai.includes('stages, modelData')],
   ['walkthrough scenes do not load external GLB or texture assets', ai.includes('const isWalkthrough = shape === "walkthrough"') && ai.includes('!isWalkthrough && typeof b.modelData') && app.includes("if(b.shape==='walkthrough')b={...b,modelAsset:'',modelData:'',modelUrl:''}")],
   ['PrimeWebs workspace restores its previous light blue and white palette', styles.includes('--bg:#f5f7fb!important') && styles.includes('--sf:#ffffff!important') && styles.includes('--ac:#5689d7!important') && styles.includes('.sd-dashboard .sd-welcome{background:#fff!important')],
-  ['cinematic CSS and JavaScript assets use explicit cache-busting versions', /styles\\.css\\?v=[^\\\"']+/.test(index) && /app\\.js\\?v=[^\\\"']+/.test(index)]
+  ['cinematic CSS and JavaScript assets use explicit cache-busting versions', index.includes('styles.css?v=') && index.includes('app.js?v=')],
 ];
 
 let failed = false;
