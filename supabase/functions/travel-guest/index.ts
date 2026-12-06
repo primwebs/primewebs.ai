@@ -79,12 +79,15 @@ Deno.serve(async (req: Request) => {
     const returnDate = s.returnDate ?? null;
     if (!validDate(departure) || (returnDate !== null && !validDate(returnDate))) return json(400, { error: "Invalid travel dates." });
     if (returnDate && String(returnDate) < String(departure)) return json(400, { error: "Return date precedes departure." });
+    if (type === "stays" && (!returnDate || String(returnDate) <= String(departure))) return json(400, { error: "Check-out must be after check-in." });
     const destination = s.destination as Record<string, unknown> | undefined;
     const originData = s.origin as Record<string, unknown> | null | undefined;
     const destName = cleanText(destination?.name, 120);
     const origName = cleanText(originData?.name, 120);
     const iata = (v: unknown) => typeof v === "string" && /^[A-Z]{3}$/.test(v) ? v : null;
+    const viaName = cleanText(s.viaName, 120);
     if (!destName || (type !== "stays" && !origName)) return json(400, { error: "Origin and destination are required." });
+    if (trip === "multicity" && !viaName) return json(400, { error: "A multi-city stop is required." });
     const adults = Number(s.adults ?? 1), children = Number(s.children ?? 0), infants = Number(s.infants ?? 0), rooms = Number(s.rooms ?? 1);
     if (!Number.isInteger(adults) || adults < 1 || adults > 9 || !Number.isInteger(children) || children < 0 || children > 8 || !Number.isInteger(infants) || infants < 0 || infants > 8 || !Number.isInteger(rooms) || rooms < 1 || rooms > 8) {
       return json(400, { error: "Traveller or room count is invalid." });
@@ -100,6 +103,9 @@ Deno.serve(async (req: Request) => {
       origin_iata: type === "stays" ? null : iata(originData?.iataCode),
       destination_name: destName,
       destination_iata: iata(destination?.iataCode),
+      via_name: trip === "multicity" ? viaName : null,
+      via_iata: trip === "multicity" ? iata(s.viaIata) : null,
+      direct_only: s.directOnly === true,
       departure_date: departure,
       return_date: returnDate,
       adults, children, infants, rooms, cabin,
