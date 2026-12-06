@@ -1,59 +1,86 @@
 (() => {
-  const tabs = [...document.querySelectorAll('.search-tab')];
   const form = document.getElementById('travel-search');
-  const message = document.getElementById('search-message');
-  const destination = document.getElementById('destination');
+  if (!form) return;
+  const tabs = [...document.querySelectorAll('.search-tab')];
   const origin = document.getElementById('origin');
+  const destination = document.getElementById('destination');
   const departure = document.getElementById('departure');
   const returnDate = document.getElementById('return');
-  let activeTab = 'flights';
+  const originField = document.querySelector('.origin-field');
+  const returnField = document.querySelector('.return-field');
+  const swap = document.getElementById('swap-route');
+  const guestLabel = document.getElementById('guest-label');
+  const startLabel = document.getElementById('start-date-label');
+  const endLabel = document.getElementById('end-date-label');
+  const submit = form.querySelector('.search-button');
+  let mode = 'flights';
 
   document.getElementById('year').textContent = new Date().getFullYear();
 
+  const today = new Date();
+  const localToday = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  departure.min = localToday;
+  returnDate.min = localToday;
+  departure.addEventListener('change', () => { returnDate.min = departure.value || localToday; });
+
   tabs.forEach(tab => tab.addEventListener('click', () => {
-    activeTab = tab.dataset.tab;
+    mode = tab.dataset.mode;
     tabs.forEach(item => {
       const active = item === tab;
-      item.classList.toggle('active', active);
+      item.classList.toggle('selected', active);
       item.setAttribute('aria-selected', String(active));
     });
-    const isStay = activeTab === 'stays';
-    origin.closest('.field').hidden = isStay;
-    document.querySelector('.swap').hidden = isStay;
-    document.querySelector('.return-field').hidden = isStay;
-    document.querySelector('.guests-field').querySelector('span').textContent = isStay ? 'GUESTS' : 'TRAVELLERS';
-    form.querySelector('.search-submit').innerHTML = (isStay ? 'Search stays' : activeTab === 'packages' ? 'Find a trip' : 'Search flights') + ' <span>→</span>';
-    destination.placeholder = isStay ? 'City or destination' : 'Where to?';
-    message.hidden = true;
+    const stays = mode === 'stays';
+    originField.hidden = stays;
+    swap.hidden = stays;
+    returnField.hidden = !stays && mode !== 'packages';
+    guestLabel.textContent = stays ? 'Guests & rooms' : 'Travellers';
+    startLabel.textContent = stays ? 'Check-in' : 'Departure';
+    endLabel.textContent = stays ? 'Check-out' : 'Return';
+    submit.innerHTML = (stays ? 'Search stays' : mode === 'packages' ? 'Find a trip' : 'Search flights') + ' <span>→</span>';
+    origin.required = !stays;
+    origin.placeholder = stays ? 'Not needed for stays' : 'City or airport';
+    destination.placeholder = stays ? 'City, hotel or destination' : 'Where do you want to go?';
   }));
 
-  document.querySelectorAll('[data-destination]').forEach(card => card.addEventListener('click', () => {
-    destination.value = card.dataset.destination;
+  swap.addEventListener('click', () => {
+    const value = origin.value;
+    origin.value = destination.value;
+    destination.value = value;
+  });
+
+  document.querySelectorAll('[data-place]').forEach(card => card.addEventListener('click', () => {
+    destination.value = card.dataset.place;
+    document.getElementById('search').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    destination.focus({ preventScroll: true });
   }));
+
+  const menu = document.querySelector('.mobile-menu');
+  menu.addEventListener('click', () => {
+    const open = menu.getAttribute('aria-expanded') !== 'true';
+    menu.setAttribute('aria-expanded', String(open));
+    document.querySelector('.main-nav').classList.toggle('nav-open', open);
+  });
 
   form.addEventListener('submit', event => {
     event.preventDefault();
-    const place = destination.value.trim();
-    if (!place) {
-      destination.focus();
+    if (!destination.value.trim()) { destination.focus(); return; }
+    if (mode !== 'stays' && !origin.value.trim()) { origin.focus(); return; }
+    if (departure.value && returnDate.value && returnDate.value < departure.value) {
+      returnDate.setCustomValidity('Return/check-out must be after departure/check-in.');
+      returnDate.reportValidity();
+      returnDate.addEventListener('change', () => returnDate.setCustomValidity(''), { once: true });
       return;
     }
-    const query = new URLSearchParams({
-      type: activeTab,
+    const params = new URLSearchParams({
+      type: mode,
       from: origin.value.trim(),
-      to: place,
-      departure: departure.value,
-      return: returnDate.value,
-      travellers: document.getElementById('travellers').value
+      to: destination.value.trim(),
+      start: departure.value,
+      end: returnDate.value,
+      travellers: document.getElementById('travellers').value,
+      direct: document.getElementById('direct-only').checked ? '1' : '0'
     });
-    message.hidden = false;
-    message.textContent = 'Your search details are ready. Live flight and hotel results will be connected as soon as the PrimeWebs Travel partner account and approved search tools are configured. No prices or availability are being invented.';
-    message.dataset.search = query.toString();
+    window.location.href = '/search.html?' + params.toString();
   });
-
-  const today = new Date();
-  const localDate = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-  departure.min = localDate;
-  returnDate.min = localDate;
-  departure.addEventListener('change', () => { returnDate.min = departure.value || localDate; });
 })();
