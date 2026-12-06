@@ -16,15 +16,25 @@ function walk(dir) {
 walk(root);
 for (const file of files) {
   execFileSync(process.execPath, ['--check', file], { stdio: 'inherit' });
-  process.stdout.write('✓ ' + path.relative(root, file) + '\\n');
+  process.stdout.write('✓ ' + path.relative(root, file) + '\n');
 }
 
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const exists = file => fs.existsSync(path.join(root, file));
 const index = read('index.html');
 const app = read('app.js');
 const styles = read('styles.css');
 const searchPage = read('search.html');
 const searchScript = read('search.js');
+const legacyFiles = [
+  'crm', 'dashboard', 'pw-supabase.js', 'api/ai.js', 'api/models.js',
+  'api/images.js', 'api/_auth.js', 'api/auth', 'primewebs.html',
+  'website/primewebs.html', 'LAES-MIG.md', 'checksums.txt', 'debug-delete.js',
+  'docs/PRIME-WEBS-AI-projektnoter.md', 'docs/CHATGPT-IMPLEMENTATION-NOTES.md',
+  'docs/AI-BUILDER-QUALITY-AUDIT-2026-11-26.md', 'docs/PROJECT-DUPLICATION.md',
+  'docs/PROJECT-MANAGEMENT.md', 'docs/SITEDROP-COMPETITIVE-AUDIT.md',
+  'scripts/test-cloud-persistence.js'
+];
 const checks = [
   ['PrimeWebs Travel is the active homepage', /PrimeWebs Travel/.test(index)],
   ['flight, stay and combined search tabs exist', ['flights', 'stays', 'packages'].every(x => index.includes('data-mode="' + x + '"'))],
@@ -33,15 +43,14 @@ const checks = [
   ['search handoff preserves selected travel criteria', app.includes("'/search.html?'") && searchPage.includes('search-summary') && searchScript.includes('URLSearchParams')],
   ['no fabricated live travel inventory is shown', searchPage.includes('Live travel options are coming soon') && searchPage.includes('verified prices')],
   ['responsive travel layout is present', styles.includes('.search-panel') && styles.includes('.airport-options') && styles.includes('.destination-grid')],
-  ['Supabase public configuration is retained', fs.existsSync(path.join(root, 'api/supabase-config.js'))],
-  ['existing Supabase migrations are retained', fs.existsSync(path.join(root, 'supabase/migrations'))],
-  ['Vercel hosting configuration is retained', fs.existsSync(path.join(root, 'vercel.json'))],
-  ['old CRM, dashboard and generator source files are removed', !['crm', 'dashboard', 'pw-supabase.js', 'api/ai.js', 'api/models.js', 'api/images.js', 'primewebs.html', 'website/primewebs.html'].some(p => fs.existsSync(path.join(root, p)))],
-  ['old publishing and builder documentation is removed', !['LAES-MIG.md', 'docs/PRIME-WEBS-AI-projektnoter.md', 'docs/CHATGPT-IMPLEMENTATION-NOTES.md'].some(p => fs.existsSync(path.join(root, p))))
+  ['Supabase public configuration is retained', exists('api/supabase-config.js')],
+  ['existing Supabase migrations are retained', exists('supabase/migrations')],
+  ['Vercel hosting configuration is retained', exists('vercel.json')],
+  ['old CRM, dashboard, generator, publishing and lead files are removed', legacyFiles.every(file => !exists(file))]
 ];
 let failed = false;
 for (const [label, ok] of checks) {
-  process.stdout.write((ok ? '✓ ' : '✗ ') + label + '\\n');
+  process.stdout.write((ok ? '✓ ' : '✗ ') + label + '\n');
   if (!ok) failed = true;
 }
 if (failed) process.exit(1);
