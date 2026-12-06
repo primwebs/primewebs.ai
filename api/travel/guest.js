@@ -26,7 +26,8 @@ module.exports = async function travelGuest(req, res) {
 
   const supabaseUrl = String(process.env.SUPABASE_URL || '').replace(/\/$/, '');
   const publishableKey = String(process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY || '');
-  if (!supabaseUrl || !publishableKey) {
+  const internalSecret = String(process.env.EDGE_INTERNAL_SECRET || '');
+  if (!supabaseUrl || !publishableKey || !internalSecret) {
     return res.status(503).json({ ok: false, error: 'Travel database is not configured.' });
   }
 
@@ -54,7 +55,8 @@ module.exports = async function travelGuest(req, res) {
         'Authorization': 'Bearer ' + publishableKey,
         'Origin': origin,
         'x-travel-client-ip': clientIp,
-        'x-travel-guest-token': guestToken
+        'x-travel-guest-token': guestToken,
+        'x-edge-internal-secret': internalSecret
       },
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(8000)
