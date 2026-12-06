@@ -6,6 +6,10 @@
   const start = params.get('start') || '';
   const end = params.get('end') || '';
   const travellers = params.get('travellers') || '2';
+  const children = params.get('children') || '0';
+  const rooms = params.get('rooms') || '1';
+  const cabin = params.get('cabin') || 'economy';
+  const trip = params.get('trip') || 'roundtrip';
   const direct = params.get('direct') === '1';
   const labels = { flights: 'Flights', stays: 'Stays', packages: 'Flight + stay' };
   const title = labels[type] || labels.flights;
@@ -15,6 +19,7 @@
   document.getElementById('year').textContent = new Date().getFullYear();
   const rows = [
     ['Travel type', title],
+    ['Journey', trip === 'oneway' ? 'One way' : trip === 'multicity' ? 'Multi-city' : 'Round trip'],
     ...(from && type !== 'stays' ? [['From', from]] : []),
     ['Destination', to],
     [type === 'stays' ? 'Check-in' : 'Departure', start || 'Not selected'],
