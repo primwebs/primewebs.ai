@@ -24,6 +24,19 @@ Do not expose, rotate, overwrite or delete secrets. Do not delete Supabase table
 ## Generator retirement
 The old 3D business website generator has been removed from the active UI. The former `/api/ai` endpoint and GLB model endpoint `/api/models` now return HTTP 410. Legacy dashboard entry pages redirect to the travel homepage. Gemini and Claude credentials remain untouched in Vercel and are reserved for a future travel-planning assistant.
 
+## Supabase data model and guest persistence
+
+Supabase is the system of record for PrimeWebs Travel customer and platform metadata.
+
+- Guest customer profiles are keyed by a random browser session token. Only a SHA-256 hash of that token is stored.
+- Search history is written server-side to the private `travel_private.searches` table.
+- Optional customer contact details are stored in `customer_profiles` only after a dedicated user-facing form and privacy notice are implemented.
+- `traveler_profiles` stores traveller names and traveller categories only; no passport or payment information.
+- `partner_clickouts` stores affiliate click attribution.
+- `booking_records` stores partner booking references/status only; a redirect is never treated as a confirmed booking.
+- Private tables deny direct `anon` and `authenticated` access. Vercel routes call a Supabase Edge Function; only that server function uses the service-role key.
+- Guest search persistence is implemented without requiring account creation. Supabase Auth is reserved for a later account/login phase.
+
 ## Partner integration — pending
 Travelpayouts is the initial partner candidate. Do not hardcode a domain until the owner confirms the final purchased domain. After the partner Project is created:
 1. Confirm which flight and accommodation brands are enabled.
