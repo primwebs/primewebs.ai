@@ -13,15 +13,32 @@ drop policy if exists "Public read PrimeWebs media" on storage.objects;
 drop policy if exists "Update own PrimeWebs media" on storage.objects;
 drop policy if exists "Upload own PrimeWebs media" on storage.objects;
 
-drop policy if exists profiles_read_self_or_owner on public.profiles;
-drop policy if exists profiles_update_self on public.profiles;
-drop policy if exists credits_read_self_or_owner on public.credit_accounts;
-drop policy if exists transactions_read_self_or_owner on public.credit_transactions;
-drop policy if exists customers_owner_access on public.customers;
-drop policy if exists projects_owner_access on public.projects;
-drop policy if exists settings_owner_access on public.user_settings;
-drop policy if exists "Owners read their booking requests" on public.booking_requests;
-drop policy if exists "Owners update their booking requests" on public.booking_requests;
+do $$
+begin
+  if to_regclass('public.profiles') is not null then
+    execute 'drop policy if exists profiles_read_self_or_owner on public.profiles';
+    execute 'drop policy if exists profiles_update_self on public.profiles';
+  end if;
+  if to_regclass('public.credit_accounts') is not null then
+    execute 'drop policy if exists credits_read_self_or_owner on public.credit_accounts';
+  end if;
+  if to_regclass('public.credit_transactions') is not null then
+    execute 'drop policy if exists transactions_read_self_or_owner on public.credit_transactions';
+  end if;
+  if to_regclass('public.customers') is not null then
+    execute 'drop policy if exists customers_owner_access on public.customers';
+  end if;
+  if to_regclass('public.projects') is not null then
+    execute 'drop policy if exists projects_owner_access on public.projects';
+  end if;
+  if to_regclass('public.user_settings') is not null then
+    execute 'drop policy if exists settings_owner_access on public.user_settings';
+  end if;
+  if to_regclass('public.booking_requests') is not null then
+    execute 'drop policy if exists "Owners read their booking requests" on public.booking_requests';
+    execute 'drop policy if exists "Owners update their booking requests" on public.booking_requests';
+  end if;
+end $$;
 
 drop function if exists public.handle_new_auth_user();
 drop function if exists public.protect_profile_privileges();
