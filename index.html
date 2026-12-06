@@ -3,87 +3,90 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f5f8fc">
-  <title>PrimeWebs Travel — Find your next journey</title>
-  <meta name="description" content="Explore destinations and compare flights and stays for your next trip with PrimeWebs Travel.">
+  <meta name="theme-color" content="#003b95">
+  <title>PrimeWebs Travel | Find flights, hotels and holidays</title>
+  <meta name="description" content="Discover destinations, compare travel options and plan your next trip with PrimeWebs Travel.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css?v=travel-1">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css?v=travel-2">
 </head>
 <body>
-  <div id="app">
-    <header class="topbar">
-      <a class="brand" href="/" aria-label="PrimeWebs Travel home"><span class="brand-mark">P</span><span>primewebs<span class="brand-light"> travel</span></span></a>
-      <nav class="desktop-nav" aria-label="Main navigation">
-        <a href="#flights">Flights</a><a href="#stays">Stays</a><a href="#destinations">Destinations</a>
-      </nav>
-      <a class="nav-cta" href="#search">Plan a trip <span aria-hidden="true">↗</span></a>
-    </header>
-    <main>
-      <section class="hero">
-        <div class="hero-image" role="img" aria-label="Coastal Mediterranean destination"></div>
-        <div class="hero-shade"></div>
-        <div class="hero-content">
-          <div class="eyebrow"><span class="eyebrow-dot"></span> YOUR JOURNEY STARTS HERE</div>
-          <h1>Go somewhere<br><em>that moves you.</em></h1>
-          <p>Find flights, discover places to stay and bring your next trip together — all in one place.</p>
-          <a class="hero-link" href="#search">Start exploring <span>↓</span></a>
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="PrimeWebs Travel home"><span class="brand-symbol">P</span><span>primewebs<span class="brand-travel"> travel</span></span></a>
+    <nav class="main-nav" aria-label="Main navigation">
+      <a href="#search" class="active">Flights & stays</a>
+      <a href="#destinations">Destinations</a>
+      <a href="#why-us">Why travel with us</a>
+    </nav>
+    <div class="header-actions"><a class="help-link" href="#footer">Help</a><a class="header-button" href="#search">Start searching</a></div>
+    <button class="mobile-menu" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-bg"></div>
+      <div class="hero-inner">
+        <div class="hero-copy">
+          <div class="eyebrow"><span></span> MAKE MORE OF EVERY JOURNEY</div>
+          <h1>Where to<br><em>next?</em></h1>
+          <p>Find your flight. Choose your stay. Discover somewhere wonderful.</p>
         </div>
-        <div class="hero-note"><span>01 / 03</span><span>Find your kind of escape</span></div>
-      </section>
+        <div class="hero-stamp"><strong>Explore</strong><span>more of the world</span><b>✳</b></div>
+      </div>
+    </section>
 
-      <section class="search-wrap" id="search" aria-label="Search travel">
-        <div class="search-card">
-          <div class="search-tabs" role="tablist" aria-label="Travel type">
-            <button class="search-tab active" data-tab="flights" role="tab" aria-selected="true"><span>✈</span> Flights</button>
-            <button class="search-tab" data-tab="stays" role="tab" aria-selected="false"><span>⌂</span> Stays</button>
-            <button class="search-tab" data-tab="packages" role="tab" aria-selected="false"><span>✧</span> Flight + stay</button>
-          </div>
-          <form id="travel-search" class="search-form">
-            <label class="field field-origin"><span>FROM</span><input id="origin" name="origin" placeholder="Departure city" autocomplete="off"></label>
-            <span class="swap" aria-hidden="true">⇄</span>
-            <label class="field"><span>TO</span><input id="destination" name="destination" placeholder="Where to?" required autocomplete="off"></label>
-            <label class="field"><span>DEPARTURE</span><input id="departure" name="departure" type="date"></label>
-            <label class="field return-field"><span>RETURN</span><input id="return" name="return" type="date"></label>
-            <label class="field guests-field"><span>TRAVELLERS</span><select id="travellers" name="travellers"><option>1 traveller</option><option selected>2 travellers</option><option>3 travellers</option><option>4 travellers</option><option>5+ travellers</option></select></label>
-            <button class="search-submit" type="submit">Search trips <span>→</span></button>
-          </form>
-          <p class="search-footnote"><span class="shield">◇</span> Compare travel options. Book securely with our travel partners.</p>
-          <div id="search-message" class="search-message" role="status" aria-live="polite" hidden></div>
+    <section class="search-section" id="search" aria-label="Search flights and accommodation">
+      <div class="search-panel">
+        <div class="search-tabs" role="tablist" aria-label="Choose what to search">
+          <button class="search-tab selected" type="button" role="tab" aria-selected="true" data-mode="flights"><span>✈</span> Flights</button>
+          <button class="search-tab" type="button" role="tab" aria-selected="false" data-mode="stays"><span>▱</span> Stays</button>
+          <button class="search-tab" type="button" role="tab" aria-selected="false" data-mode="packages"><span>✧</span> Flight + stay</button>
         </div>
-      </section>
+        <form id="travel-search" class="search-form">
+          <div class="field origin-field" data-field="origin"><label for="origin">From</label><input id="origin" name="origin" placeholder="City or airport" autocomplete="off"></div>
+          <button class="swap-button" type="button" id="swap-route" aria-label="Swap departure and destination">⇄</button>
+          <div class="field destination-field"><label for="destination">To</label><input id="destination" name="destination" placeholder="Where do you want to go?" autocomplete="off" required></div>
+          <div class="field date-field"><label for="departure" id="start-date-label">Departure</label><input id="departure" name="departure" type="date"></div>
+          <div class="field date-field return-field"><label for="return" id="end-date-label">Return</label><input id="return" name="return" type="date"></div>
+          <div class="field guest-field"><label for="travellers" id="guest-label">Travellers</label><select id="travellers" name="travellers"><option value="1">1 traveller</option><option value="2" selected>2 travellers</option><option value="3">3 travellers</option><option value="4">4 travellers</option><option value="5">5 travellers</option><option value="6">6 travellers</option></select></div>
+          <button class="search-button" type="submit">Search <span>→</span></button>
+        </form>
+        <div class="search-options"><label class="checkbox-line"><input type="checkbox" id="direct-only"> Direct flights only</label><span>Compare options from independent travel partners</span></div>
+      </div>
+    </section>
 
-      <section class="section destinations" id="destinations">
-        <div class="section-heading">
-          <div><div class="eyebrow dark-eyebrow">A LITTLE INSPIRATION</div><h2>Places worth <em>the journey.</em></h2></div>
-          <p>From weekend city breaks to longer escapes, find somewhere new to fall in love with.</p>
-        </div>
-        <div class="destination-grid">
-          <a class="destination-card destination-rome" href="#search" data-destination="Rome"><span class="destination-index">01</span><span class="destination-copy"><small>ITALY</small><strong>Rome</strong><span>History around every corner</span></span><span class="destination-arrow">↗</span></a>
-          <a class="destination-card destination-berlin" href="#search" data-destination="Berlin"><span class="destination-index">02</span><span class="destination-copy"><small>GERMANY</small><strong>Berlin</strong><span>Creative energy, day and night</span></span><span class="destination-arrow">↗</span></a>
-          <a class="destination-card destination-spain" href="#search" data-destination="Spain"><span class="destination-index">03</span><span class="destination-copy"><small>SPAIN</small><strong>Spain</strong><span>Sunshine at your own pace</span></span><span class="destination-arrow">↗</span></a>
-          <a class="destination-card destination-bucharest" href="#search" data-destination="Bucharest"><span class="destination-index">04</span><span class="destination-copy"><small>ROMANIA</small><strong>Bucharest</strong><span>A city full of surprises</span></span><span class="destination-arrow">↗</span></a>
-        </div>
-      </section>
+    <section class="section destinations-section" id="destinations">
+      <div class="section-title-row"><div><div class="section-kicker">GET INSPIRED</div><h2>Popular destinations</h2></div><p>Big city energy, quiet coastlines and everything in between.</p></div>
+      <div class="destination-grid">
+        <button class="destination-card destination-rome" type="button" data-place="Rome, Italy"><span class="destination-country">ITALY</span><span class="destination-name">Rome</span><span class="destination-sub">History, food & la dolce vita</span><span class="destination-arrow">↗</span></button>
+        <button class="destination-card destination-berlin" type="button" data-place="Berlin, Germany"><span class="destination-country">GERMANY</span><span class="destination-name">Berlin</span><span class="destination-sub">Culture, creativity & nightlife</span><span class="destination-arrow">↗</span></button>
+        <button class="destination-card destination-barcelona" type="button" data-place="Barcelona, Spain"><span class="destination-country">SPAIN</span><span class="destination-name">Barcelona</span><span class="destination-sub">Architecture by the sea</span><span class="destination-arrow">↗</span></button>
+        <button class="destination-card destination-bucharest" type="button" data-place="Bucharest, Romania"><span class="destination-country">ROMANIA</span><span class="destination-name">Bucharest</span><span class="destination-sub">A lively city with hidden gems</span><span class="destination-arrow">↗</span></button>
+        <button class="destination-card destination-lisbon" type="button" data-place="Lisbon, Portugal"><span class="destination-country">PORTUGAL</span><span class="destination-name">Lisbon</span><span class="destination-sub">Sunlit streets & ocean air</span><span class="destination-arrow">↗</span></button>
+        <button class="destination-card destination-paris" type="button" data-place="Paris, France"><span class="destination-country">FRANCE</span><span class="destination-name">Paris</span><span class="destination-sub">A classic, every time</span><span class="destination-arrow">↗</span></button>
+      </div>
+    </section>
 
-      <section class="feature-band" id="flights">
-        <div class="feature-photo"></div>
-        <div class="feature-copy"><div class="eyebrow">TRAVEL, MADE SIMPLER</div><h2>More discovery.<br><em>Less searching.</em></h2><p>We bring flight and accommodation options together, so you can spend less time jumping between tabs and more time looking forward to the trip.</p><a href="#search" class="text-link">Explore travel options <span>→</span></a></div>
-      </section>
+    <section class="inspiration-band">
+      <div class="inspiration-photo"></div>
+      <div class="inspiration-copy"><div class="section-kicker light-kicker">YOUR NEXT CHAPTER</div><h2>Good trips start<br>with a <em>great idea.</em></h2><p>Whether it is a quick city break or a long-awaited escape, start with a place that makes you curious.</p><a class="white-link" href="#search">Find your next trip <span>→</span></a></div>
+    </section>
 
-      <section class="section stay-section" id="stays">
-        <div class="section-heading"><div><div class="eyebrow dark-eyebrow">MAKE IT YOURS</div><h2>Find a place to <em>feel at home.</em></h2></div><p>From boutique city hotels to relaxed coastal stays, discover accommodation for the way you travel.</p></div>
-        <div class="stay-points"><div><span class="point-icon">⌂</span><strong>Hotels & resorts</strong><p>Explore places for a short break or a longer stay.</p></div><div><span class="point-icon">⌁</span><strong>Apartments</strong><p>Find more room to settle in and explore.</p></div><div><span class="point-icon">✧</span><strong>Trip ideas</strong><p>Get inspired by destinations and travel styles.</p></div></div>
-        <a href="#search" class="outline-link">Search stays <span>→</span></a>
-      </section>
+    <section class="section why-section" id="why-us">
+      <div class="section-title-row"><div><div class="section-kicker">TRAVEL, MADE CLEARER</div><h2>One place to start exploring</h2></div><p>We make it easier to discover travel options and choose the journey that works for you.</p></div>
+      <div class="benefit-grid">
+        <article class="benefit"><span class="benefit-icon">⌕</span><h3>Search with ease</h3><p>Bring your destination, dates and travel plans together in one simple search.</p></article>
+        <article class="benefit"><span class="benefit-icon">◇</span><h3>Compare your options</h3><p>Explore offers from independent travel partners once their live inventory is connected.</p></article>
+        <article class="benefit"><span class="benefit-icon">↗</span><h3>Book with our partners</h3><p>Choose an offer and complete your booking directly with the travel provider.</p></article>
+      </div>
+    </section>
+  </main>
 
-      <section class="assistant-band">
-        <div class="assistant-symbol">✳</div><div><div class="eyebrow">A BETTER WAY TO PLAN</div><h2>Your next trip, <em>thoughtfully found.</em></h2><p>Tell us where you want to go, when you want to travel and what matters to you. PrimeWebs Travel is being built to make the search feel effortless.</p></div><a href="#search" class="light-button">Plan your journey <span>→</span></a>
-      </section>
-    </main>
-    <footer class="footer"><a class="brand footer-brand" href="/"><span class="brand-mark">P</span><span>primewebs<span class="brand-light"> travel</span></span></a><p>Discover more. Travel further.</p><div class="footer-bottom"><span>© <span id="year"></span> PrimeWebs Travel</span><span>Travel options are provided by independent partners. Prices and availability are confirmed on the partner's website.</span></div></footer>
-  </div>
-  <script src="/app.js?v=travel-1"></script>
+  <footer class="site-footer" id="footer">
+    <div class="footer-main"><a class="brand footer-brand" href="/"><span class="brand-symbol">P</span><span>primewebs<span class="brand-travel"> travel</span></span></a><p>Discover more. Go further.</p><a href="#search">Search trips ↑</a></div>
+    <div class="footer-bottom"><span>© <span id="year"></span> PrimeWebs Travel</span><span>Travel options and bookings are provided by independent partners. Prices and availability are confirmed by the provider.</span></div>
+  </footer>
+  <script src="/app.js?v=travel-2"></script>
 </body>
 </html>
