@@ -44,6 +44,8 @@ const checks = [
   ['no fabricated live travel inventory is shown', searchPage.includes('Live travel options are coming soon') && searchPage.includes('verified prices')],
   ['responsive travel layout is present', styles.includes('.search-panel') && styles.includes('.airport-options') && styles.includes('.destination-grid')],
   ['Supabase public configuration is retained', exists('api/supabase-config.js')],
+  ['Guest travel persistence endpoint exists', exists('api/travel/guest.js') && app.includes("fetch('/api/travel/guest'")],
+  ['Supabase guest function and rate-limit migration are tracked', exists('supabase/functions/travel-guest/index.ts') && exists('supabase/migrations/20261206223811_travel_guest_session_rate_limits.sql')],
   ['existing Supabase migrations are retained', exists('supabase/migrations')],
   ['Vercel hosting configuration is retained', exists('vercel.json')],
   ['old CRM, dashboard, generator, publishing and lead files are removed', legacyFiles.every(file => !exists(file))]
