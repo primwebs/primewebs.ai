@@ -1,51 +1,31 @@
-# PRIME WEBS AI
+# PrimeWebs Travel
 
-**Åbn dashboardets filer**
-- [PRIME WEBS AI – dashboard (HTML)](dashboard/primewebs-dashboard.html)
-- [Dashboardets startfil](index.html)
-- [Projektets noter](docs/PRIME-WEBS-AI-projektnoter.md)
+The repository is being rebuilt from an AI website generator into an international travel discovery and affiliate platform.
 
-**Repository:** https://github.com/primwebs/primewebs.ai
+## Product direction
+- Flight search: origin, destination, dates, traveller count and direct-flight preference.
+- Accommodation search: destination, check-in/check-out and guest count.
+- Combined flight + stay discovery.
+- Destination inspiration pages and search entry points for cities and countries.
+- Users compare real partner offers and complete bookings with the provider.
+- Revenue comes from qualifying affiliate referrals; PrimeWebs does not collect booking payments.
 
-> Bemærk: HTML-filen på GitHub viser kildekoden. For at køre dashboardet som en hjemmeside skal projektet publiceres via en hostingtjeneste.
+## Current frontend
+The active homepage is a responsive travel platform experience with flight/stay/package search controls, destination discovery, mobile navigation and a dedicated search handoff page. It does not fabricate fares, room inventory, ratings or booking confirmations.
 
-## AI-generator og serveropsætning (Vercel)
+## Partner integration
+Travelpayouts is the initial partner candidate. Create a Project for the final domain after it has been confirmed. Use approved search forms/widgets or white-label tools first where appropriate. Advanced live search APIs can require separate approval and must follow provider rules. API requests and private tokens stay server-side.
 
-PrimeWebs bruger **Gemini som primær generator** og **Claude som reserve**, hvis Gemini midlertidigt fejler eller returnerer ugyldigt output. Claude er ikke en parallel standardgenerator.
+## Existing infrastructure and secrets
+- Preserve Vercel environment variables, including GEMINI_API_KEY and ANTHROPIC_API_KEY.
+- Never put secret tokens in browser JavaScript or public repository files.
+- Keep Supabase authentication, persistence code, tables and data.
+- Keep Vercel hosting/configuration.
+- The previous 3D website generator and GLB model endpoint have been retired (HTTP 410); legacy dashboard entry pages redirect to the travel homepage.
+- Gemini/Claude credentials are retained for a future travel-planning assistant; they are not sources of live fares or hotel availability.
 
-Tilføj disse miljøvariabler i Vercel → Settings → Environment Variables:
+## Search status
+Until an approved travel partner integration is configured, the search page explains that live results are not connected. Do not invent prices, availability, ratings, or confirmation details.
 
-- `GEMINI_API_KEY`: påkrævet primær nøgle fra Google AI Studio.
-- `ANTHROPIC_API_KEY`: anbefalet reserve-nøgle fra Anthropic Console.
-- `GEMINI_MODEL` (valgfri): standard er `gemini-3.8-flash`.
-- `ANTHROPIC_MODEL` (valgfri): standard er `claude-sonnet-5`.
-- `SUPABASE_URL` og `SUPABASE_PUBLISHABLE_KEY`: bruges til login, sessionvalidering og cloud-data.
-
-Den nuværende kode bruger ikke `AI_PROVIDER` til at vælge udbyder. Gemini er altid førstevalg; Claude bruges kun som fallback ved midlertidige providerfejl eller ugyldigt Gemini-output. Der er ingen lokal testgenerator eller skjult demo-fallback. Hvis Gemini-nøglen mangler, vises en konfigurationsfejl i stedet for en falsk hjemmeside.
-
-**Belastningsbeskyttelse:** AI-endpointet begrænser kald pr. IP, tillader højst to samtidige Gemini-kald pr. varm serverinstans og bruger faste timeouts for loginvalidering og modelkald. Begrænsningen er pr. serverinstans – den er ikke en global kvote på tværs af alle Vercel-instanser.
-
-## Login og sikkerhed
-
-Det private ejerlogin bruger disse Vercel-variabler:
-
-- `ADMIN_CODE`: din hemmelige ejerkode.
-- `SESSION_SECRET`: tilfældig hemmelig tekst på mindst 32 tegn.
-- `EDGE_INTERNAL_SECRET`: intern nøgle mellem Vercel og Supabase owner-session-funktionen.
-
-AI-endpointet kræver en gyldig Supabase access token. API-nøglerne til Gemini og Claude bliver kun læst på serveren og sendes aldrig til browseren.
-
-PrimeWebs synkroniserer projekter og ejerens arbejdsdata med Supabase. Browserens lokale lager bruges som cache og til hurtig visning; det er ikke den eneste lagringskilde.
-
-Læg aldrig nøgler eller adgangskoder i filer eller i en chat. Repositoryet er offentligt.
-
-## Filer
-- `index.html`, `app.js`, `styles.css`: dashboardet (den version, der er i brug)
-- `api/ai.js`: serverfunktion til AI (nøglen forlader aldrig serveren)
-- `dashboard/` og `primewebs-dashboard.html`: ældre kopier, bevaret som arkiv og ikke opdateret
-- `website/primewebs.html`, `primewebs.html`: salgssiden
-- `docs/`: projektnoter
-
-## Ældre GitHub OAuth-endpoints
-
-Filerne `api/auth/login.js` og `api/auth/callback.js` er bevaret fra et tidligere login-flow. Det nuværende dashboard bruger dem ikke. GitHub OAuth erstatter derfor ikke den Supabase-session, som AI-endpointet kræver. Brug ejerlogin med admin-kode til den aktive PrimeWebs-version.
+## Checks
+Run `npm test` to validate JavaScript syntax, travel UI requirements and retained persistence tests.
