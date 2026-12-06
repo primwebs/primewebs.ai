@@ -14,6 +14,11 @@
   const endLabel = document.getElementById('end-date-label');
   const submit = form.querySelector('.search-button');
   let mode = 'flights';
+  const travellers = document.getElementById('travellers');
+  const directOption = document.querySelector('.checkbox-line');
+  const flightOptions = ['1 traveller','2 travellers','3 travellers','4 travellers','5 travellers','6 travellers'];
+  const stayOptions = ['1 guest · 1 room','2 guests · 1 room','2 guests · 2 rooms','3 guests · 1 room','4 guests · 2 rooms','5 guests · 2 rooms','6 guests · 3 rooms'];
+  const setOptions = (items, selected) => { travellers.innerHTML = items.map((item, index) => '<option value="' + (mode === 'stays' ? item : index + 1) + '"' + (index === selected ? ' selected' : '') + '>' + item + '</option>').join(''); };
 
   document.getElementById('year').textContent = new Date().getFullYear();
 
@@ -35,6 +40,8 @@
     swap.hidden = stays;
     returnField.hidden = !stays && mode !== 'packages';
     guestLabel.textContent = stays ? 'Guests & rooms' : 'Travellers';
+    setOptions(stays ? stayOptions : flightOptions, stays ? 1 : 1);
+    directOption.hidden = stays;
     startLabel.textContent = stays ? 'Check-in' : 'Departure';
     endLabel.textContent = stays ? 'Check-out' : 'Return';
     submit.innerHTML = (stays ? 'Search stays' : mode === 'packages' ? 'Find a trip' : 'Search flights') + ' <span>→</span>';
