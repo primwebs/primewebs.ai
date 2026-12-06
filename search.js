@@ -1,0 +1,31 @@
+(() => {
+  const params = new URLSearchParams(window.location.search);
+  const type = params.get('type') || 'flights';
+  const from = params.get('from') || '';
+  const to = params.get('to') || 'Your destination';
+  const start = params.get('start') || '';
+  const end = params.get('end') || '';
+  const travellers = params.get('travellers') || '2';
+  const direct = params.get('direct') === '1';
+  const labels = { flights: 'Flights', stays: 'Stays', packages: 'Flight + stay' };
+  const title = labels[type] || labels.flights;
+  document.title = title + ' to ' + to + ' | PrimeWebs Travel';
+  document.getElementById('results-title').textContent = type === 'stays' ? 'Stays in ' + to : 'Trips to ' + to;
+  document.getElementById('results-summary').textContent = title + ' · ' + (start || 'Dates not selected') + (end ? ' – ' + end : '') + ' · ' + travellers + ' traveller(s)';
+  document.getElementById('year').textContent = new Date().getFullYear();
+  const rows = [
+    ['Travel type', title],
+    ...(from && type !== 'stays' ? [['From', from]] : []),
+    ['Destination', to],
+    [type === 'stays' ? 'Check-in' : 'Departure', start || 'Not selected'],
+    [type === 'stays' ? 'Check-out' : 'Return', end || 'Not selected'],
+    [type === 'stays' ? 'Guests / rooms' : 'Travellers', travellers],
+    ...(direct ? [['Preference', 'Direct flights only']] : [])
+  ];
+  const summary = document.getElementById('search-summary');
+  rows.forEach(([label, value]) => {
+    const dt = document.createElement('dt'); dt.textContent = label;
+    const dd = document.createElement('dd'); dd.textContent = value;
+    summary.append(dt, dd);
+  });
+})();
