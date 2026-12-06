@@ -21,7 +21,7 @@ Travelpayouts is the initial partner candidate. Create a Project for the final d
 - Never put secret tokens in browser JavaScript or public repository files.
 - Keep Supabase authentication, persistence code, tables and data.
 - Keep Vercel hosting/configuration.
-- The previous 3D website generator has been retired from the active product and its API endpoint returns HTTP 410.
+- The previous 3D website generator and GLB model endpoint have been retired (HTTP 410); legacy dashboard entry pages redirect to the travel homepage.
 - Gemini/Claude credentials are retained for a future travel-planning assistant; they are not sources of live fares or hotel availability.
 
 ## Search status
