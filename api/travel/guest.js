@@ -52,7 +52,6 @@ module.exports = async function travelGuest(req, res) {
       headers: {
         'Content-Type': 'application/json',
         'apikey': publishableKey,
-        'Authorization': 'Bearer ' + publishableKey,
         'Origin': origin,
         'x-travel-client-ip': clientIp,
         'x-travel-guest-token': guestToken,
