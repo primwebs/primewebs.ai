@@ -25,6 +25,8 @@ const styles = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
 const searchPage = fs.readFileSync(path.join(root, 'search.html'), 'utf8');
 const searchScript = fs.readFileSync(path.join(root, 'search.js'), 'utf8');
 const aiEndpoint = fs.readFileSync(path.join(root, 'api/ai.js'), 'utf8');
+const modelsEndpoint = fs.readFileSync(path.join(root, 'api/models.js'), 'utf8');
+const legacyDashboard = fs.readFileSync(path.join(root, 'dashboard/src/index.html'), 'utf8');
 const checks = [
   ['travel platform replaces the old generator entry point', /PrimeWebs Travel/.test(index) && !/AI Website Builder/.test(index)],
   ['flight, stay and combined search tabs exist', ['flights','stays','packages'].every(x => index.includes('data-mode="' + x + '"'))],
@@ -34,6 +36,8 @@ const checks = [
   ['live inventory is not fabricated before partner integration', searchPage.includes('Live travel options are coming soon') && searchPage.includes('verified prices')],
   ['responsive travel layout is present', styles.includes('@media(max-width:620px)') && styles.includes('.search-panel') && styles.includes('.destination-grid')],
   ['old 3D website generator endpoint is retired', aiEndpoint.includes('status(410)') && !aiEndpoint.includes('threeD')],
+  ['legacy 3D model API is retired', modelsEndpoint.includes('status(410)')],
+  ['legacy dashboard redirects to travel homepage', legacyDashboard.includes("location.replace('/')")],
   ['Gemini and Supabase server integrations remain in repository', fs.existsSync(path.join(root, 'pw-supabase.js'))],
   ['Vercel configuration remains present', fs.existsSync(path.join(root, 'vercel.json'))]
 ];
