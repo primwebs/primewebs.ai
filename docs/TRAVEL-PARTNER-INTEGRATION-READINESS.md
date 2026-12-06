@@ -13,6 +13,20 @@ Do not connect a provider until the partner account, enabled products, API/widge
 - A normalized internal search object so the front-end does not need to depend on one partner's raw API response.
 - A deliberate `503 TRAVEL_PROVIDER_NOT_CONNECTED` response until an approved provider adapter is implemented. No mock prices or invented availability are returned.
 
+## Supabase guest persistence — implemented
+
+- The public site sends each submitted search to same-origin `POST /api/travel/guest` before navigating to the search summary.
+- Vercel validates the site origin, limits request size, creates an opaque random guest token and stores it in a Secure, HttpOnly, SameSite=Lax cookie.
+- The token itself is never stored in the database. The Supabase Edge Function hashes it and uses the hash to associate a guest profile and search history.
+- The Edge Function uses Supabase's server-side service-role environment internally. No service-role key is sent to the browser or added to Vercel.
+- IP-based abuse counters store only a SHA-256 hash of the request IP. The private tables remain inaccessible to `anon` and `authenticated`.
+- Search history includes route, dates, traveller/room counts, cabin and direct-flight preference. It expires after 180 days.
+- A server action for optional contact-profile updates is prepared, but no personal-details form is shown until the user-facing privacy/consent flow is added.
+- Passport, identity-document and payment-card details are not collected or stored.
+
+The guest persistence route requires `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` (or the existing anon-key fallback) in Vercel. The existing production and preview configuration has these public values. The service-role key stays inside the Supabase Edge Function runtime.
+
+
 ## Provider integration checklist
 
 1. Confirm the Travelpayouts account and the exact approved products: flights, hotels, widgets, search forms or API access.
