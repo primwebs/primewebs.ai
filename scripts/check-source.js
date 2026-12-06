@@ -30,7 +30,7 @@ const checks = [
   ['flight, stay and combined search tabs exist', ['flights','stays','packages'].every(x => index.includes('data-mode="' + x + '"'))],
   ['search form captures route, dates and travellers', ['origin','destination','departure','return','travellers'].every(x => index.includes('id="' + x + '"'))],
   ['six international destination cards exist', ['Rome, Italy','Berlin, Germany','Barcelona, Spain','Bucharest, Romania','Lisbon, Portugal','Paris, France'].every(x => index.includes('data-place="' + x + '"'))],
-  ['search form hands criteria to a dedicated results page', app.includes("'/search.html?'") && searchPage.includes('search-summary') && searchScript.includes('URLSearchParams')),
+  ['search form hands criteria to a dedicated results page', app.includes("'/search.html?'") && searchPage.includes('search-summary') && searchScript.includes('URLSearchParams')],
   ['live inventory is not fabricated before partner integration', searchPage.includes('Live travel options are coming soon') && searchPage.includes('verified prices')),
   ['responsive travel layout is present', styles.includes('@media(max-width:620px)') && styles.includes('.search-panel') && styles.includes('.destination-grid')),
   ['old 3D website generator endpoint is retired', aiEndpoint.includes('status(410)') && !aiEndpoint.includes('threeD')),
