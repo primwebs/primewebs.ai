@@ -16,34 +16,32 @@ function walk(dir) {
 walk(root);
 for (const file of files) {
   execFileSync(process.execPath, ['--check', file], { stdio: 'inherit' });
-  process.stdout.write('✓ ' + path.relative(root, file) + '\n');
+  process.stdout.write('✓ ' + path.relative(root, file) + '\\n');
 }
 
-const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
-const styles = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
-const searchPage = fs.readFileSync(path.join(root, 'search.html'), 'utf8');
-const searchScript = fs.readFileSync(path.join(root, 'search.js'), 'utf8');
-const aiEndpoint = fs.readFileSync(path.join(root, 'api/ai.js'), 'utf8');
-const modelsEndpoint = fs.readFileSync(path.join(root, 'api/models.js'), 'utf8');
-const legacyDashboard = fs.readFileSync(path.join(root, 'dashboard/src/index.html'), 'utf8');
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const index = read('index.html');
+const app = read('app.js');
+const styles = read('styles.css');
+const searchPage = read('search.html');
+const searchScript = read('search.js');
 const checks = [
-  ['travel platform replaces the old generator entry point', /PrimeWebs Travel/.test(index) && !/AI Website Builder/.test(index)],
-  ['flight, stay and combined search tabs exist', ['flights','stays','packages'].every(x => index.includes('data-mode="' + x + '"'))],
-  ['search form captures route, dates and travellers', ['origin','destination','departure','return','travellers'].every(x => index.includes('id="' + x + '"'))],
-  ['six international destination cards exist', ['Rome, Italy','Berlin, Germany','Barcelona, Spain','Bucharest, Romania','Lisbon, Portugal','Paris, France'].every(x => index.includes('data-place="' + x + '"'))],
-  ['search form hands criteria to a dedicated results page', app.includes("'/search.html?'") && searchPage.includes('search-summary') && searchScript.includes('URLSearchParams')],
-  ['live inventory is not fabricated before partner integration', searchPage.includes('Live travel options are coming soon') && searchPage.includes('verified prices')],
-  ['responsive travel layout is present', styles.includes('@media(max-width:620px)') && styles.includes('.search-panel') && styles.includes('.destination-grid')],
-  ['old 3D website generator endpoint is retired', aiEndpoint.includes('status(410)') && !aiEndpoint.includes('threeD')],
-  ['legacy 3D model API is retired', modelsEndpoint.includes('status(410)')],
-  ['legacy dashboard redirects to travel homepage', legacyDashboard.includes("location.replace('/')")],
-  ['Gemini and Supabase server integrations remain in repository', fs.existsSync(path.join(root, 'pw-supabase.js'))],
-  ['Vercel configuration remains present', fs.existsSync(path.join(root, 'vercel.json'))]
+  ['PrimeWebs Travel is the active homepage', /PrimeWebs Travel/.test(index)],
+  ['flight, stay and combined search tabs exist', ['flights', 'stays', 'packages'].every(x => index.includes('data-mode="' + x + '"'))],
+  ['airport autocomplete supports major airports', app.includes('airport-options') && app.includes('Málaga') && app.includes('Madrid')],
+  ['trip type, dates, travellers, children, rooms and cabin are present', ['trip-type', 'departure', 'return', 'travellers', 'children', 'rooms', 'cabin'].every(x => index.includes(x))],
+  ['search handoff preserves selected travel criteria', app.includes("'/search.html?'") && searchPage.includes('search-summary') && searchScript.includes('URLSearchParams')],
+  ['no fabricated live travel inventory is shown', searchPage.includes('Live travel options are coming soon') && searchPage.includes('verified prices')],
+  ['responsive travel layout is present', styles.includes('.search-panel') && styles.includes('.airport-options') && styles.includes('.destination-grid')],
+  ['Supabase public configuration is retained', fs.existsSync(path.join(root, 'api/supabase-config.js'))],
+  ['existing Supabase migrations are retained', fs.existsSync(path.join(root, 'supabase/migrations'))],
+  ['Vercel hosting configuration is retained', fs.existsSync(path.join(root, 'vercel.json'))],
+  ['old CRM, dashboard and generator source files are removed', !['crm', 'dashboard', 'pw-supabase.js', 'api/ai.js', 'api/models.js', 'api/images.js', 'primewebs.html', 'website/primewebs.html'].some(p => fs.existsSync(path.join(root, p)))],
+  ['old publishing and builder documentation is removed', !['LAES-MIG.md', 'docs/PRIME-WEBS-AI-projektnoter.md', 'docs/CHATGPT-IMPLEMENTATION-NOTES.md'].some(p => fs.existsSync(path.join(root, p))))
 ];
 let failed = false;
 for (const [label, ok] of checks) {
-  process.stdout.write((ok ? '✓ ' : '✗ ') + label + '\n');
+  process.stdout.write((ok ? '✓ ' : '✗ ') + label + '\\n');
   if (!ok) failed = true;
 }
 if (failed) process.exit(1);

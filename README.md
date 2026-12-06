@@ -1,31 +1,23 @@
 # PrimeWebs Travel
 
-The repository is being rebuilt from an AI website generator into an international travel discovery and affiliate platform.
+PrimeWebs Travel helps people discover destinations and plan flights, accommodation and combined trips.
 
-## Product direction
-- Flight search: origin, destination, dates, traveller count and direct-flight preference.
-- Accommodation search: destination, check-in/check-out and guest count.
+## Current experience
+- Flight search with airport autocomplete, journey type, dates, traveller details and cabin class.
+- Accommodation search with guest and room details.
 - Combined flight + stay discovery.
-- Destination inspiration pages and search entry points for cities and countries.
-- Users compare real partner offers and complete bookings with the provider.
-- Revenue comes from qualifying affiliate referrals; PrimeWebs does not collect booking payments.
+- Destination inspiration and responsive mobile navigation.
+- A dedicated search handoff that preserves the selected trip criteria.
 
-## Current frontend
-The active homepage is a responsive travel platform experience with flight/stay/package search controls, destination discovery, mobile navigation and a dedicated search handoff page. It does not fabricate fares, room inventory, ratings or booking confirmations.
+## Booking and partner data
+The search interface is being prepared for approved travel inventory and affiliate partners. Until a provider is connected and its live results are verified, the site does not display invented fares, room availability, ratings or booking confirmations. Reservations and payments will be completed with the relevant travel provider.
 
-## Partner integration
-Travelpayouts is the initial partner candidate. Create a Project for the final domain after it has been confirmed. Use approved search forms/widgets or white-label tools first where appropriate. Advanced live search APIs can require separate approval and must follow provider rules. API requests and private tokens stay server-side.
+## Infrastructure
+- Vercel hosting and security headers remain in place.
+- Supabase project configuration and existing migrations are retained for the booking platform.
+- Existing Vercel environment variables and credentials are not changed by repository cleanup.
+- Gemini and Anthropic credentials may be used later for travel inspiration and trip-planning assistance; they are not sources of live prices or availability.
+- Private credentials must remain in Vercel environment variables and must never be committed to this repository.
 
-## Existing infrastructure and secrets
-- Preserve Vercel environment variables, including GEMINI_API_KEY and ANTHROPIC_API_KEY.
-- Never put secret tokens in browser JavaScript or public repository files.
-- Keep Supabase authentication, persistence code, tables and data.
-- Keep Vercel hosting/configuration.
-- The previous 3D website generator and GLB model endpoint have been retired (HTTP 410); legacy dashboard entry pages redirect to the travel homepage.
-- Gemini/Claude credentials are retained for a future travel-planning assistant; they are not sources of live fares or hotel availability.
-
-## Search status
-Until an approved travel partner integration is configured, the search page explains that live results are not connected. Do not invent prices, availability, ratings, or confirmation details.
-
-## Checks
-Run `npm test` to validate JavaScript syntax, travel UI requirements and retained persistence tests.
+## Validation
+Run `npm test` to check JavaScript syntax and the active travel-platform requirements.
