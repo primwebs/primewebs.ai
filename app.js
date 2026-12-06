@@ -1,93 +1,16 @@
 (() => {
-  const form = document.getElementById('travel-search');
-  if (!form) return;
-  const tabs = [...document.querySelectorAll('.search-tab')];
-  const origin = document.getElementById('origin');
-  const destination = document.getElementById('destination');
-  const departure = document.getElementById('departure');
-  const returnDate = document.getElementById('return');
-  const originField = document.querySelector('.origin-field');
-  const returnField = document.querySelector('.return-field');
-  const swap = document.getElementById('swap-route');
-  const guestLabel = document.getElementById('guest-label');
-  const startLabel = document.getElementById('start-date-label');
-  const endLabel = document.getElementById('end-date-label');
-  const submit = form.querySelector('.search-button');
-  let mode = 'flights';
-  const travellers = document.getElementById('travellers');
-  const directOption = document.querySelector('.checkbox-line');
-  const flightOptions = ['1 traveller','2 travellers','3 travellers','4 travellers','5 travellers','6 travellers'];
-  const stayOptions = ['1 guest · 1 room','2 guests · 1 room','2 guests · 2 rooms','3 guests · 1 room','4 guests · 2 rooms','5 guests · 2 rooms','6 guests · 3 rooms'];
-  const setOptions = (items, selected) => { travellers.innerHTML = items.map((item, index) => '<option value="' + (mode === 'stays' ? item : index + 1) + '"' + (index === selected ? ' selected' : '') + '>' + item + '</option>').join(''); };
-
-  document.getElementById('year').textContent = new Date().getFullYear();
-
-  const today = new Date();
-  const localToday = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-  departure.min = localToday;
-  returnDate.min = localToday;
-  departure.addEventListener('change', () => { returnDate.min = departure.value || localToday; });
-
-  tabs.forEach(tab => tab.addEventListener('click', () => {
-    mode = tab.dataset.mode;
-    tabs.forEach(item => {
-      const active = item === tab;
-      item.classList.toggle('selected', active);
-      item.setAttribute('aria-selected', String(active));
-    });
-    const stays = mode === 'stays';
-    originField.hidden = stays;
-    swap.hidden = stays;
-    returnField.hidden = !stays && mode !== 'packages';
-    guestLabel.textContent = stays ? 'Guests & rooms' : 'Travellers';
-    setOptions(stays ? stayOptions : flightOptions, stays ? 1 : 1);
-    directOption.hidden = stays;
-    startLabel.textContent = stays ? 'Check-in' : 'Departure';
-    endLabel.textContent = stays ? 'Check-out' : 'Return';
-    submit.innerHTML = (stays ? 'Search stays' : mode === 'packages' ? 'Find a trip' : 'Search flights') + ' <span>→</span>';
-    origin.required = !stays;
-    origin.placeholder = stays ? 'Not needed for stays' : 'City or airport';
-    destination.placeholder = stays ? 'City, hotel or destination' : 'Where do you want to go?';
-  }));
-
-  swap.addEventListener('click', () => {
-    const value = origin.value;
-    origin.value = destination.value;
-    destination.value = value;
-  });
-
-  document.querySelectorAll('[data-place]').forEach(card => card.addEventListener('click', () => {
-    destination.value = card.dataset.place;
-    document.getElementById('search').scrollIntoView({ behavior: 'smooth', block: 'center' });
-    destination.focus({ preventScroll: true });
-  }));
-
-  const menu = document.querySelector('.mobile-menu');
-  menu.addEventListener('click', () => {
-    const open = menu.getAttribute('aria-expanded') !== 'true';
-    menu.setAttribute('aria-expanded', String(open));
-    document.querySelector('.main-nav').classList.toggle('nav-open', open);
-  });
-
-  form.addEventListener('submit', event => {
-    event.preventDefault();
-    if (!destination.value.trim()) { destination.focus(); return; }
-    if (mode !== 'stays' && !origin.value.trim()) { origin.focus(); return; }
-    if (departure.value && returnDate.value && returnDate.value < departure.value) {
-      returnDate.setCustomValidity('Return/check-out must be after departure/check-in.');
-      returnDate.reportValidity();
-      returnDate.addEventListener('change', () => returnDate.setCustomValidity(''), { once: true });
-      return;
-    }
-    const params = new URLSearchParams({
-      type: mode,
-      from: origin.value.trim(),
-      to: destination.value.trim(),
-      start: departure.value,
-      end: returnDate.value,
-      travellers: document.getElementById('travellers').value,
-      direct: document.getElementById('direct-only').checked ? '1' : '0'
-    });
-    window.location.href = '/search.html?' + params.toString();
-  });
+const form=document.getElementById('travel-search');if(!form)return;const $=s=>document.querySelector(s);
+const origin=$('#origin'),destination=$('#destination'),departure=$('#departure'),returnDate=$('#return'),tabs=[...document.querySelectorAll('.search-tab')],travellers=$('#travellers');let mode='flights',tripType='roundtrip';
+$('#year').textContent=new Date().getFullYear();
+const airports=[['Málaga','AGP','Málaga Airport','Spain'],['Madrid','MAD','Adolfo Suárez Madrid–Barajas','Spain'],['Barcelona','BCN','Barcelona–El Prat','Spain'],['Seville','SVQ','Seville Airport','Spain'],['Alicante','ALC','Alicante–Elche','Spain'],['Valencia','VLC','Valencia Airport','Spain'],['Palma de Mallorca','PMI','Palma de Mallorca Airport','Spain'],['Granada','GRX','Federico García Lorca','Spain'],['Copenhagen','CPH','Copenhagen Airport','Denmark'],['London Heathrow','LHR','Heathrow Airport','United Kingdom'],['London Gatwick','LGW','Gatwick Airport','United Kingdom'],['Paris Charles de Gaulle','CDG','Charles de Gaulle Airport','France'],['Paris Orly','ORY','Orly Airport','France'],['Berlin Brandenburg','BER','Berlin Brandenburg Airport','Germany'],['Frankfurt','FRA','Frankfurt Airport','Germany'],['Munich','MUC','Munich Airport','Germany'],['Rome Fiumicino','FCO','Leonardo da Vinci Airport','Italy'],['Milan Malpensa','MXP','Malpensa Airport','Italy'],['Lisbon','LIS','Humberto Delgado Airport','Portugal'],['Amsterdam','AMS','Schiphol Airport','Netherlands'],['Brussels','BRU','Brussels Airport','Belgium'],['Dublin','DUB','Dublin Airport','Ireland'],['Bucharest Henri Coandă','OTP','Henri Coandă Airport','Romania'],['Istanbul','IST','Istanbul Airport','Türkiye'],['New York JFK','JFK','John F. Kennedy International','United States'],['Dubai','DXB','Dubai International','United Arab Emirates'],['Tokyo Haneda','HND','Haneda Airport','Japan'],['Singapore','SIN','Changi Airport','Singapore'],['Bangkok','BKK','Suvarnabhumi Airport','Thailand'],['Toronto','YYZ','Toronto Pearson','Canada']];
+const now=new Date(),today=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);departure.min=today;returnDate.min=today;
+departure.addEventListener('change',()=>{returnDate.min=departure.value||today;if(returnDate.value&&returnDate.value<departure.value)returnDate.value=departure.value;});
+document.querySelectorAll('input[name="tripType"]').forEach(r=>r.addEventListener('change',()=>{tripType=r.value;$('.return-field').hidden=tripType==='oneway'||mode==='stays';$('.search-button span').textContent=tripType==='oneway'?'Search one-way flights':'Search flights';}));
+function autocomplete(input,id){const panel=document.getElementById(id);let active=-1,items=[];const close=()=>{panel.classList.remove('open');input.setAttribute('aria-expanded','false');active=-1;};const choose=a=>{input.value=a[0]+' ('+a[1]+')';input.dataset.code=a[1];input.dataset.city=a[0];close();};const render=()=>{const q=input.value.trim().toLowerCase();items=airports.filter(a=>!q||[a[0],a[1],a[2],a[3]].some(v=>v.toLowerCase().includes(q))).slice(0,9);panel.innerHTML='';if(!items.length){panel.innerHTML='<div class="airport-empty">No airport found. Try a city or airport code.</div>';panel.classList.add('open');input.setAttribute('aria-expanded','true');return;}items.forEach(a=>{const b=document.createElement('button');b.type='button';b.className='airport-option';b.setAttribute('role','option');b.innerHTML='<span class="airport-pin">✈</span><span class="airport-main"><strong></strong><small></small></span><b class="airport-code"></b>';b.querySelector('strong').textContent=a[0]+', '+a[3];b.querySelector('small').textContent=a[2];b.querySelector('.airport-code').textContent=a[1];b.addEventListener('mousedown',e=>e.preventDefault());b.addEventListener('click',()=>choose(a));panel.append(b);});panel.classList.add('open');input.setAttribute('aria-expanded','true');active=-1;};input.addEventListener('focus',render);input.addEventListener('input',()=>{delete input.dataset.code;render();});input.addEventListener('keydown',e=>{if(!panel.classList.contains('open'))return;if(e.key==='ArrowDown'){e.preventDefault();active=Math.min(active+1,items.length-1);}else if(e.key==='ArrowUp'){e.preventDefault();active=Math.max(active-1,0);}else if(e.key==='Enter'&&active>=0){e.preventDefault();choose(items[active]);}else if(e.key==='Escape')close();[...panel.querySelectorAll('.airport-option')].forEach((el,i)=>el.classList.toggle('active',i===active));});input.addEventListener('blur',()=>setTimeout(close,130));}
+autocomplete(origin,'origin-options');autocomplete(destination,'destination-options');
+$('#swap-route').addEventListener('click',()=>{const v=origin.value;origin.value=destination.value;destination.value=v;const c=origin.dataset.code,city=origin.dataset.city;origin.dataset.code=destination.dataset.code;origin.dataset.city=destination.dataset.city;destination.dataset.code=c;destination.dataset.city=city;});
+tabs.forEach(tab=>tab.addEventListener('click',()=>{mode=tab.dataset.mode;tabs.forEach(t=>{const active=t===tab;t.classList.toggle('selected',active);t.setAttribute('aria-selected',String(active));});const stay=mode==='stays';$('.origin-field').hidden=stay;$('#swap-route').hidden=stay;$('.return-field').hidden=stay||tripType==='oneway';$('.cabin-field').hidden=stay;$('#direct-only').closest('label').hidden=stay;origin.required=!stay;destination.placeholder=stay?'City, hotel or destination':'City or airport';$('.search-button span').textContent=stay?'Search stays':mode==='packages'?'Find a trip':'Search flights';}));
+document.querySelectorAll('[data-place]').forEach(card=>card.addEventListener('click',()=>{destination.value=card.dataset.place;$('#search').scrollIntoView({behavior:'smooth',block:'center'});destination.focus();}));
+const menu=$('.mobile-menu');menu?.addEventListener('click',()=>{const open=menu.getAttribute('aria-expanded')!=='true';menu.setAttribute('aria-expanded',String(open));$('.main-nav').classList.toggle('nav-open',open);});
+form.addEventListener('submit',e=>{e.preventDefault();if(!destination.value.trim()){destination.focus();return;}if(mode!=='stays'&&!origin.value.trim()){origin.focus();return;}if(departure.value&&returnDate.value&&returnDate.value<departure.value){returnDate.setCustomValidity('Return date must be after departure.');returnDate.reportValidity();return;}const p=new URLSearchParams({type:mode,trip:tripType,from:origin.dataset.city||origin.value.trim(),fromCode:origin.dataset.code||'',to:destination.dataset.city||destination.value.trim(),toCode:destination.dataset.code||'',start:departure.value,end:tripType==='oneway'?'':returnDate.value,travellers:travellers.value,cabin:$('#cabin').value,direct:$('#direct-only').checked?'1':'0'});location.href='/search.html?'+p.toString();});
 })();
