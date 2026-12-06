@@ -19,27 +19,34 @@ for (const file of files) {
   process.stdout.write('✓ ' + path.relative(root, file) + '\n');
 }
 
-const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
-const styles = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
-const searchPage = fs.readFileSync(path.join(root, 'search.html'), 'utf8');
-const searchScript = fs.readFileSync(path.join(root, 'search.js'), 'utf8');
-const aiEndpoint = fs.readFileSync(path.join(root, 'api/ai.js'), 'utf8');
-const modelsEndpoint = fs.readFileSync(path.join(root, 'api/models.js'), 'utf8');
-const legacyDashboard = fs.readFileSync(path.join(root, 'dashboard/src/index.html'), 'utf8');
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const exists = file => fs.existsSync(path.join(root, file));
+const index = read('index.html');
+const app = read('app.js');
+const styles = read('styles.css');
+const searchPage = read('search.html');
+const searchScript = read('search.js');
+const legacyFiles = [
+  'crm', 'dashboard', 'pw-supabase.js', 'api/ai.js', 'api/models.js',
+  'api/images.js', 'api/_auth.js', 'api/auth', 'primewebs.html',
+  'website/primewebs.html', 'LAES-MIG.md', 'checksums.txt', 'debug-delete.js',
+  'docs/PRIME-WEBS-AI-projektnoter.md', 'docs/CHATGPT-IMPLEMENTATION-NOTES.md',
+  'docs/AI-BUILDER-QUALITY-AUDIT-2026-11-26.md', 'docs/PROJECT-DUPLICATION.md',
+  'docs/PROJECT-MANAGEMENT.md', 'docs/SITEDROP-COMPETITIVE-AUDIT.md',
+  'scripts/test-cloud-persistence.js'
+];
 const checks = [
-  ['travel platform replaces the old generator entry point', /PrimeWebs Travel/.test(index) && !/AI Website Builder/.test(index)],
-  ['flight, stay and combined search tabs exist', ['flights','stays','packages'].every(x => index.includes('data-mode="' + x + '"'))],
-  ['search form captures route, dates and travellers', ['origin','destination','departure','return','travellers'].every(x => index.includes('id="' + x + '"'))],
-  ['six international destination cards exist', ['Rome, Italy','Berlin, Germany','Barcelona, Spain','Bucharest, Romania','Lisbon, Portugal','Paris, France'].every(x => index.includes('data-place="' + x + '"'))],
-  ['search form hands criteria to a dedicated results page', app.includes("'/search.html?'") && searchPage.includes('search-summary') && searchScript.includes('URLSearchParams')],
-  ['live inventory is not fabricated before partner integration', searchPage.includes('Live travel options are coming soon') && searchPage.includes('verified prices')],
-  ['responsive travel layout is present', styles.includes('@media(max-width:620px)') && styles.includes('.search-panel') && styles.includes('.destination-grid')],
-  ['old 3D website generator endpoint is retired', aiEndpoint.includes('status(410)') && !aiEndpoint.includes('threeD')],
-  ['legacy 3D model API is retired', modelsEndpoint.includes('status(410)')],
-  ['legacy dashboard redirects to travel homepage', legacyDashboard.includes("location.replace('/')")],
-  ['Gemini and Supabase server integrations remain in repository', fs.existsSync(path.join(root, 'pw-supabase.js'))],
-  ['Vercel configuration remains present', fs.existsSync(path.join(root, 'vercel.json'))]
+  ['PrimeWebs Travel is the active homepage', /PrimeWebs Travel/.test(index)],
+  ['flight, stay and combined search tabs exist', ['flights', 'stays', 'packages'].every(x => index.includes('data-mode="' + x + '"'))],
+  ['airport autocomplete supports major airports', app.includes('origin-options') && app.includes('Málaga') && app.includes('Madrid')],
+  ['trip type, dates, travellers, children, rooms and cabin are present', ['trip-type', 'departure', 'return', 'travellers', 'children', 'rooms', 'cabin'].every(x => index.includes(x))],
+  ['search handoff preserves selected travel criteria', app.includes("'/search.html?'") && searchPage.includes('search-summary') && searchScript.includes('URLSearchParams')],
+  ['no fabricated live travel inventory is shown', searchPage.includes('Live travel options are coming soon') && searchPage.includes('verified prices')],
+  ['responsive travel layout is present', styles.includes('.search-panel') && styles.includes('.airport-options') && styles.includes('.destination-grid')],
+  ['Supabase public configuration is retained', exists('api/supabase-config.js')],
+  ['existing Supabase migrations are retained', exists('supabase/migrations')],
+  ['Vercel hosting configuration is retained', exists('vercel.json')],
+  ['old CRM, dashboard, generator, publishing and lead files are removed', legacyFiles.every(file => !exists(file))]
 ];
 let failed = false;
 for (const [label, ok] of checks) {

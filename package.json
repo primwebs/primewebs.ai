@@ -4,6 +4,6 @@
   "description": "PrimeWebs Travel — flight and accommodation discovery platform",
   "engines": { "node": "26.x" },
   "scripts": {
-    "test": "node scripts/check-source.js && node scripts/test-cloud-persistence.js"
+    "test": "node scripts/check-source.js"
   }
 }
