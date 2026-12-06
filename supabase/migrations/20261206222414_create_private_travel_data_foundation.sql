@@ -44,6 +44,8 @@ create table if not exists travel_private.searches (
   origin_iata char(3),
   destination_name text not null,
   destination_iata char(3),
+  via_name text,
+  via_iata char(3),
   departure_date date not null,
   return_date date,
   adults smallint not null default 1,
@@ -51,6 +53,7 @@ create table if not exists travel_private.searches (
   infants smallint not null default 0,
   rooms smallint not null default 1,
   cabin text,
+  direct_only boolean not null default false,
   currency char(3) not null default 'EUR',
   created_at timestamptz not null default now(),
   expires_at timestamptz,
@@ -62,7 +65,104 @@ create table if not exists travel_private.searches (
   constraint searches_rooms_check check (rooms between 1 and 8),
   constraint searches_cabin_check check (cabin is null or cabin = any (array['economy','premium_economy','business','first'])),
   constraint searches_origin_iata_check check (origin_iata is null or origin_iata ~ '^[A-Z]{3}$'),
-  constraint searches_destination_iata_check check (destination_iata is null or destination_iata ~ '^[A-Z]{3}$'),
+  constraint searches_destination_iata_check check (destination_iata is null or destination_iata ~ '^[A-Z]{3}
+  constraint searches_return_after_departure check (return_date is null or return_date >= departure_date)
+);
+
+create table if not exists travel_private.partner_clickouts (
+  id uuid primary key default gen_random_uuid(),
+  search_id uuid references travel_private.searches(id) on delete set null,
+  partner text not null,
+  product_type text not null,
+  click_reference text unique,
+  clicked_at timestamptz not null default now(),
+  attribution jsonb not null default '{}'::jsonb,
+  constraint partner_clickouts_product_type_check check (product_type = any (array['flight','hotel','package']))
+);
+
+create table if not exists travel_private.booking_records (
+  id uuid primary key default gen_random_uuid(),
+  customer_profile_id uuid references travel_private.customer_profiles(id) on delete set null,
+  search_id uuid references travel_private.searches(id) on delete set null,
+  partner text not null,
+  partner_booking_reference text,
+  status text not null default 'redirected',
+  total_amount numeric,
+  currency char(3),
+  booked_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint booking_records_status_check check (status = any (array['redirected','pending','confirmed','cancelled','failed','unknown'])),
+  constraint booking_records_total_amount_check check (total_amount is null or total_amount >= 0)
+);
+
+alter table travel_private.customer_profiles enable row level security;
+alter table travel_private.traveler_profiles enable row level security;
+alter table travel_private.searches enable row level security;
+alter table travel_private.partner_clickouts enable row level security;
+alter table travel_private.booking_records enable row level security;
+
+revoke all on all tables in schema travel_private from public, anon, authenticated;
+grant select, insert, update, delete on all tables in schema travel_private to service_role;
+alter default privileges in schema travel_private revoke all on tables from public, anon, authenticated;
+alter default privileges in schema travel_private grant select, insert, update, delete on tables to service_role;
+
+comment on schema travel_private is 'Private server-only schema for PrimeWebs Travel customer, search, affiliate and booking metadata.';
+comment on table travel_private.customer_profiles is 'Minimal contact profile for guests now and authenticated customers later. Do not store passport or payment details.';
+comment on table travel_private.traveler_profiles is 'Names and traveller category only. Passport, identity document and payment data remain with the booking provider.';
+comment on table travel_private.searches is 'Normalized travel search history. Contains no passport or payment data.';
+comment on table travel_private.partner_clickouts is 'Affiliate/partner outbound click attribution; not a booking confirmation.';
+comment on table travel_private.booking_records is 'Partner booking metadata only. A redirected click is not a confirmed booking.';
+),
+  constraint searches_via_iata_check check (via_iata is null or via_iata ~ '^[A-Z]{3}
+  constraint searches_return_after_departure check (return_date is null or return_date >= departure_date)
+);
+
+create table if not exists travel_private.partner_clickouts (
+  id uuid primary key default gen_random_uuid(),
+  search_id uuid references travel_private.searches(id) on delete set null,
+  partner text not null,
+  product_type text not null,
+  click_reference text unique,
+  clicked_at timestamptz not null default now(),
+  attribution jsonb not null default '{}'::jsonb,
+  constraint partner_clickouts_product_type_check check (product_type = any (array['flight','hotel','package']))
+);
+
+create table if not exists travel_private.booking_records (
+  id uuid primary key default gen_random_uuid(),
+  customer_profile_id uuid references travel_private.customer_profiles(id) on delete set null,
+  search_id uuid references travel_private.searches(id) on delete set null,
+  partner text not null,
+  partner_booking_reference text,
+  status text not null default 'redirected',
+  total_amount numeric,
+  currency char(3),
+  booked_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint booking_records_status_check check (status = any (array['redirected','pending','confirmed','cancelled','failed','unknown'])),
+  constraint booking_records_total_amount_check check (total_amount is null or total_amount >= 0)
+);
+
+alter table travel_private.customer_profiles enable row level security;
+alter table travel_private.traveler_profiles enable row level security;
+alter table travel_private.searches enable row level security;
+alter table travel_private.partner_clickouts enable row level security;
+alter table travel_private.booking_records enable row level security;
+
+revoke all on all tables in schema travel_private from public, anon, authenticated;
+grant select, insert, update, delete on all tables in schema travel_private to service_role;
+alter default privileges in schema travel_private revoke all on tables from public, anon, authenticated;
+alter default privileges in schema travel_private grant select, insert, update, delete on tables to service_role;
+
+comment on schema travel_private is 'Private server-only schema for PrimeWebs Travel customer, search, affiliate and booking metadata.';
+comment on table travel_private.customer_profiles is 'Minimal contact profile for guests now and authenticated customers later. Do not store passport or payment details.';
+comment on table travel_private.traveler_profiles is 'Names and traveller category only. Passport, identity document and payment data remain with the booking provider.';
+comment on table travel_private.searches is 'Normalized travel search history. Contains no passport or payment data.';
+comment on table travel_private.partner_clickouts is 'Affiliate/partner outbound click attribution; not a booking confirmation.';
+comment on table travel_private.booking_records is 'Partner booking metadata only. A redirected click is not a confirmed booking.';
+),
   constraint searches_return_after_departure check (return_date is null or return_date >= departure_date)
 );
 
