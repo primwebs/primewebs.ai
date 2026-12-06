@@ -22,7 +22,7 @@ Users discover and compare options on PrimeWebs, then complete reservations and 
 Do not expose, rotate, overwrite or delete secrets. Do not delete Supabase tables, migrations, auth configuration or Vercel environment variables as part of this redesign.
 
 ## Generator retirement
-The old 3D business website generator has been removed from the active UI. The former `/api/ai` generator endpoint now returns HTTP 410 so it cannot continue generating 3D websites. Gemini and Claude credentials remain untouched in Vercel and are reserved for a future travel-planning assistant.
+The old 3D business website generator has been removed from the active UI. The former `/api/ai` endpoint and GLB model endpoint `/api/models` now return HTTP 410. Legacy dashboard entry pages redirect to the travel homepage. Gemini and Claude credentials remain untouched in Vercel and are reserved for a future travel-planning assistant.
 
 ## Partner integration — pending
 Travelpayouts is the initial partner candidate. Do not hardcode a domain until the owner confirms the final purchased domain. After the partner Project is created:
