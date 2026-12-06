@@ -5,6 +5,13 @@ const allowedOrigins = new Set(["https://primewebs.site", "https://www.primewebs
 const json = (status: number, body: Record<string, unknown>) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
 
+function constantTimeEqual(a: string, b: string) {
+  const x = new TextEncoder().encode(a), y = new TextEncoder().encode(b);
+  if (x.length !== y.length) return false;
+  let diff = 0;
+  for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
+  return diff === 0;
+}
 async function sha256(value: string) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return Array.from(new Uint8Array(digest)).map(x => x.toString(16).padStart(2, "0")).join("");
@@ -24,6 +31,9 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json(405, { error: "Method not allowed." });
   const origin = req.headers.get("origin") || "";
   if (!allowedOrigins.has(origin)) return json(403, { error: "Origin not allowed." });
+  const internalSecret = Deno.env.get("EDGE_INTERNAL_SECRET") || "";
+  const suppliedSecret = req.headers.get("x-edge-internal-secret") || "";
+  if (!internalSecret || !constantTimeEqual(internalSecret, suppliedSecret)) return json(401, { error: "Unauthorized." });
 
   const visitorToken = req.headers.get("x-travel-guest-token") || "";
   if (!/^[A-Za-z0-9_-]{40,60}$/.test(visitorToken)) return json(401, { error: "Guest session is invalid." });
