@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css?v=travel-2">
+  <link rel="stylesheet" href="/styles.css?v=travel-3">
 </head>
 <body>
   <header class="site-header">
@@ -44,20 +44,24 @@
           <button class="search-tab" type="button" role="tab" aria-selected="false" data-mode="packages"><span>✧</span> Flight + stay</button>
         </div>
         <form id="travel-search" class="search-form">
-          <div class="field origin-field" data-field="origin"><label for="origin">From</label><input id="origin" name="origin" placeholder="City or airport" autocomplete="off"></div>
-          <button class="swap-button" type="button" id="swap-route" aria-label="Swap departure and destination">⇄</button>
-          <div class="field destination-field"><label for="destination">To</label><input id="destination" name="destination" placeholder="Where do you want to go?" autocomplete="off" required></div>
-          <div class="field date-field"><label for="departure" id="start-date-label">Departure</label><input id="departure" name="departure" type="date"></div>
-          <div class="field date-field return-field"><label for="return" id="end-date-label">Return</label><input id="return" name="return" type="date"></div>
-          <div class="field guest-field"><label for="travellers" id="guest-label">Travellers</label><select id="travellers" name="travellers"><option value="1">1 traveller</option><option value="2" selected>2 travellers</option><option value="3">3 travellers</option><option value="4">4 travellers</option><option value="5">5 travellers</option><option value="6">6 travellers</option></select></div>
-          <button class="search-button" type="submit">Search <span>→</span></button>
-        </form>
+<div class="trip-type-row" role="group" aria-label="Trip type"><label class="choice-pill"><input type="radio" name="tripType" value="roundtrip" checked><span>↔ Round trip</span></label><label class="choice-pill"><input type="radio" name="tripType" value="oneway"><span>→ One way</span></label><label class="choice-pill"><input type="radio" name="tripType" value="multicity"><span>⌁ Multi-city</span></label></div>
+<div class="search-fields">
+<div class="field airport-field origin-field"><label for="origin">FROM</label><div class="airport-input-wrap"><span class="field-symbol">⌖</span><input id="origin" name="origin" placeholder="City or airport" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="origin-options"><div class="airport-options" id="origin-options" role="listbox"></div></div><small>Choose departure airport</small></div>
+<button class="swap-button" type="button" id="swap-route" aria-label="Swap departure and destination">⇄</button>
+<div class="field airport-field destination-field"><label for="destination">TO</label><div class="airport-input-wrap"><span class="field-symbol">✈</span><input id="destination" name="destination" placeholder="Where do you want to go?" autocomplete="off" required role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="destination-options"><div class="airport-options" id="destination-options" role="listbox"></div></div><small>Choose destination airport</small></div>
+<div class="field date-field"><label for="departure">DEPARTURE</label><input id="departure" name="departure" type="date"><small>Outbound date</small></div>
+<div class="field date-field return-field"><label for="return">RETURN</label><input id="return" name="return" type="date"><small>Return date</small></div>
+<div class="field traveller-field"><label for="travellers">TRAVELLERS</label><select id="travellers" name="travellers"><option value="1">1 adult</option><option value="2" selected>2 adults</option><option value="3">3 adults</option><option value="4">4 adults</option><option value="5">5 adults</option><option value="6">6 adults</option></select><small>Adults & children</small></div>
+<div class="field cabin-field"><label for="cabin">CABIN CLASS</label><select id="cabin" name="cabin"><option value="economy">Economy</option><option value="premium_economy">Premium economy</option><option value="business">Business</option><option value="first">First class</option></select><small>Choose your comfort</small></div>
+<button class="search-button" type="submit"><span>Search flights</span><b>→</b></button></div>
+<div class="search-options"><label class="checkbox-line"><input type="checkbox" id="direct-only"> Direct flights only</label><span>Explore options from trusted travel partners</span></div></form>
         <div class="search-options"><label class="checkbox-line"><input type="checkbox" id="direct-only"> Direct flights only</label><span>Compare options from independent travel partners</span></div>
       </div>
     </section>
 
 
-    <section class="travel-highlights" aria-label="Travel planning highlights">
+    <section class="smart-planner" aria-label="Travel inspiration assistant"><div class="planner-orb">✦</div><div class="planner-copy"><span class="section-kicker">YOUR TRIP, YOUR WAY</span><h2>Not sure where to go?</h2><p>Tell us what kind of escape you have in mind. Our travel assistant will help you shape the idea.</p></div><div class="planner-tags"><span>☀ Beach break</span><span>♧ Nature</span><span>◈ City escape</span><span>♡ Family holiday</span></div><span class="planner-note">AI travel assistant – coming soon</span></section>
+<section class="travel-highlights" aria-label="Travel planning highlights">
       <div class="highlight-item"><span class="highlight-icon">✈</span><div><strong>Flights & stays</strong><small>Plan your whole journey</small></div></div>
       <div class="highlight-item"><span class="highlight-icon">⌖</span><div><strong>Worldwide destinations</strong><small>Find inspiration anywhere</small></div></div>
       <div class="highlight-item"><span class="highlight-icon">↗</span><div><strong>Book with trusted partners</strong><small>Complete bookings with providers</small></div></div>
@@ -94,6 +98,6 @@
     <div class="footer-main"><a class="brand footer-brand" href="/"><span class="brand-symbol">P</span><span>primewebs<span class="brand-travel"> travel</span></span></a><p>Discover more. Go further.</p><a href="#search">Search trips ↑</a></div>
     <div class="footer-bottom"><span>© <span id="year"></span> PrimeWebs Travel</span><span>Travel options and bookings are provided by independent partners. Prices and availability are confirmed by the provider.</span></div>
   </footer>
-  <script src="/app.js?v=travel-2"></script>
+  <script src="/app.js?v=travel-3"></script>
 </body>
 </html>
