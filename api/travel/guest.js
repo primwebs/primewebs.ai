@@ -4,7 +4,9 @@ const { randomBytes } = require('node:crypto');
 
 const ALLOWED_ORIGINS = new Set([
   'https://primewebs.site',
-  'https://www.primewebs.site'
+  'https://www.primewebs.site',
+  'https://goholiday.es',
+  'https://www.goholiday.es'
 ]);
 const COOKIE_NAME = 'pw_travel_guest';
 

@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const allowedOrigins = new Set(["https://primewebs.site", "https://www.primewebs.site"]);
+const allowedOrigins = new Set(["https://primewebs.site", "https://www.primewebs.site", "https://goholiday.es", "https://www.goholiday.es"]);
 const json = (status: number, body: Record<string, unknown>) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
 
