@@ -26,7 +26,7 @@ module.exports = async function travelGuest(req, res) {
   const origin = String(req.headers.origin || '');
   if (!ALLOWED_ORIGINS.has(origin)) return res.status(403).json({ ok: false, error: 'Origin not allowed.' });
 
-  const supabaseUrl = String(process.env.SUPABASE_URL || '').replace(/\\/$/, '');
+  const supabaseUrl = String(process.env.SUPABASE_URL || '').replace(/\/$/, '');
   const publishableKey = String(process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY || '');
   const internalSecret = String(process.env.EDGE_INTERNAL_SECRET || '');
   if (!supabaseUrl || !publishableKey || !internalSecret) {
