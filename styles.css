@@ -80,3 +80,68 @@
 .search-button{grid-column:1/-1;width:100%;height:62px;min-height:62px;border-radius:12px;font-size:16px;gap:14px}.search-button span{font-size:17px;margin:0}.search-options{font-size:12px;margin-top:17px}.checkbox-line{font-size:13px;gap:10px}.checkbox-line input{width:18px;height:18px}
 @media(max-width:700px){.search-section{padding:0 12px;margin-top:-30px}.search-panel{padding:21px 16px 17px;border-radius:17px}.search-intro{margin-bottom:17px}.search-intro h2{font-size:23px}.search-intro p{font-size:13px}.search-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:18px}.search-tab{padding:10px 5px;min-height:54px;font-size:12px;gap:5px;flex-direction:column;border-radius:11px}.search-tab span{font-size:18px}.trip-type-row{gap:7px;margin-bottom:14px}.choice-pill{flex:1}.choice-pill span{min-height:46px;padding:9px 7px;font-size:12px;white-space:nowrap}.search-fields{grid-template-columns:1fr;gap:10px}.field{grid-column:1!important;min-height:82px;padding:13px 14px}.field label{font-size:10px;margin-bottom:7px}.field input,.field select{font-size:15px;min-height:26px}.field small{font-size:10px}.guest-controls{gap:18px;flex-wrap:wrap}.guest-controls label{font-size:12px}.guest-controls select{font-size:14px}.search-button{grid-column:1;height:58px;min-height:58px;margin-top:3px}.search-options{align-items:flex-start;gap:8px;flex-direction:column;font-size:11px}.checkbox-line{font-size:12px}.airport-options{left:0;right:0;max-height:250px}}
 @media(max-width:380px){.search-panel{padding-inline:12px}.search-tab{font-size:11px}.choice-pill span{font-size:11px;padding-inline:5px}}
+
+
+/* GoHoliday visual identity refresh */
+:root{--navy:#123f3a;--blue:#147d70;--blue2:#20a18e;--pale:#eaf5ef;--ink:#183b38;--muted:#71817d;--line:#e1e9e3;--serif:Georgia,'Times New Roman',serif}
+body{background:#f8faf7;color:#183b38}
+.site-header{height:82px;padding-inline:clamp(20px,7vw,112px);background:rgba(255,255,255,.96);border-bottom:1px solid #e8eee8;box-shadow:0 4px 24px rgba(20,61,55,.035)}
+.brand{gap:12px;font-size:21px;letter-spacing:-1px;color:#143d38}
+.brand-symbol{width:39px;height:39px;border-radius:13px;background:#123f3a;color:#d9f59b;font-size:22px;font-weight:800;box-shadow:0 6px 16px rgba(18,63,58,.16)}
+.brand-name{font-weight:800;letter-spacing:-1.1px}.brand-dot{color:#8abf50}
+.main-nav{gap:30px;color:#526b65}.main-nav a:hover,.main-nav a.active{color:#147d70;border-color:#a6cf68}
+.header-actions{gap:18px}.header-button,.search-button{background:#123f3a;border-radius:999px;padding:14px 22px;box-shadow:0 7px 18px rgba(18,63,58,.13);transition:transform .2s,background .2s,box-shadow .2s}
+.header-button:hover,.search-button:hover{background:#1b7569;transform:translateY(-2px);box-shadow:0 12px 24px rgba(18,63,58,.2)}
+.hero{height:490px;background:#123f3a}
+.hero-bg{background:linear-gradient(90deg,rgba(8,38,35,.82),rgba(8,38,35,.44) 48%,rgba(8,38,35,.04)),url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=2200&q=85') center 53%/cover}
+.hero-inner{max-width:1280px;padding:96px 34px}
+.eyebrow{letter-spacing:2.1px;color:#e3f2e7}.eyebrow span{background:#c9ef83}
+.hero h1{font-size:clamp(60px,7.6vw,94px);letter-spacing:-5px}
+.hero h1 em{color:#d4ef9c}
+.hero-copy p{font-size:17px;color:#f0f5ef}
+.hero-stamp{border-color:rgba(222,244,198,.7);background:rgba(18,63,58,.16);backdrop-filter:blur(8px)}
+.hero-stamp b{color:#d4ef9c}
+.search-section{max-width:1280px;margin-top:-62px}
+.search-panel{border:1px solid rgba(222,233,224,.9);border-radius:24px;padding:34px 36px 26px;box-shadow:0 24px 70px rgba(23,61,54,.13)}
+.search-intro h2{color:#153e39;letter-spacing:-1.2px;font-size:clamp(25px,3vw,34px)}
+.search-intro p{color:#71827b}
+.search-tab{border-radius:999px;background:#f5f8f3;border-color:#e4ece3;color:#526c64;padding:13px 22px}
+.search-tab.selected{background:#eaf4e5;border-color:#b9d88f;color:#1b6255}
+.search-tab span{color:#147d70}
+.trip-type-row{gap:9px}
+.choice-pill span{border-radius:999px;border-color:#e1e9e2;color:#536d65}
+.choice-pill input:checked+span{background:#eff7e7;border-color:#b7d88d;color:#205d4e}
+.field{border-radius:15px;border-color:#e1e9e2;background:#fcfdfb;box-shadow:none}
+.field label{color:#587269}.field input,.field select{color:#183b38}
+.field:focus-within{border-color:#9fc77b;box-shadow:0 0 0 4px rgba(184,216,143,.2)}
+.field input:focus,.field select:focus{outline-color:#b8d88f}
+.search-button{border-radius:15px;background:#123f3a;min-height:60px;font-size:14px}
+.search-options{color:#87968e}
+.checkbox-line{color:#5d756b}.checkbox-line input{accent-color:#147d70}
+.section{max-width:1280px}
+.section-kicker{color:#54836c}
+.section-title-row h2{color:#153e39;letter-spacing:-1.8px}
+.section-title-row>p{color:#70817a}
+.destination-grid{gap:16px}
+.destination-card{border-radius:18px;padding:23px}
+.destination-card:before{background:linear-gradient(0deg,rgba(9,39,35,.82),rgba(9,39,35,.02) 75%)}
+.destination-arrow{border-radius:50%;width:36px;height:36px;background:rgba(255,255,255,.12);backdrop-filter:blur(8px)}
+.inspiration-band{background:#123f3a}
+.inspiration-copy h2 em{color:#d4ef9c}
+.white-link{border-radius:0}
+.smart-planner{border-radius:22px}
+.travel-highlights{border-color:#e5ece5}
+.benefit{border-radius:18px;background:#fff;border:1px solid #e8eee7;padding:26px}
+.benefit-icon{background:#eff6e9;color:#32765f;border-radius:13px}
+.site-footer{background:#103b36}
+.footer-brand .brand-symbol{background:#d4ef9c;color:#123f3a;box-shadow:none}
+.footer-brand .brand-name{color:#fff}.footer-brand .brand-dot{color:#d4ef9c}
+.results-sidebar,.results-content{border-radius:20px;border:1px solid #e5ece5}
+.results-button,.edit-search{border-radius:999px}
+@media(max-width:700px){
+ .site-header{height:70px;padding-inline:17px}.brand{font-size:19px}.brand-symbol{width:36px;height:36px}
+ .hero{height:390px}.hero-inner{padding:70px 23px}.hero h1{letter-spacing:-3px}
+ .search-panel{padding:22px 16px 18px;border-radius:20px}
+ .search-tab{border-radius:13px;padding:10px 5px}
+ .destination-card{border-radius:15px}
+}

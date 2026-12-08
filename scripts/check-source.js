@@ -36,7 +36,7 @@ const legacyFiles = [
   'scripts/test-cloud-persistence.js'
 ];
 const checks = [
-  ['PrimeWebs Travel is the active homepage', /PrimeWebs Travel/.test(index)],
+  ['GoHoliday is the active homepage and legacy PrimeWebs branding is absent', /GoHoliday/.test(index) && !/PrimeWebs Travel|primewebs travel|brand-symbol\">P/.test(index)],
   ['flight, stay and combined search tabs exist', ['flights', 'stays', 'packages'].every(x => index.includes('data-mode="' + x + '"'))],
   ['airport autocomplete supports major airports', app.includes('origin-options') && app.includes('Málaga') && app.includes('Madrid')],
   ['trip type, dates, travellers, children, rooms and cabin are present', ['trip-type', 'departure', 'return', 'travellers', 'children', 'rooms', 'cabin'].every(x => index.includes(x))],
