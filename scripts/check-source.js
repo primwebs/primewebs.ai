@@ -38,7 +38,8 @@ const legacyFiles = [
 const checks = [
   ['GoHoliday is the active homepage and legacy PrimeWebs branding is absent', /GoHoliday/.test(index) && !/PrimeWebs Travel|primewebs travel|brand-symbol\">P/.test(index)],
   ['flight, stay and combined search tabs exist', ['flights', 'stays', 'packages'].every(x => index.includes('data-mode="' + x + '"'))],
-  ['airport autocomplete supports major airports and loads global airport data', app.includes('origin-options') && app.includes('Málaga') && app.includes('Madrid') && app.includes("fetch('/data/airports.json'")],\n  ['worldwide scheduled-service airport dataset is present', exists('data/airports.json') && JSON.parse(read('data/airports.json')).airports.length > 3000],
+  ['airport autocomplete supports major airports and loads global airport data', app.includes('origin-options') && app.includes('Málaga') && app.includes('Madrid') && app.includes("fetch('/data/airports.json'")],
+  ['worldwide scheduled-service airport dataset is present', exists('data/airports.json') && JSON.parse(read('data/airports.json')).airports.length > 3000],
   ['trip type, dates, travellers, children, rooms and cabin are present', ['trip-type', 'departure', 'return', 'travellers', 'children', 'rooms', 'cabin'].every(x => index.includes(x))],
   ['search handoff preserves selected travel criteria', app.includes("'/search.html?'") && searchPage.includes('search-summary') && searchScript.includes('URLSearchParams')],
   ['no fabricated live travel inventory is shown', searchPage.includes('Live travel options are coming soon') && searchPage.includes('verified prices')],
