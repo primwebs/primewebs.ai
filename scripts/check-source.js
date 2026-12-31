@@ -35,13 +35,26 @@ const legacyFiles = [
   'docs/PROJECT-MANAGEMENT.md', 'docs/SITEDROP-COMPETITIVE-AUDIT.md',
   'scripts/test-cloud-persistence.js'
 ];
+const { build } = require('../flight-link.js');
+const linkCases = [
+  ['return', {}, 'https://www.aviasales.com/search/AGP1002FCO14022'],
+  ['one way, business, child', { trip: 'oneway', end: '', cabin: 'business', children: '1' }, 'https://www.aviasales.com/search/AGP1002FCOc21'],
+  ['no dates', { start: '', end: '' }, 'https://www.aviasales.com/?params=AGPFCO2'],
+  ['date too far ahead', { start: '2028-02-10', end: '2028-02-14' }, 'https://www.aviasales.com/?params=AGPFCO2'],
+  ['multi-city', { trip: 'multicity', viaCode: 'CDG' }, 'https://www.aviasales.com/?params=AGPFCOCDG2'],
+  ['missing airport', { toCode: '' }, 'airports'],
+  ['too many travellers', { adults: '8', children: '4' }, 'travellers']
+];
 const checks = [
   ['GoHoliday is the active homepage and legacy PrimeWebs branding is absent', /GoHoliday/.test(index) && !/PrimeWebs Travel|primewebs travel|brand-symbol\">P/.test(index)],
   ['flight, stay and combined search tabs exist', ['flights', 'stays', 'packages'].every(x => index.includes('data-mode="' + x + '"'))],
   ['airport autocomplete supports major airports', app.includes('origin-options') && app.includes('Málaga') && app.includes('Madrid')],
   ['trip type, dates, travellers, children, rooms and cabin are present', ['trip-type', 'departure', 'return', 'travellers', 'children', 'rooms', 'cabin'].every(x => index.includes(x))],
   ['search handoff preserves selected travel criteria', app.includes("'/search.html?'") && searchPage.includes('search-summary') && searchScript.includes('URLSearchParams')],
-  ['no fabricated live travel inventory is shown', searchPage.includes('Live travel options are coming soon') && searchPage.includes('verified prices')],
+  ['results page sends flight searches to the booking partner', searchPage.includes('/flight-link.js') && searchPage.includes('emrldco.com') && searchScript.includes('GoHolidayFlights.build')],
+  ['no fabricated prices are shown', !/[€$£]\s?\d/.test(searchPage + searchScript)],
+  ['partner commission is disclosed', searchPage.includes('We may earn a commission')],
+  ...linkCases.map(([label, search, expected]) => ['flight link: ' + label, (r => r.url || r.reason)(build({ trip: 'roundtrip', fromCode: 'AGP', toCode: 'FCO', start: '2027-02-10', end: '2027-02-14', adults: '2', children: '0', cabin: 'economy', ...search }, '2026-12-31')) === expected]),
   ['responsive travel layout is present', styles.includes('.search-panel') && styles.includes('.airport-options') && styles.includes('.destination-grid')],
   ['Supabase public configuration is retained', exists('api/supabase-config.js')],
   ['Guest travel persistence endpoint exists', exists('api/travel/guest.js') && app.includes("fetch('/api/travel/guest'")],

@@ -11,7 +11,7 @@ GoHoliday helps travellers discover destinations and plan flights, accommodation
 - GoHoliday branding across the homepage and search journey.
 
 ## Booking and partner data
-The search interface is prepared for approved travel inventory and affiliate partners. Live flight fares, accommodation availability, booking links and payment confirmation must only be enabled after the selected provider integration is configured and tested. Until then, the site does not display invented fares, room availability, ratings or booking confirmations. Reservations and payments are completed with the relevant travel provider.
+Flight searches open Aviasales with the route, dates and travellers filled in. The Travelpayouts Drive script turns those links into partner links, which requires that the Aviasales program is connected to the GoHoliday project in Travelpayouts. Booking and payment happen with the travel provider. Hotel search is not connected yet, and the site never shows invented fares, availability or ratings.
 
 ## Infrastructure
 - Vercel hosting and security headers remain in place.
