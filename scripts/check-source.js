@@ -59,6 +59,7 @@ const checks = [
   ['search handoff preserves selected travel criteria', app.includes("'/search.html?'") && searchPage.includes('search-summary') && searchScript.includes('URLSearchParams')],
   ['results page sends flight searches to the booking partner', searchPage.includes('/flight-link.js') && searchPage.includes('/trip-links.js') && searchScript.includes('GoHolidayFlights.build')],
   ['no fabricated prices are shown', !/[€$£]\s?\d/.test(searchPage + searchScript)],
+  ['every page links to terms, refunds and privacy', ['index.html', 'search.html', 'privacy.html', 'terms.html', 'refunds.html'].every(f => ['/terms.html', '/refunds.html', '/privacy.html'].every(l => read(f).includes('href="' + l + '"')))],
   ['partner commission is disclosed', searchPage.includes('We may earn a commission')],
   ...linkCases.map(([label, search, expected]) => ['flight link: ' + label, (r => r.url || r.reason)(build({ trip: 'roundtrip', fromCode: 'AGP', toCode: 'FCO', start: '2027-02-10', end: '2027-02-14', adults: '2', children: '0', cabin: 'economy', ...search }, '2026-12-31')) === expected]),
   ['responsive travel layout is present', styles.includes('.search-panel') && styles.includes('.airport-options') && styles.includes('.destination-grid')],
