@@ -6,16 +6,15 @@
   <meta name="theme-color" content="#123f3a">
   <title>GoHoliday | Find flights, stays & holidays</title>
   <meta name="description" content="Discover inspiring destinations, compare travel options and plan your next trip with GoHoliday.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css?v=goh-2">
+  <link rel="preconnect" href="https://images.unsplash.com">
+  <link rel="preload" href="/fonts/dm-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css?v=goh-3">
 </head>
 <body>
   <header class="site-header">
     <a class="brand" href="/" aria-label="GoHoliday home"><span class="brand-symbol">G</span><span class="brand-name">GoHoliday<span class="brand-dot">.</span></span></a>
     <nav class="main-nav" aria-label="Main navigation">
-      <a href="#search" class="active">Flights & stays</a>
+      <a href="#search">Flights & stays</a>
       <a href="#destinations">Destinations</a>
       <a href="#things-to-do">Things to do</a>
       <a href="#why-us">Why travel with us</a>
@@ -26,7 +25,7 @@
 
   <main>
     <section class="hero">
-      <div class="hero-bg"></div>
+      <img src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&amp;fit=crop&amp;w=640&amp;q=70" srcset="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&amp;fit=crop&amp;w=640&amp;q=70 640w, https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&amp;fit=crop&amp;w=1080&amp;q=70 1080w, https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&amp;fit=crop&amp;w=1600&amp;q=70 1600w, https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&amp;fit=crop&amp;w=2200&amp;q=70 2200w" sizes="100vw" alt="" decoding="async" class="hero-img" fetchpriority="high"><div class="hero-bg"></div>
       <div class="hero-inner">
         <div class="hero-copy">
           <div class="eyebrow"><span></span> MAKE MORE OF EVERY JOURNEY</div>
@@ -61,27 +60,22 @@
     </section>
 
 
-    <section class="smart-planner" id="things-to-do" aria-label="Things to do"><div class="planner-orb">✦</div><div class="planner-copy"><span class="section-kicker">THINGS TO DO</span><h2>Tickets, tours and day trips</h2><p>Pick a city to see what you can book with Klook, our partner for activities. Opens in a new tab.</p></div><div class="planner-tags"><a class="todo" data-todo="FCO" href="#" target="_blank" rel="sponsored noopener">Rome</a><a class="todo" data-todo="BCN" href="#" target="_blank" rel="sponsored noopener">Barcelona</a><a class="todo" data-todo="CDG" href="#" target="_blank" rel="sponsored noopener">Paris</a><a class="todo" data-todo="AGP" href="#" target="_blank" rel="sponsored noopener">Málaga</a><a class="todo" data-todo="LIS" href="#" target="_blank" rel="sponsored noopener">Lisbon</a><a class="todo" data-todo="BER" href="#" target="_blank" rel="sponsored noopener">Berlin</a></div></section>
-<section class="travel-highlights" aria-label="Travel planning highlights">
-      <div class="highlight-item"><span class="highlight-icon">✈</span><div><strong>Flights & stays</strong><small>Plan your whole journey</small></div></div>
-      <div class="highlight-item"><span class="highlight-icon">⌖</span><div><strong>Worldwide destinations</strong><small>Find inspiration anywhere</small></div></div>
-      <div class="highlight-item"><span class="highlight-icon">↗</span><div><strong>Book with trusted partners</strong><small>Complete bookings with providers</small></div></div>
-    </section>
-
     <section class="section destinations-section" id="destinations">
-      <div class="section-title-row"><div><div class="section-kicker">EXPLORE THE WORLD</div><h2>Places worth the journey</h2></div><p>Find your next city break, coastal escape or unforgettable weekend away.</p></div>
+      <div class="section-title-row"><div><h2>Where can you go from <label class="from-city"><span class="sr-only">Departure city</span><select id="deal-origin"></select></label></h2></div><p id="deal-note">Choose a city to start your search.</p></div>
       <div class="destination-grid">
-        <button class="destination-card destination-rome" type="button" data-place="Rome, Italy" data-code="FCO"><span class="destination-country">ITALY</span><span class="destination-name">Rome</span><span class="destination-sub">History, food & la dolce vita</span><span class="destination-arrow">↗</span></button>
-        <button class="destination-card destination-berlin" type="button" data-place="Berlin, Germany" data-code="BER"><span class="destination-country">GERMANY</span><span class="destination-name">Berlin</span><span class="destination-sub">Culture, creativity & nightlife</span><span class="destination-arrow">↗</span></button>
-        <button class="destination-card destination-barcelona" type="button" data-place="Barcelona, Spain" data-code="BCN"><span class="destination-country">SPAIN</span><span class="destination-name">Barcelona</span><span class="destination-sub">Architecture by the sea</span><span class="destination-arrow">↗</span></button>
-        <button class="destination-card destination-bucharest" type="button" data-place="Bucharest, Romania" data-code="OTP"><span class="destination-country">ROMANIA</span><span class="destination-name">Bucharest</span><span class="destination-sub">A lively city with hidden gems</span><span class="destination-arrow">↗</span></button>
-        <button class="destination-card destination-lisbon" type="button" data-place="Lisbon, Portugal" data-code="LIS"><span class="destination-country">PORTUGAL</span><span class="destination-name">Lisbon</span><span class="destination-sub">Sunlit streets & ocean air</span><span class="destination-arrow">↗</span></button>
-        <button class="destination-card destination-paris" type="button" data-place="Paris, France" data-code="CDG"><span class="destination-country">FRANCE</span><span class="destination-name">Paris</span><span class="destination-sub">A classic, every time</span><span class="destination-arrow">↗</span></button>
+        <button class="destination-card destination-rome" type="button" data-place="Rome, Italy" data-code="FCO"><img src="https://images.unsplash.com/photo-1552832230-c0197dd311b5?auto=format&amp;fit=crop&amp;w=400&amp;q=70" srcset="https://images.unsplash.com/photo-1552832230-c0197dd311b5?auto=format&amp;fit=crop&amp;w=400&amp;q=70 400w, https://images.unsplash.com/photo-1552832230-c0197dd311b5?auto=format&amp;fit=crop&amp;w=700&amp;q=70 700w, https://images.unsplash.com/photo-1552832230-c0197dd311b5?auto=format&amp;fit=crop&amp;w=1000&amp;q=70 1000w" sizes="(max-width:900px) 100vw, 50vw" alt="" decoding="async" loading="lazy"><span class="destination-price" hidden></span><span class="destination-country">ITALY</span><span class="destination-name">Rome</span><span class="destination-sub">History, food &amp; la dolce vita</span></button>
+        <button class="destination-card destination-barcelona" type="button" data-place="Barcelona, Spain" data-code="BCN"><img src="https://images.unsplash.com/photo-1539037116277-4db20889f2d4?auto=format&amp;fit=crop&amp;w=320&amp;q=70" srcset="https://images.unsplash.com/photo-1539037116277-4db20889f2d4?auto=format&amp;fit=crop&amp;w=320&amp;q=70 320w, https://images.unsplash.com/photo-1539037116277-4db20889f2d4?auto=format&amp;fit=crop&amp;w=560&amp;q=70 560w" sizes="(max-width:900px) 50vw, 25vw" alt="" decoding="async" loading="lazy"><span class="destination-price" hidden></span><span class="destination-country">SPAIN</span><span class="destination-name">Barcelona</span><span class="destination-sub">Architecture by the sea</span></button>
+        <button class="destination-card destination-lisbon" type="button" data-place="Lisbon, Portugal" data-code="LIS"><img src="https://images.unsplash.com/photo-1555881400-74d7acaacd8b?auto=format&amp;fit=crop&amp;w=320&amp;q=70" srcset="https://images.unsplash.com/photo-1555881400-74d7acaacd8b?auto=format&amp;fit=crop&amp;w=320&amp;q=70 320w, https://images.unsplash.com/photo-1555881400-74d7acaacd8b?auto=format&amp;fit=crop&amp;w=560&amp;q=70 560w" sizes="(max-width:900px) 50vw, 25vw" alt="" decoding="async" loading="lazy"><span class="destination-price" hidden></span><span class="destination-country">PORTUGAL</span><span class="destination-name">Lisbon</span><span class="destination-sub">Sunlit streets &amp; ocean air</span></button>
+        <button class="destination-card destination-paris" type="button" data-place="Paris, France" data-code="CDG"><img src="https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&amp;fit=crop&amp;w=320&amp;q=70" srcset="https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&amp;fit=crop&amp;w=320&amp;q=70 320w, https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&amp;fit=crop&amp;w=560&amp;q=70 560w" sizes="(max-width:900px) 50vw, 25vw" alt="" decoding="async" loading="lazy"><span class="destination-price" hidden></span><span class="destination-country">FRANCE</span><span class="destination-name">Paris</span><span class="destination-sub">A classic, every time</span></button>
+        <button class="destination-card destination-berlin" type="button" data-place="Berlin, Germany" data-code="BER"><img src="https://images.unsplash.com/photo-1560969184-10fe8719e047?auto=format&amp;fit=crop&amp;w=320&amp;q=70" srcset="https://images.unsplash.com/photo-1560969184-10fe8719e047?auto=format&amp;fit=crop&amp;w=320&amp;q=70 320w, https://images.unsplash.com/photo-1560969184-10fe8719e047?auto=format&amp;fit=crop&amp;w=560&amp;q=70 560w" sizes="(max-width:900px) 50vw, 25vw" alt="" decoding="async" loading="lazy"><span class="destination-price" hidden></span><span class="destination-country">GERMANY</span><span class="destination-name">Berlin</span><span class="destination-sub">Culture, creativity &amp; nightlife</span></button>
+        <button class="destination-card destination-bucharest" type="button" data-place="Bucharest, Romania" data-code="OTP"><img src="https://images.unsplash.com/photo-1565008447742-97f6f38c985c?auto=format&amp;fit=crop&amp;w=320&amp;q=70" srcset="https://images.unsplash.com/photo-1565008447742-97f6f38c985c?auto=format&amp;fit=crop&amp;w=320&amp;q=70 320w, https://images.unsplash.com/photo-1565008447742-97f6f38c985c?auto=format&amp;fit=crop&amp;w=560&amp;q=70 560w" sizes="(max-width:900px) 50vw, 25vw" alt="" decoding="async" loading="lazy"><span class="destination-price" hidden></span><span class="destination-country">ROMANIA</span><span class="destination-name">Bucharest</span><span class="destination-sub">A lively city with hidden gems</span></button>
       </div>
     </section>
+    <section class="smart-planner" id="things-to-do" aria-label="Things to do"><div class="planner-orb">✦</div><div class="planner-copy"><span class="section-kicker">THINGS TO DO</span><h2>Tickets, tours and day trips</h2><p>Pick a city to see what you can book with Klook, our partner for activities. Opens in a new tab.</p></div><div class="planner-tags"><a class="todo" data-todo="FCO" href="#" target="_blank" rel="sponsored noopener">Rome</a><a class="todo" data-todo="BCN" href="#" target="_blank" rel="sponsored noopener">Barcelona</a><a class="todo" data-todo="CDG" href="#" target="_blank" rel="sponsored noopener">Paris</a><a class="todo" data-todo="AGP" href="#" target="_blank" rel="sponsored noopener">Málaga</a><a class="todo" data-todo="LIS" href="#" target="_blank" rel="sponsored noopener">Lisbon</a><a class="todo" data-todo="BER" href="#" target="_blank" rel="sponsored noopener">Berlin</a></div></section>
+
 
     <section class="inspiration-band">
-      <div class="inspiration-photo"></div>
+      <img src="https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&amp;fit=crop&amp;w=640&amp;q=70" srcset="https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&amp;fit=crop&amp;w=640&amp;q=70 640w, https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&amp;fit=crop&amp;w=1080&amp;q=70 1080w" sizes="(max-width:620px) 100vw, 50vw" alt="" decoding="async" class="inspiration-photo" loading="lazy">
       <div class="inspiration-copy"><div class="section-kicker light-kicker">YOUR NEXT CHAPTER</div><h2>Good trips start<br>with a <em>great idea.</em></h2><p>Whether it is a quick city break or a long-awaited escape, start with a place that makes you curious.</p><a class="white-link" href="#search">Find your next trip <span>→</span></a></div>
     </section>
 
@@ -99,8 +93,8 @@
     <div class="footer-main"><a class="brand footer-brand" href="/"><span class="brand-symbol">G</span><span class="brand-name">GoHoliday<span class="brand-dot">.</span></span></a><p>Discover more. Go further.</p><a href="#search">Search trips ↑</a></div>
     <div class="footer-bottom"><span>© <span id="year"></span> GoHoliday</span><span>Travel options and bookings are provided by independent partners. Prices and availability are confirmed by the provider. We may earn a commission when you book.</span><span><a href="/terms.html">Terms</a> · <a href="/refunds.html">Refunds and changes</a> · <a href="/privacy.html">Privacy and cookies</a> · <a href="mailto:goholiday.support@gmail.com">Contact</a> · <button type="button" class="link-button" data-cookie-settings>Cookie settings</button></span></div>
   </footer>
-  <script src="/trip-links.js?v=travel-6"></script>
-  <script src="/consent.js?v=travel-6"></script>
-  <script src="/app.js?v=travel-6"></script>
+  <script defer src="/trip-links.js?v=travel-7"></script>
+  <script defer src="/consent.js?v=travel-7"></script>
+  <script defer src="/app.js?v=travel-7"></script>
 </body>
 </html>
