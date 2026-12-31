@@ -1,4 +1,4 @@
-# PrimeWebs Travel — product rebuild
+# GoHoliday — product rebuild
 
 ## Product
 Rebuild the existing site as a travel discovery and affiliate platform inspired by major travel comparison sites. The product covers flights, accommodation and combined trips across international destinations.
@@ -11,7 +11,7 @@ Rebuild the existing site as a travel discovery and affiliate platform inspired 
 - Search handoff preserves the user's criteria without pretending live inventory is available.
 
 ## User booking model
-Users discover and compare options on PrimeWebs, then complete reservations and payments on the relevant travel partner website. PrimeWebs earns commission only where a partner attributes a qualifying booking.
+Users discover and compare options on GoHoliday, then complete reservations and payments on the relevant travel partner website. GoHoliday earns commission only where a partner attributes a qualifying booking.
 
 ## Infrastructure to preserve
 - Vercel hosting and configuration
@@ -26,7 +26,7 @@ The old 3D business website generator has been removed from the active UI. The f
 
 ## Supabase data model and guest persistence
 
-Supabase is the system of record for PrimeWebs Travel customer and platform metadata.
+Supabase is the system of record for GoHoliday customer and platform metadata.
 
 - Guest customer profiles are keyed by a random browser session token. Only a SHA-256 hash of that token is stored.
 - Search history is written server-side to the private `travel_private.searches` table.
