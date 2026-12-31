@@ -203,3 +203,4 @@ a:focus-visible,button:focus-visible{outline:3px solid #8fbf5a;outline-offset:3p
 .destination-grid{grid-template-columns:1fr 1fr;grid-auto-rows:190px;gap:10px}.destination-country{display:none}.destination-name{font-size:21px}.destination-card{padding:14px}.destinations-section{padding-block:48px 28px}.smart-planner{margin:0 12px 48px;flex-wrap:wrap}.footer-bottom,.footer-bottom span{line-height:1.8}}
 .footer-bottom #year{display:inline}
 @media(max-width:700px){#travel-search .search-fields>.airport-field,#travel-search .search-fields>.traveller-field,#travel-search .search-fields>.cabin-field{grid-column:1/-1!important}#travel-search .search-fields>.date-field{grid-column:auto!important}.field input[type=date]{font-size:15px}.search-options>span{display:none}}
+.from-city select{field-sizing:content}
