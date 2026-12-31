@@ -40,42 +40,52 @@
     summary.append(dt, dd);
   });
 
-  const offerTitle = document.getElementById('offer-title');
-  const offerText = document.getElementById('offer-text');
-  const action = document.getElementById('offer-action');
-  function show(heading, text, label, href, note) {
-    offerTitle.textContent = heading;
-    offerText.textContent = text;
-    action.replaceChildren();
-    const link = document.createElement('a');
-    link.className = 'results-button';
-    link.textContent = label;
-    link.href = href;
-    if (href.startsWith('https:')) { link.id = 'flight-link'; link.target = '_blank'; link.rel = 'sponsored noopener'; }
-    action.append(link);
-    if (note) { const p = document.createElement('p'); p.textContent = note; action.append(p); }
-  }
-  if (type === 'stays') {
-    show('Hotel search is not open yet', 'We cannot show hotels yet. You can search for flights today.', 'Search flights', '/');
-    return;
+  const content = document.getElementById('results-content');
+  const trips = window.GoHolidayTrips;
+  function card(icon, heading, text, label, href, notes = []) {
+    const box = document.createElement('article'); box.className = 'offer';
+    const mark = document.createElement('span'); mark.className = 'notice-icon'; mark.textContent = icon; mark.setAttribute('aria-hidden', 'true');
+    const body = document.createElement('div');
+    const h = document.createElement('h2'); h.textContent = heading;
+    const p = document.createElement('p'); p.textContent = text;
+    const link = document.createElement('a'); link.className = 'results-button'; link.textContent = label;
+    const external = href.startsWith('https:');
+    link.href = external ? trips.partner(href) : href;
+    if (external) { link.target = '_blank'; link.rel = 'sponsored noopener'; }
+    body.append(h, p, link);
+    if (notes.length) { const n = document.createElement('small'); n.textContent = notes.join(' '); body.append(n); }
+    box.append(mark, body); content.append(box);
   }
   const now = new Date();
   const today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-  const flight = window.GoHolidayFlights.build({
-    trip, start, end, cabin, adults: travellers, children,
-    fromCode: params.get('fromCode'), toCode: params.get('toCode'), viaCode: params.get('viaCode')
-  }, today);
-  if (!flight.ok) {
-    show('We need one more detail', flight.reason === 'travellers'
-      ? 'One booking can have up to 9 travellers. Please change your group size.'
-      : 'Please choose two different airports from the list, so we can find the right flights.', 'Change your search', '/');
-    return;
+  const toCode = params.get('toCode');
+
+  if (type !== 'stays') {
+    const flight = window.GoHolidayFlights.build({
+      trip, start, end, cabin, adults: travellers, children,
+      fromCode: params.get('fromCode'), toCode, viaCode: params.get('viaCode')
+    }, today);
+    if (!flight.ok) {
+      card('✈', 'We need one more detail for your flight', flight.reason === 'travellers'
+        ? 'One booking can have up to 9 travellers. Please change your group size.'
+        : 'Please choose two different airports from the list, so we can find the right flights.', 'Change your search', '/');
+    } else {
+      const notes = ['Opens Aviasales, our flight partner, in a new tab. You book and pay with the airline or travel agency you choose there.'];
+      if (children !== '0') notes.push('Check the children’s ages before you book.');
+      if (direct) notes.push('Choose “direct” in the filters there to see direct flights only.');
+      card('✈', 'Your flights', flight.dated ? 'See current flights and prices for your dates.' : 'Your route is filled in. Choose your dates on the next page to see prices.',
+        flight.dated ? 'See flights and prices' : 'Choose dates and see prices', flight.url, notes);
+    }
   }
-  const notes = ['Opens Aviasales, our flight partner, in a new tab. You book and pay with the airline or travel agency you choose there.'];
-  if (children !== '0') notes.push('Check the children’s ages before you book.');
-  if (direct) notes.push('Choose “direct” in the filters there to see direct flights only.');
-  if (type === 'packages') notes.push('This covers flights only. Hotel search is not open yet.');
-  show('Your flight search is ready',
-    flight.dated ? 'See current flights and prices for your dates.' : 'Your route is filled in. Choose your dates on the next page to see prices.',
-    flight.dated ? 'See flights and prices' : 'Choose dates and see prices', flight.url, notes.join(' '));
+  if (type !== 'flights') {
+    const stay = trips.hotel({ toCode, start, end, adults: travellers, rooms }, today);
+    if (stay.ok) {
+      const notes = ['Opens Klook, our hotel partner, in a new tab. You book and pay there.'];
+      if (children !== '0') notes.push('Add your children and their ages there, so the price is right.');
+      if (type === 'packages') notes.push('Flight and hotel are two separate bookings with separate conditions, not a package holiday.');
+      card('⌂', 'Hotels in ' + stay.city, stay.dated ? 'See available hotels and prices for your dates.' : 'Choose your dates on the next page to see prices.', 'See hotels and prices', stay.url, notes);
+    } else card('⌂', 'Choose a city for your hotel', 'Please choose a destination from the list, so we can find the right hotels.', 'Change your search', '/');
+  }
+  const todo = trips.activities(toCode);
+  if (todo.ok) card('✦', 'Things to do in ' + todo.city, 'Tickets, tours and day trips you can book before you leave.', 'See things to do', todo.url, ['Opens Klook in a new tab.']);
 })();

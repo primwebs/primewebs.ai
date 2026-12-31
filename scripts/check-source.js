@@ -45,13 +45,19 @@ const linkCases = [
   ['missing airport', { toCode: '' }, 'airports'],
   ['too many travellers', { adults: '8', children: '4' }, 'travellers']
 ];
+const trips = require('../trip-links.js');
+const codes = [...app.matchAll(/\['[^']+','([A-Z]{3})'/g)].map(m => m[1]);
 const checks = [
+  ['every airport in the list has a hotel city', codes.length > 25 && codes.every(c => trips.CITIES[c])],
+  ['hotel link carries city, dates and guests', trips.hotel({ toCode: 'FCO', start: '2027-02-10', end: '2027-02-14', adults: '2', rooms: '1' }, '2026-12-31').url === 'https://www.klook.com/en-US/hotels/searchresult/?room_num=1&adult_num=2&child_num=0&age=&stype=city&svalue=92&override=Rome&title=Rome&city_id=92&check_in=2027-02-10&check_out=2027-02-14'],
+  ['partner links carry the partner ID', trips.partner('https://www.klook.com/x').includes('marker=818027&trs=612968&p=4110') && trips.partner('https://www.aviasales.com/x').includes('p=4114')],
+  ['optional tools load only through the consent file', ![index, searchPage, read('privacy.html')].some(h => h.includes('emrldco.com')) && read('consent.js').includes("choice === 'yes'") && app.includes('GoHolidayConsent?.accepted()')],
   ['GoHoliday is the active homepage and legacy PrimeWebs branding is absent', /GoHoliday/.test(index) && !/PrimeWebs Travel|primewebs travel|brand-symbol\">P/.test(index)],
   ['flight, stay and combined search tabs exist', ['flights', 'stays', 'packages'].every(x => index.includes('data-mode="' + x + '"'))],
   ['airport autocomplete supports major airports', app.includes('origin-options') && app.includes('Málaga') && app.includes('Madrid')],
   ['trip type, dates, travellers, children, rooms and cabin are present', ['trip-type', 'departure', 'return', 'travellers', 'children', 'rooms', 'cabin'].every(x => index.includes(x))],
   ['search handoff preserves selected travel criteria', app.includes("'/search.html?'") && searchPage.includes('search-summary') && searchScript.includes('URLSearchParams')],
-  ['results page sends flight searches to the booking partner', searchPage.includes('/flight-link.js') && searchPage.includes('emrldco.com') && searchScript.includes('GoHolidayFlights.build')],
+  ['results page sends flight searches to the booking partner', searchPage.includes('/flight-link.js') && searchPage.includes('/trip-links.js') && searchScript.includes('GoHolidayFlights.build')],
   ['no fabricated prices are shown', !/[€$£]\s?\d/.test(searchPage + searchScript)],
   ['partner commission is disclosed', searchPage.includes('We may earn a commission')],
   ...linkCases.map(([label, search, expected]) => ['flight link: ' + label, (r => r.url || r.reason)(build({ trip: 'roundtrip', fromCode: 'AGP', toCode: 'FCO', start: '2027-02-10', end: '2027-02-14', adults: '2', children: '0', cabin: 'economy', ...search }, '2026-12-31')) === expected]),
