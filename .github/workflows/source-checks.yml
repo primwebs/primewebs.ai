@@ -1,4 +1,4 @@
-name: PrimeWebs source checks
+name: GoHoliday source checks
 
 on:
   pull_request:

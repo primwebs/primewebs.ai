@@ -1,8 +1,8 @@
-# PrimeWebs Travel — partner integration readiness
+# GoHoliday — partner integration readiness
 
 ## Current state
 
-The public site is a static, responsive travel-search experience. It captures flight, accommodation and combined-trip criteria and hands them to `search.html`. It does not currently retrieve live inventory, display live prices, reserve rooms or issue tickets.
+The public site is a static, responsive travel-search experience. It captures flight, accommodation and combined-trip criteria and hands them to `search.html`. Flight searches open Aviasales through a Travelpayouts partner link, where the traveller sees live prices and books. The site itself does not display live prices, reserve rooms or issue tickets.
 
 Do not connect a provider until the partner account, enabled products, API/widget permissions, authentication method, attribution rules and production terms have been confirmed.
 
@@ -47,7 +47,7 @@ Gemini is not required for search inventory. It cannot be treated as a source of
 
 - Confirm which Travelpayouts products are actually approved for the account.
 - Confirm the commercial/legal business identity and contact details for the privacy, cookie, affiliate-disclosure and terms pages.
-- Decide whether PrimeWebs only redirects users to partner checkout (the current planned model) or intends to support a different booking model.
+- Decide whether GoHoliday only redirects users to partner checkout (the current planned model) or intends to support a different booking model.
 - Complete keyboard/accessibility, mobile, error-state and end-to-end attribution tests.
 
 ## Safety and rollback
