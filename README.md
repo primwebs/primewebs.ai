@@ -11,7 +11,7 @@ GoHoliday helps travellers discover destinations and plan flights, accommodation
 - GoHoliday branding across the homepage and search journey.
 
 ## Booking and partner data
-Flight searches open Aviasales with the route, dates and travellers filled in. The Travelpayouts Drive script turns those links into partner links, which requires that the Aviasales program is connected to the GoHoliday project in Travelpayouts. Booking and payment happen with the travel provider. Hotel search is not connected yet, and the site never shows invented fares, availability or ratings.
+Flight searches open Aviasales. Hotel searches and things to do open Klook. Links use the Travelpayouts partner template and work without cookies. Booking and payment happen with the provider. Travelpayouts Drive and saved searches start only after cookie consent. The site never shows invented fares, availability or ratings.
 
 ## Infrastructure
 - Vercel hosting and security headers remain in place.

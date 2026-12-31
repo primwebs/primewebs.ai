@@ -1,0 +1,37 @@
+// Hotel, activity and partner links. Klook city numbers come from Klook's own city pages.
+(function (root) {
+  const CITIES = {
+    AGP: [35920, 'Malaga'], MAD: [109, 'Madrid'], BCN: [108, 'Barcelona'], SVQ: [122, 'Seville'], ALC: [702164, 'Alicante'],
+    VLC: [381, 'Valencia'], PMI: [128076, 'Palma'], GRX: [495, 'Granada'], CPH: [141, 'Copenhagen'], LHR: [106, 'London'],
+    LGW: [106, 'London'], CDG: [107, 'Paris'], ORY: [107, 'Paris'], BER: [103, 'Berlin'], FRA: [112049, 'Frankfurt'],
+    MUC: [118, 'Munich'], FCO: [92, 'Rome'], MXP: [79468, 'Milan'], LIS: [308, 'Lisbon'], AMS: [90, 'Amsterdam'],
+    BRU: [306, 'Brussels'], DUB: [281, 'Dublin'], OTP: [348, 'Bucharest'], IST: [186, 'Istanbul'], JFK: [93, 'New York'],
+    DXB: [78, 'Dubai'], HND: [28, 'Tokyo'], SIN: [6, 'Singapore'], BKK: [4, 'Bangkok'], YYZ: [535, 'Toronto']
+  };
+  const PROGRAMS = { 'www.aviasales.com': [100, 4114], 'www.klook.com': [137, 4110] };
+  // Travelpayouts link template: the partner ID is in the link itself, so no cookie script is needed.
+  function partner(url) {
+    const program = PROGRAMS[new URL(url).hostname];
+    if (!program) throw new Error('Unknown partner');
+    return 'https://tp.media/r?' + new URLSearchParams({ marker: '818027', trs: '612968', p: program[1], u: url, campaign_id: program[0] });
+  }
+  const validDate = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '') && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().slice(0, 10) === v;
+  function hotel(search, today) {
+    const city = CITIES[search.toCode];
+    if (!city) return { ok: false, reason: 'city' };
+    const count = (v, max) => Math.min(Math.max(Number.parseInt(v, 10) || 1, 1), max);
+    const adults = count(search.adults, 9);
+    const q = new URLSearchParams({ room_num: Math.min(count(search.rooms, 8), adults), adult_num: adults, child_num: 0, age: '', stype: 'city', svalue: city[0], override: city[1], title: city[1], city_id: city[0] });
+    const dated = validDate(search.start) && validDate(search.end) && search.start >= today && search.end > search.start;
+    if (dated) { q.set('check_in', search.start); q.set('check_out', search.end); }
+    return { ok: true, dated, city: city[1], url: 'https://www.klook.com/en-US/hotels/searchresult/?' + q };
+  }
+  function activities(code) {
+    const city = CITIES[code];
+    // Klook has no activities page for Alicante.
+    return city && code !== 'ALC' ? { ok: true, city: city[1], url: 'https://www.klook.com/en-US/destination/c' + city[0] + '-' + city[1].toLowerCase().replace(/ /g, '-') + '/1-things-to-do/' } : { ok: false };
+  }
+  const api = { CITIES, partner, hotel, activities };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.GoHolidayTrips = api;
+})(typeof window === 'undefined' ? globalThis : window);
