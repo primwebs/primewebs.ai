@@ -31,7 +31,11 @@
     // Klook has no activities page for Alicante.
     return city && code !== 'ALC' ? { ok: true, city: city[1], url: 'https://www.klook.com/en-US/destination/c' + city[0] + '-' + city[1].toLowerCase().replace(/ /g, '-') + '/1-things-to-do/' } : { ok: false };
   }
-  const api = { CITIES, partner, hotel, activities };
+  const AIRLINES = { A3: 'Aegean', AF: 'Air France', AY: 'Finnair', AZ: 'ITA Airways', BA: 'British Airways', BT: 'airBaltic', D8: 'Norwegian', DY: 'Norwegian', EI: 'Aer Lingus', EK: 'Emirates', EW: 'Eurowings', FR: 'Ryanair', HV: 'Transavia', IB: 'Iberia', KL: 'KLM', LH: 'Lufthansa', LO: 'LOT', LS: 'Jet2', LX: 'SWISS', OS: 'Austrian', PC: 'Pegasus', QR: 'Qatar Airways', RO: 'TAROM', SK: 'SAS', SN: 'Brussels Airlines', SQ: 'Singapore Airlines', TK: 'Turkish Airlines', TO: 'Transavia', TP: 'TAP Air Portugal', U2: 'easyJet', UX: 'Air Europa', V7: 'Volotea', VY: 'Vueling', W4: 'Wizz Air', W6: 'Wizz Air' };
+  const airline = code => AIRLINES[code] || (code ? 'Airline ' + code : 'Airline shown at booking');
+  const PHOTOS = { FCO: '1552832230-c0197dd311b5', BER: '1560969184-10fe8719e047', BCN: '1539037116277-4db20889f2d4', OTP: '1565008447742-97f6f38c985c', LIS: '1555881400-74d7acaacd8b', CDG: '1502602898657-3e91760cbb34', ORY: '1502602898657-3e91760cbb34' };
+  const day = iso => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const api = { airline, PHOTOS, day, CITIES, partner, hotel, activities };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GoHolidayTrips = api;
 })(typeof window === 'undefined' ? globalThis : window);
