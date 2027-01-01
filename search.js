@@ -62,12 +62,16 @@
     const button = box.querySelector('.results-button'); button.before(wait);
     const oneWay = trip === 'oneway' || !end;
     const q = new URLSearchParams({ origin: params.get('fromCode'), destination: toCode, ...(start && { start }), ...(!oneWay && { end }), ...(direct && { direct: '1' }) });
-    fetch('/api/travel/prices?' + q, { signal: AbortSignal.timeout(9000) }).then(r => r.ok ? r.json() : Promise.reject()).then(data => {
-      if (!data.prices.length) { wait.remove(); return; }
-      const list = window.GoHolidayFares.list(data.prices, { oneWay, cabin, adults: travellers, children, today });
-      const p = box.querySelector('p');
+    fetch('/api/travel/prices?' + q, { signal: AbortSignal.timeout(20000) }).then(r => r.ok ? r.json() : Promise.reject()).then(data => {
+      const p = box.querySelector('p'), list = (rows, one) => window.GoHolidayFares.list(rows, { oneWay: one, cabin, adults: travellers, children, today });
+      if (data.legs) {
+        const part = (title, rows) => { const d = document.createElement('div'), h = document.createElement('h3'); h.textContent = title; d.className = 'fare-leg'; d.append(h, list(rows, true)); return d; };
+        p.textContent = T('Recent prices for each way, close to your dates.') + ' ' + T('Per adult. Found by travellers on Aviasales, and they can change.');
+        wait.replaceWith(part(T('Outbound flight'), data.legs.out), part(T('Return flight'), data.legs.back)); button.textContent = T('See all flights'); return;
+      }
+      if (!data.prices.length) { p.textContent = T('No recent price for this route yet. Open the search to see today’s prices.'); wait.remove(); return; }
       p.textContent = (data.exact ? T('Recent prices for your dates.') : data.nearby ? T('Recent prices for nearby dates.') : T('Recent prices for other dates.')) + ' ' + T(oneWay ? 'Per adult, one way. Found by travellers on Aviasales, and they can change.' : 'Per adult, return. Found by travellers on Aviasales, and they can change.');
-      wait.replaceWith(list); button.textContent = T('See all flights');
+      wait.replaceWith(list(data.prices, oneWay)); button.textContent = T('See all flights');
     }).catch(() => wait.remove());
   }
   const now = new Date();

@@ -26,7 +26,7 @@
     const words = () => stay() ? ['check-in', 'check-out'] : ['departure', 'return'];
     function label() {
       const text = !start.value ? T('Choose dates') : !range() ? short(start.value) : short(start.value) + ' → ' + (end.value ? short(end.value) : T('choose ' + words()[1]));
-      button.textContent = text; button.classList.toggle('empty', !start.value);
+      button.textContent = text; button.classList.toggle('empty', !start.value); options.change?.();
     }
     function paint(hover) {
       const from = start.value, to = range() ? end.value || (from && hover > from ? hover : '') : '';

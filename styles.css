@@ -239,3 +239,11 @@ a:focus-visible,button:focus-visible{outline:3px solid #8fbf5a;outline-offset:3p
 .main-nav a,.header-button{white-space:nowrap}
 @media(min-width:621px) and (max-width:1000px){.site-header .help-link,.site-header .header-button{display:none}.main-nav{gap:20px}}
 @media(max-width:370px){.site-header .header-button{display:none}}
+
+/* Prices under the search form and the list of cheap destinations */
+.live-price{margin:14px 0 0;padding:14px 18px;border-radius:12px;background:#d4ef9c;color:#123f3a;font-size:17px;font-weight:700}.live-price[hidden]{display:none}
+.more-deals{margin-top:44px}.more-deals h3{margin:0 0 14px;font-size:26px;letter-spacing:-.8px;color:#153e39}.more-deals ul{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:0;padding:0;list-style:none}
+.more-deals a{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:72px;padding:14px 18px;border:1px solid #dbe7da;border-radius:14px;background:#fff;color:#153e39;text-decoration:none}.more-deals a:hover{background:#eaf4e5}
+.more-deals b{display:block;font-size:17px}.more-deals small{font-size:13px;color:#526c64}.more-deals strong{font-size:21px;letter-spacing:-.5px;white-space:nowrap}
+.fare-leg h3{margin:8px 0 2px;font-size:16px;color:#153e39}
+@media(max-width:1000px){.more-deals ul{grid-template-columns:1fr 1fr}}@media(max-width:700px){.more-deals ul{grid-template-columns:1fr}.more-deals h3{font-size:22px}}
