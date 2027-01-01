@@ -1,6 +1,7 @@
 (() => {
   const { t: T, base, city, spanish, PLACES } = window.GoHolidayText;
   const params = new URLSearchParams(window.location.search);
+  window.GoHolidayLive.restore(params);
   const type = params.get('type') || 'flights';
   const from = (spanish && PLACES[params.get('fromCode')]?.[0]) || params.get('from') || '';
   const to = params.get('to') || T('Your destination');
@@ -93,7 +94,9 @@
       const box = card('✈', T('Your flights'), flight.dated ? T('See current flights and prices for your dates.') : T('Your route is filled in. Choose your dates on the next page to see prices.'),
         flight.dated ? T('See flights and prices') : T('Choose dates and see prices'), flight.url, notes);
       box.classList.add('wide');
-      if (trip !== 'multicity' && cabin === 'economy') showFares(box);
+      const fallback = () => { box.hidden = false; if (trip !== 'multicity' && cabin === 'economy') showFares(box); };
+      const live = document.createElement('section'); live.className = 'live-flights' + (type === 'packages' ? ' last' : ''); box.before(live); box.hidden = true;
+      if (!window.GoHolidayLive.start(live, flight, fallback)) { live.remove(); fallback(); }
     }
   }
   if (type !== 'flights') {

@@ -97,7 +97,7 @@
       // Call when the trip type changes.
       refresh() { if (stay() && end.value && end.value === start.value) end.value = ''; label(); if (!panel.hidden) draw(); },
       // False (and the calendar opens) when the end date is still missing.
-      complete() { if (!range() || !start.value || end.value) return true; open(T('Now choose your ' + words()[1] + ' date')); return false; }
+      complete(need = false) { if (need && !start.value) { open(T('Choose your ' + words()[0] + ' date')); return false; } if (!range() || !start.value || end.value) return true; open(T('Now choose your ' + words()[1] + ' date')); return false; }
     };
   }
   window.GoHolidayCalendar = { attach };
