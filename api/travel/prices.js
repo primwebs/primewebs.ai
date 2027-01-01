@@ -53,7 +53,8 @@ module.exports = async function prices(req, res) {
       res.setHeader('Cache-Control', 'public, s-maxage=10800, stale-while-revalidate=21600');
       return res.status(200).json({ ok: true, prices: results.map(r => r.value).filter(Boolean) });
     }
-    const base = { origin, destination, one_way: end ? 'false' : 'true', direct: direct === '1' ? 'true' : 'false', limit: '6' };
+    // Without dates (destination pages) search the whole city, so the price matches the homepage.
+    const base = { origin: start ? origin : METRO[origin] || origin, destination: start ? destination : METRO[destination] || destination, one_way: end ? 'false' : 'true', direct: direct === '1' ? 'true' : 'false', limit: '6' };
     let exact = Boolean(start);
     let rows = await lookup({ ...base, ...(start && { departure_at: start }), ...(end && { return_at: end }) }, token, today);
     if (!rows.length && start) {
