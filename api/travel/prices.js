@@ -101,20 +101,24 @@ module.exports = async function prices(req, res) {
     // Without dates (destination pages) search the whole city, so the price matches the homepage.
     const base = { origin: start ? origin : METRO[origin] || origin, destination: start ? destination : METRO[destination] || destination, one_way: end ? 'false' : 'true', direct: direct === '1' ? 'true' : 'false', limit: start ? '100' : '30' };
     let exact = Boolean(start), nearby = false;
-    let rows = await search({ ...base, ...(start && { departure_at: start }), ...(end && { return_at: end }) }, token, today), legs = null;
+    // Ask for everything at once, so the visitor waits for one round of answers.
+    const city = { ...base, origin: METRO[origin] || origin, destination: METRO[destination] || destination };
+    const quiet = promise => promise.catch(() => []);
+    const first = search({ ...base, ...(start && { departure_at: start }), ...(end && { return_at: end }) }, token, today);
+    const month = !start ? [] : quiet(end ? search({ ...city, departure_at: start.slice(0, 7), return_at: end.slice(0, 7) }, token, today) : near(city, start, token, today));
+    const ways = !end || !start ? [[], []] : Promise.all([quiet(near(city, start, token, today)), quiet(near({ ...city, origin: city.destination, destination: city.origin }, end, token, today))]);
+    const any = !start ? [] : quiet(search({ ...city, limit: '30' }, token, today));
+    let rows = await first, legs = null;
     if (!rows.length && start) {
       exact = false;
-      const city = { ...base, origin: METRO[origin] || origin, destination: METRO[destination] || destination };
-      rows = end ? await search({ ...city, departure_at: start.slice(0, 7), return_at: end.slice(0, 7) }, token, today) : await near(city, start, token, today);
-      const close = rows.filter(r => daysBetween(r.departureDate, start) <= 5 && (!end || (r.returnDate && daysBetween(r.returnDate, end) <= 5)));
+      const inMonth = await month;
+      const close = inMonth.filter(r => daysBetween(r.departureDate, start) <= 5 && (!end || (r.returnDate && daysBetween(r.returnDate, end) <= 5)));
       if (close.length) { rows = close; nearby = true; }
       else {
-        // No return fare near the dates: look at each way on its own, then at any date.
-        const [out, back, any] = await Promise.all([
-          end ? near(city, start, token, today) : [], end ? near({ ...city, origin: city.destination, destination: city.origin }, end, token, today) : [],
-          rows.length ? rows : search({ ...city, limit: '30' }, token, today)]);
+        // No return fare near the dates: show each way on its own, or fares for other dates.
+        const [out, back] = await ways;
         if (out.length && back.length) legs = { out: cheapest(out, 3), back: cheapest(back, 3) };
-        rows = any;
+        rows = inMonth.length ? inMonth : await any;
       }
     }
     res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=7200');
