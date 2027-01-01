@@ -10,7 +10,7 @@
   <link rel="preload" href="/fonts/dm-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="canonical" href="https://goholiday.es/">
   <link rel="alternate" hreflang="es" href="https://goholiday.es/"><link rel="alternate" hreflang="en" href="https://goholiday.es/en/"><link rel="alternate" hreflang="x-default" href="https://goholiday.es/">
-  <link rel="stylesheet" href="/styles.css?v=goh-7">
+  <link rel="stylesheet" href="/styles.css?v=goh-8">
 </head>
 <body>
   <header class="site-header">
@@ -56,6 +56,7 @@
 <div class="field traveller-field"><label>VIAJEROS Y HABITACIONES</label><div class="guest-controls"><label>Adultos<select id="travellers" name="travellers"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label><label>Niños<select id="children" name="children"><option selected>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label><label class="rooms-control">Habit.<select id="rooms" name="rooms"><option>1</option><option>2</option><option>3</option><option>4</option></select></label></div><small>Número de personas</small></div>
 <div class="field cabin-field"><label for="cabin">CLASE</label><select id="cabin" name="cabin"><option value="economy">Turista</option><option value="premium_economy">Turista premium</option><option value="business">Business</option><option value="first">Primera clase</option></select><small>Elige tu clase</small></div>
 <button class="search-button" type="submit"><span>Buscar vuelos</span><b>→</b></button></div>
+<p class="live-price" id="live-price" role="status" hidden></p>
 <div class="search-options"><label class="checkbox-line"><input type="checkbox" id="direct-only"> Solo vuelos directos</label><span>Opciones de nuestros socios de viaje</span></div></form>
         </div>
     </section>
@@ -72,6 +73,7 @@
         <a class="destination-card destination-bucharest" href="/destinos/bucarest" data-place="Bucharest, Romania" data-code="OTP"><img src="https://images.unsplash.com/photo-1689655451590-be38de8003e2?auto=format&amp;fit=crop&amp;w=320&amp;q=70" srcset="https://images.unsplash.com/photo-1689655451590-be38de8003e2?auto=format&amp;fit=crop&amp;w=320&amp;q=70 320w, https://images.unsplash.com/photo-1689655451590-be38de8003e2?auto=format&amp;fit=crop&amp;w=560&amp;q=70 560w" sizes="(max-width:900px) 50vw, 25vw" alt="" decoding="async" loading="lazy"><span class="destination-price" hidden></span><span class="destination-country">RUMANÍA</span><span class="destination-name">Bucarest</span><span class="destination-sub">Una ciudad viva y llena de sorpresas</span></a>
         <a class="destination-card destination-sicily" href="/destinos/sicilia" data-place="Sicily, Italy" data-code="CTA"><img src="https://images.unsplash.com/photo-1791945015071-c827ce22a9a5?auto=format&amp;fit=crop&amp;w=400&amp;q=70" srcset="https://images.unsplash.com/photo-1791945015071-c827ce22a9a5?auto=format&amp;fit=crop&amp;w=400&amp;q=70 400w, https://images.unsplash.com/photo-1791945015071-c827ce22a9a5?auto=format&amp;fit=crop&amp;w=700&amp;q=70 700w, https://images.unsplash.com/photo-1791945015071-c827ce22a9a5?auto=format&amp;fit=crop&amp;w=1000&amp;q=70 1000w" sizes="(max-width:900px) 100vw, 50vw" alt="" decoding="async" loading="lazy"><span class="destination-price" hidden></span><span class="destination-country">ITALIA</span><span class="destination-name">Sicilia</span><span class="destination-sub">Etna, playas y teatros antiguos</span></a>
       </div>
+      <div class="more-deals" id="more-deals" hidden><h3 id="more-title"></h3><ul id="more-list"></ul></div>
     </section>
     <section class="smart-planner" id="things-to-do" aria-label="Qué hacer"><div class="planner-orb">✦</div><div class="planner-copy"><span class="section-kicker">QUÉ HACER</span><h2>Entradas, visitas y excursiones</h2><p>Elige una ciudad y mira qué puedes reservar con Klook, nuestro socio de actividades. Se abre en una pestaña nueva.</p></div><div class="planner-tags"><a class="todo" data-todo="FCO" href="#" target="_blank" rel="sponsored noopener">Roma</a><a class="todo" data-todo="BCN" href="#" target="_blank" rel="sponsored noopener">Barcelona</a><a class="todo" data-todo="CDG" href="#" target="_blank" rel="sponsored noopener">París</a><a class="todo" data-todo="AGP" href="#" target="_blank" rel="sponsored noopener">Málaga</a><a class="todo" data-todo="LIS" href="#" target="_blank" rel="sponsored noopener">Lisboa</a><a class="todo" data-todo="BER" href="#" target="_blank" rel="sponsored noopener">Berlín</a></div></section>
 
@@ -95,10 +97,10 @@
     <div class="footer-main"><a class="brand footer-brand" href="/"><span class="brand-symbol">G</span><span class="brand-name">GoHoliday<span class="brand-dot">.</span></span></a><p>Descubre más. Llega más lejos.</p><a href="#search">Buscar viajes ↑</a></div>
     <div class="footer-bottom"><span>© <span id="year"></span> GoHoliday</span><span>Las opciones y reservas las ofrecen socios independientes. El proveedor confirma los precios y la disponibilidad. Podemos recibir una comisión cuando reservas.</span><span><a href="/terms.html">Términos</a> · <a href="/refunds.html">Reembolsos y cambios</a> · <a href="/privacy.html">Privacidad y cookies</a> · <a href="mailto:goholiday.support@gmail.com">Contacto</a> · <button type="button" class="link-button" data-cookie-settings>Configurar cookies</button></span></div>
   </footer>
-  <script defer src="/text.js?v=travel-13"></script>
-  <script defer src="/trip-links.js?v=travel-13"></script>
-  <script defer src="/consent.js?v=travel-13"></script>
-  <script defer src="/calendar.js?v=travel-13"></script>
-  <script defer src="/app.js?v=travel-13"></script>
+  <script defer src="/text.js?v=travel-14"></script>
+  <script defer src="/trip-links.js?v=travel-14"></script>
+  <script defer src="/consent.js?v=travel-14"></script>
+  <script defer src="/calendar.js?v=travel-14"></script>
+  <script defer src="/app.js?v=travel-14"></script>
 </body>
 </html>
