@@ -65,7 +65,7 @@
       if (!data.prices.length) { wait.remove(); return; }
       const list = window.GoHolidayFares.list(data.prices, { oneWay, cabin, adults: travellers, children, today });
       const p = box.querySelector('p');
-      p.textContent = (data.exact ? 'Recent prices for your dates.' : 'Recent prices for nearby dates.') + ' Per adult, ' + (oneWay ? 'one way' : 'return') + '. Found by travellers on Aviasales, and they can change.';
+      p.textContent = (data.exact ? 'Recent prices for your dates.' : data.nearby ? 'Recent prices for nearby dates.' : 'Recent prices for other dates.') + ' Per adult, ' + (oneWay ? 'one way' : 'return') + '. Found by travellers on Aviasales, and they can change.';
       wait.replaceWith(list); button.textContent = 'See all flights';
     }).catch(() => wait.remove());
   }

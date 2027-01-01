@@ -6,13 +6,17 @@ const { CITIES } = require('../../trip-links.js');
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 // City codes find more fares than single airports on the homepage.
 const METRO = { LHR: 'LON', LGW: 'LON', CDG: 'PAR', ORY: 'PAR', FCO: 'ROM', MXP: 'MIL', OTP: 'BUH', JFK: 'NYC', HND: 'TYO', YYZ: 'YTO' };
+const DAY = 86400000;
+// Partner links carry no year, so fares further ahead cannot be opened with their date.
+const MAX_DAYS = 330;
+const daysBetween = (a, b) => Math.abs(Date.parse(a) - Date.parse(b)) / DAY;
 const FEATURED = ['FCO', 'BCN', 'LIS', 'CDG', 'BER', 'OTP', 'CTA'];
 
 function clean(row, today) {
   if (!row || !(Number(row.price) > 0)) return null;
   const depart = String(row.departure_at || '').slice(0, 10);
   const back = String(row.return_at || '').slice(0, 10);
-  if (!DATE.test(depart) || depart < today) return null;
+  if (!DATE.test(depart) || depart < today || daysBetween(depart, today) > MAX_DAYS) return null;
   return {
     price: Math.ceil(Number(row.price)), currency: 'EUR', airline: String(row.airline || '').slice(0, 3),
     from: String(row.origin_airport || row.origin || '').slice(0, 3), to: String(row.destination_airport || row.destination || '').slice(0, 3),
@@ -46,7 +50,7 @@ module.exports = async function prices(req, res) {
     if (destination === undefined) {
       const from = METRO[origin] || origin;
       const results = await Promise.allSettled(FEATURED.filter(code => CITIES[code][0] !== CITIES[origin][0]).map(async code => {
-        const rows = await lookup({ origin: from, destination: METRO[code] || code, one_way: 'true', direct: 'false', limit: '10' }, token, today);
+        const rows = await lookup({ origin: from, destination: METRO[code] || code, one_way: 'true', direct: 'false', limit: '30' }, token, today);
         return rows.length ? { code, ...rows.reduce((a, b) => b.price < a.price ? b : a) } : null;
       }));
       if (results.every(r => r.status === 'rejected')) throw results[0].reason;
@@ -54,15 +58,17 @@ module.exports = async function prices(req, res) {
       return res.status(200).json({ ok: true, prices: results.map(r => r.value).filter(Boolean) });
     }
     // Without dates (destination pages) search the whole city, so the price matches the homepage.
-    const base = { origin: start ? origin : METRO[origin] || origin, destination: start ? destination : METRO[destination] || destination, one_way: end ? 'false' : 'true', direct: direct === '1' ? 'true' : 'false', limit: '6' };
-    let exact = Boolean(start);
+    const base = { origin: start ? origin : METRO[origin] || origin, destination: start ? destination : METRO[destination] || destination, one_way: end ? 'false' : 'true', direct: direct === '1' ? 'true' : 'false', limit: start ? '100' : '30' };
+    let exact = Boolean(start), nearby = false;
     let rows = await lookup({ ...base, ...(start && { departure_at: start }), ...(end && { return_at: end }) }, token, today);
     if (!rows.length && start) {
       exact = false;
       rows = await lookup({ ...base, departure_at: start.slice(0, 7), ...(end && { return_at: end.slice(0, 7) }) }, token, today);
+      const close = rows.filter(r => daysBetween(r.departureDate, start) <= 5 && (!end || (r.returnDate && daysBetween(r.returnDate, end) <= 5)));
+      if (close.length) { rows = close; nearby = true; }
     }
     res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=7200');
-    return res.status(200).json({ ok: true, exact, prices: rows.sort((a, b) => a.price - b.price).slice(0, 6) });
+    return res.status(200).json({ ok: true, exact, nearby, prices: rows.sort((a, b) => a.price - b.price).slice(0, 6) });
   } catch (error) {
     console.error('Flight prices unavailable:', error.message);
     return res.status(502).json({ ok: false, code: 'PRICES_UNAVAILABLE' });
