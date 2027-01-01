@@ -95,7 +95,7 @@
         flight.dated ? T('See flights and prices') : T('Choose dates and see prices'), flight.url, notes);
       box.classList.add('wide');
       const fallback = () => { box.hidden = false; if (trip !== 'multicity' && cabin === 'economy') showFares(box); };
-      const live = document.createElement('section'); live.className = 'live-flights'; box.before(live); box.hidden = true;
+      const live = document.createElement('section'); live.className = 'live-flights' + (type === 'packages' ? ' last' : ''); box.before(live); box.hidden = true;
       if (!window.GoHolidayLive.start(live, flight, fallback)) { live.remove(); fallback(); }
     }
   }
