@@ -234,3 +234,7 @@ a:focus-visible,button:focus-visible{outline:3px solid #8fbf5a;outline-offset:3p
 @media(max-width:1000px){.place-search{grid-template-columns:1fr 1fr}.place-search .dates-field{grid-column:1/-1;grid-row:2}}
 @media(max-width:700px){#travel-search .search-fields>.dates-field{grid-column:1/-1!important}.place-search{grid-template-columns:1fr}.place-search .dates-field{grid-row:auto}}
 .place-section>.place-note{margin:12px 0 0}
+.lang-link{font-size:14px;font-weight:700;color:#147d70;padding:12px 4px}
+@media(max-width:400px){.site-header .brand-name{font-size:16px}.header-actions{gap:8px}.lang-link{font-size:13px}}
+.main-nav a,.header-button{white-space:nowrap}
+@media(min-width:621px) and (max-width:1000px){.site-header .help-link,.site-header .header-button{display:none}.main-nav{gap:20px}}

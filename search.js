@@ -1,8 +1,9 @@
 (() => {
+  const { t: T, base, city, spanish, PLACES } = window.GoHolidayText;
   const params = new URLSearchParams(window.location.search);
   const type = params.get('type') || 'flights';
-  const from = params.get('from') || '';
-  const to = params.get('to') || 'Your destination';
+  const from = (spanish && PLACES[params.get('fromCode')]?.[0]) || params.get('from') || '';
+  const to = params.get('to') || T('Your destination');
   const via = params.get('via') || '';
   const start = params.get('start') || '';
   const end = params.get('end') || '';
@@ -12,27 +13,27 @@
   const cabin = params.get('cabin') || 'economy';
   const trip = params.get('trip') || 'roundtrip';
   const direct = params.get('direct') === '1';
-  const editUrl = '/?' + params + '#search';
-  const labels = { flights: 'Flights', stays: 'Stays', packages: 'Flight + stay' };
+  const editUrl = base + '/?' + params + '#search';
+  const labels = { flights: T('Flights'), stays: T('Stays'), packages: T('Flight + stay') };
   const title = labels[type] || labels.flights;
-  const cabinLabels = { economy: 'Economy', premium_economy: 'Premium economy', business: 'Business', first: 'First class' };
-  document.title = title + ' to ' + to + ' | GoHoliday';
+  const cabinLabels = { economy: T('Economy'), premium_economy: T('Premium economy'), business: T('Business'), first: T('First class') };
   const trips = window.GoHolidayTrips;
   const toCode = params.get('toCode');
-  const place = trips.CITIES[toCode]?.[1] || to;
+  const place = city(toCode, trips.CITIES[toCode]?.[1] || to);
+  document.title = title + ': ' + place + ' | GoHoliday';
   const nice = iso => /^\d{4}-\d{2}-\d{2}$/.test(iso) ? trips.day(iso) : '';
-  document.getElementById('results-title').textContent = type === 'stays' ? 'Stay in ' + place : (from ? from + ' to ' : 'Your trip to ') + place;
+  document.getElementById('results-title').textContent = type === 'stays' ? T('Stay in {0}', place) : from ? T('{0} to {1}', from, place) : T('Your trip to {0}', place);
   document.getElementById('year').textContent = new Date().getFullYear();
-  const people = (n, one, many) => n + ' ' + (n === '1' ? one : many);
+  const people = (n, one, many) => n === '1' ? T('1 ' + one) : T('{0} ' + many, n);
   const facts = [title,
-    nice(start) ? nice(start) + (nice(end) ? ' to ' + nice(end) : '') : 'No dates chosen',
+    nice(start) ? (nice(end) ? T('{0} to {1} (dates)', nice(start), nice(end)) : nice(start)) : T('No dates chosen'),
     people(travellers, 'adult', 'adults') + (children !== '0' ? ', ' + people(children, 'child', 'children') : ''),
     ...(type !== 'flights' ? [people(rooms, 'room', 'rooms')] : []),
     ...(type !== 'stays' ? [cabinLabels[cabin] || cabin] : []),
-    ...(via ? ['Then ' + via] : []), ...(direct ? ['Direct flights only'] : [])];
+    ...(via ? [T('Then {0}', via)] : []), ...(direct ? [T('Direct flights only')] : [])];
   const summary = document.getElementById('search-summary');
   facts.forEach(text => { const li = document.createElement('li'); li.textContent = text; summary.append(li); });
-  const change = document.createElement('li'); const changeLink = document.createElement('a'); changeLink.href = editUrl; changeLink.textContent = 'Change search'; change.append(changeLink); summary.append(change);
+  const change = document.createElement('li'); const changeLink = document.createElement('a'); changeLink.href = editUrl; changeLink.textContent = T('Change search'); change.append(changeLink); summary.append(change);
   const photo = trips.PHOTOS[toCode];
   if (photo) {
     const img = new Image(); img.alt = ''; img.decoding = 'async'; img.fetchPriority = 'high';
@@ -65,8 +66,8 @@
       if (!data.prices.length) { wait.remove(); return; }
       const list = window.GoHolidayFares.list(data.prices, { oneWay, cabin, adults: travellers, children, today });
       const p = box.querySelector('p');
-      p.textContent = (data.exact ? 'Recent prices for your dates.' : data.nearby ? 'Recent prices for nearby dates.' : 'Recent prices for other dates.') + ' Per adult, ' + (oneWay ? 'one way' : 'return') + '. Found by travellers on Aviasales, and they can change.';
-      wait.replaceWith(list); button.textContent = 'See all flights';
+      p.textContent = (data.exact ? T('Recent prices for your dates.') : data.nearby ? T('Recent prices for nearby dates.') : T('Recent prices for other dates.')) + ' ' + T(oneWay ? 'Per adult, one way. Found by travellers on Aviasales, and they can change.' : 'Per adult, return. Found by travellers on Aviasales, and they can change.');
+      wait.replaceWith(list); button.textContent = T('See all flights');
     }).catch(() => wait.remove());
   }
   const now = new Date();
@@ -78,15 +79,15 @@
       fromCode: params.get('fromCode'), toCode, viaCode: params.get('viaCode')
     }, today);
     if (!flight.ok) {
-      card('✈', 'We need one more detail for your flight', flight.reason === 'travellers'
-        ? 'One booking can have up to 9 travellers. Please change your group size.'
-        : 'Please choose two different airports from the list, so we can find the right flights.', 'Change your search', editUrl);
+      card('✈', T('We need one more detail for your flight'), flight.reason === 'travellers'
+        ? T('One booking can have up to 9 travellers. Please change your group size.')
+        : T('Please choose two different airports from the list, so we can find the right flights.'), T('Change your search'), editUrl);
     } else {
-      const notes = ['Opens Aviasales, our flight partner, in a new tab. You book and pay with the airline or travel agency you choose there.'];
-      if (children !== '0') notes.push('Check the children’s ages before you book.');
-      if (direct) notes.push('Choose “direct” in the filters there to see direct flights only.');
-      const box = card('✈', 'Your flights', flight.dated ? 'See current flights and prices for your dates.' : 'Your route is filled in. Choose your dates on the next page to see prices.',
-        flight.dated ? 'See flights and prices' : 'Choose dates and see prices', flight.url, notes);
+      const notes = [T('Opens Aviasales, our flight partner, in a new tab. You book and pay with the airline or travel agency you choose there.')];
+      if (children !== '0') notes.push(T('Check the children’s ages before you book.'));
+      if (direct) notes.push(T('Choose “direct” in the filters there to see direct flights only.'));
+      const box = card('✈', T('Your flights'), flight.dated ? T('See current flights and prices for your dates.') : T('Your route is filled in. Choose your dates on the next page to see prices.'),
+        flight.dated ? T('See flights and prices') : T('Choose dates and see prices'), flight.url, notes);
       box.classList.add('wide');
       if (trip !== 'multicity' && cabin === 'economy') showFares(box);
     }
@@ -94,12 +95,12 @@
   if (type !== 'flights') {
     const stay = trips.hotel({ toCode, start, end, adults: travellers, rooms }, today);
     if (stay.ok) {
-      const notes = ['Opens Klook, our hotel partner, in a new tab. You book and pay there.'];
-      if (children !== '0') notes.push('Add your children and their ages there, so the price is right.');
-      if (type === 'packages') notes.push('Flight and hotel are two separate bookings with separate conditions, not a package holiday.');
-      card('⌂', 'Hotels in ' + stay.city, stay.dated ? 'See available hotels and prices for your dates.' : 'Choose your dates on the next page to see prices.', 'See hotels and prices', stay.url, notes);
-    } else card('⌂', 'Choose a city for your hotel', 'Please choose a destination from the list, so we can find the right hotels.', 'Change your search', editUrl);
+      const notes = [T('Opens Klook, our hotel partner, in a new tab. You book and pay there.')];
+      if (children !== '0') notes.push(T('Add your children and their ages there, so the price is right.'));
+      if (type === 'packages') notes.push(T('Flight and hotel are two separate bookings with separate conditions, not a package holiday.'));
+      card('⌂', T('Hotels in {0}', city(toCode, stay.city)), stay.dated ? T('See available hotels and prices for your dates.') : T('Choose your dates on the next page to see prices.'), T('See hotels and prices'), stay.url, notes);
+    } else card('⌂', T('Choose a city for your hotel'), T('Please choose a destination from the list, so we can find the right hotels.'), T('Change your search'), editUrl);
   }
   const todo = trips.activities(toCode);
-  if (todo.ok) card('✦', 'Things to do in ' + todo.city, 'Tickets, tours and day trips you can book before you leave.', 'See things to do', todo.url, ['Opens Klook in a new tab.']);
+  if (todo.ok) card('✦', T('Things to do in {0}', city(toCode, todo.city)), T('Tickets, tours and day trips you can book before you leave.'), T('See things to do'), todo.url, [T('Opens Klook in a new tab.')]);
 })();

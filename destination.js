@@ -11,7 +11,7 @@
     const type = e.submitter?.value || 'flights';
     if (!dates.complete()) return;
     const start = $('#departure').value, end = $('#return').value;
-    location.href = '/search.html?' + new URLSearchParams({ type, trip: 'roundtrip', from: from.selectedOptions[0].textContent, fromCode: from.value, to: place, toCode: code, start, end, travellers: $('#place-adults').value, children: '0', rooms: '1', cabin: 'economy', direct: '0' });
+    location.href = window.GoHolidayText.base + '/search.html?' + new URLSearchParams({ type, trip: 'roundtrip', from: from.selectedOptions[0].textContent, fromCode: from.value, to: place, toCode: code, start, end, travellers: $('#place-adults').value, children: '0', rooms: '1', cabin: 'economy', direct: '0' });
   });
   const box = $('#place-fares'), slot = $('#place-fare-list'), now = new Date(), today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   let run = 0;

@@ -1,11 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://goholiday.es/</loc></url>
-  <url><loc>https://goholiday.es/destinations/rome</loc></url>
-  <url><loc>https://goholiday.es/destinations/sicily</loc></url>
-  <url><loc>https://goholiday.es/destinations/barcelona</loc></url>
-  <url><loc>https://goholiday.es/destinations/lisbon</loc></url>
-  <url><loc>https://goholiday.es/destinations/paris</loc></url>
-  <url><loc>https://goholiday.es/destinations/berlin</loc></url>
-  <url><loc>https://goholiday.es/destinations/bucharest</loc></url>
+  <url><loc>https://goholiday.es/en/</loc></url>
+  <url><loc>https://goholiday.es/destinos/roma</loc></url>
+  <url><loc>https://goholiday.es/en/destinations/rome</loc></url>
+  <url><loc>https://goholiday.es/destinos/sicilia</loc></url>
+  <url><loc>https://goholiday.es/en/destinations/sicily</loc></url>
+  <url><loc>https://goholiday.es/destinos/barcelona</loc></url>
+  <url><loc>https://goholiday.es/en/destinations/barcelona</loc></url>
+  <url><loc>https://goholiday.es/destinos/lisboa</loc></url>
+  <url><loc>https://goholiday.es/en/destinations/lisbon</loc></url>
+  <url><loc>https://goholiday.es/destinos/paris</loc></url>
+  <url><loc>https://goholiday.es/en/destinations/paris</loc></url>
+  <url><loc>https://goholiday.es/destinos/berlin</loc></url>
+  <url><loc>https://goholiday.es/en/destinations/berlin</loc></url>
+  <url><loc>https://goholiday.es/destinos/bucarest</loc></url>
+  <url><loc>https://goholiday.es/en/destinations/bucharest</loc></url>
 </urlset>
