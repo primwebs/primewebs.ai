@@ -1,2 +1,4 @@
 User-agent: *
 Disallow: /search.html
+
+Sitemap: https://goholiday.es/sitemap.xml

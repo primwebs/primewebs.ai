@@ -62,17 +62,7 @@
     const q = new URLSearchParams({ origin: params.get('fromCode'), destination: toCode, ...(start && { start }), ...(!oneWay && { end }), ...(direct && { direct: '1' }) });
     fetch('/api/travel/prices?' + q, { signal: AbortSignal.timeout(9000) }).then(r => r.ok ? r.json() : Promise.reject()).then(data => {
       if (!data.prices.length) { wait.remove(); return; }
-      const list = document.createElement('ul'); list.className = 'fares';
-      data.prices.forEach(fare => {
-        const link = window.GoHolidayFlights.build({ trip: oneWay ? 'oneway' : 'roundtrip', fromCode: fare.from, toCode: fare.to, start: fare.departureDate, end: fare.returnDate, cabin, adults: travellers, children }, today);
-        if (!link.ok) return;
-        const li = document.createElement('li'); const a = document.createElement('a'); a.className = 'fare'; a.href = trips.partner(link.url); a.target = '_blank'; a.rel = 'sponsored noopener';
-        const stops = n => n === 0 ? 'direct' : n + (n === 1 ? ' stop' : ' stops');
-        const info = document.createElement('span'); const b = document.createElement('b'); b.textContent = trips.airline(fare.airline) + ', ' + fare.from + ' to ' + fare.to;
-        const when = document.createElement('span'); when.textContent = 'Out ' + trips.day(fare.departureDate) + ' ' + fare.departureTime + ', ' + stops(fare.stops) + (fare.returnDate ? '. Back ' + trips.day(fare.returnDate) + ' ' + fare.returnTime + ', ' + stops(fare.returnStops) : '');
-        info.append(b, when); const price = document.createElement('strong'); price.textContent = '€' + fare.price; const go = document.createElement('i'); go.textContent = 'Check';
-        a.append(info, price, go); li.append(a); list.append(li);
-      });
+      const list = window.GoHolidayFares.list(data.prices, { oneWay, cabin, adults: travellers, children, today });
       const p = box.querySelector('p');
       p.textContent = (data.exact ? 'Recent prices for your dates.' : 'Recent prices for nearby dates.') + ' Per adult, ' + (oneWay ? 'one way' : 'return') + '. Found by travellers on Aviasales, and they can change.';
       wait.replaceWith(list); button.textContent = 'See all flights';

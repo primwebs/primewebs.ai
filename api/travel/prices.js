@@ -6,7 +6,7 @@ const { CITIES } = require('../../trip-links.js');
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 // City codes find more fares than single airports on the homepage.
 const METRO = { LHR: 'LON', LGW: 'LON', CDG: 'PAR', ORY: 'PAR', FCO: 'ROM', MXP: 'MIL', OTP: 'BUH', JFK: 'NYC', HND: 'TYO', YYZ: 'YTO' };
-const FEATURED = ['FCO', 'BCN', 'LIS', 'CDG', 'BER', 'OTP'];
+const FEATURED = ['FCO', 'BCN', 'LIS', 'CDG', 'BER', 'OTP', 'CTA'];
 
 function clean(row, today) {
   if (!row || !(Number(row.price) > 0)) return null;
