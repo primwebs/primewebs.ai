@@ -247,3 +247,5 @@ a:focus-visible,button:focus-visible{outline:3px solid #8fbf5a;outline-offset:3p
 .more-deals b{display:block;font-size:17px}.more-deals small{font-size:13px;color:#526c64}.more-deals strong{font-size:21px;letter-spacing:-.5px;white-space:nowrap}
 .fare-leg h3{margin:8px 0 2px;font-size:16px;color:#153e39}
 @media(max-width:1000px){.more-deals ul{grid-template-columns:1fr 1fr}}@media(max-width:700px){.more-deals ul{grid-template-columns:1fr}.more-deals h3{font-size:22px}}
+
+.live-flights{grid-column:1/-1;min-height:420px}.trip-body .offer[hidden]{display:none}
