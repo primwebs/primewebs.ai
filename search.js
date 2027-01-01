@@ -1,6 +1,7 @@
 (() => {
   const { t: T, base, city, spanish, PLACES } = window.GoHolidayText;
   const params = new URLSearchParams(window.location.search);
+  window.GoHolidayLive.restore(params);
   const type = params.get('type') || 'flights';
   const from = (spanish && PLACES[params.get('fromCode')]?.[0]) || params.get('from') || '';
   const to = params.get('to') || T('Your destination');
