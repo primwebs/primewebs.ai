@@ -238,3 +238,4 @@ a:focus-visible,button:focus-visible{outline:3px solid #8fbf5a;outline-offset:3p
 @media(max-width:400px){.site-header .brand-name{font-size:16px}.header-actions{gap:8px}.lang-link{font-size:13px}}
 .main-nav a,.header-button{white-space:nowrap}
 @media(min-width:621px) and (max-width:1000px){.site-header .help-link,.site-header .header-button{display:none}.main-nav{gap:20px}}
+@media(max-width:370px){.site-header .header-button{display:none}}

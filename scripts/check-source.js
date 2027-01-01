@@ -55,6 +55,7 @@ const checks = [
   ['one date field drives both dates', index.includes('dates-field') && !index.includes('type="date"') && index.includes('/calendar.js') && app.includes('GoHolidayCalendar.attach')],
   ['every destination card has its page in both languages, without invented prices', placePages.length === 14 && placePages.every(f => exists(f) && /comisión|commission/.test(read(f)) && !/[€$£]\s?\d/.test(read(f)))],
   ['every script text has a Spanish version', used.length > 60 && used.every(k => ES[k])],
+  ['place search covers the world and shows the whole city first', (r => r.length === 2 && r[0].code === 'LON' && r[0].all && r[1].name === 'Londres Heathrow')(require('../api/travel/places.js').shape([{ type: 'airport', code: 'LHR', name: 'Heathrow', city_code: 'LON', city_name: 'Londres' }, { type: 'city', code: 'LON', name: 'Londres', main_airport_name: null }]))],
   ['every airport has a Spanish name', codes.every(c => require('../text.js').PLACES[c])],
   ['the front page is Spanish and links to English, and back', index.includes('<html lang="es">') && index.includes('href="/en/"') && english.includes('<html lang="en">') && english.includes('hreflang="es" href="/"')],
   ['price token is only read on the server', read('api/travel/prices.js').includes('process.env.TRAVELPAYOUTS_TOKEN') && ![index, app, searchPage, searchScript].some(t => t.includes('TRAVELPAYOUTS_TOKEN'))],

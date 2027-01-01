@@ -2,7 +2,6 @@
 
 // Real flight prices that travellers found on Aviasales (Travelpayouts Data API).
 // The token stays on the server. Without it, or on any error, no price is returned.
-const { CITIES } = require('../../trip-links.js');
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 // City codes find more fares than single airports on the homepage.
 const METRO = { LHR: 'LON', LGW: 'LON', CDG: 'PAR', ORY: 'PAR', FCO: 'ROM', MXP: 'MIL', OTP: 'BUH', JFK: 'NYC', HND: 'TYO', YYZ: 'YTO' };
@@ -39,8 +38,8 @@ module.exports = async function prices(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'GET') { res.setHeader('Allow', 'GET'); return res.status(405).json({ ok: false }); }
   const { origin, destination, start, end, direct } = req.query || {};
-  const known = code => typeof code === 'string' && Object.hasOwn(CITIES, code);
-  if (!known(origin) || (destination !== undefined && !known(destination))) return res.status(400).json({ ok: false, code: 'INVALID_ROUTE' });
+  const known = code => typeof code === 'string' && /^[A-Z]{3}$/.test(code);
+  if (!known(origin) || (destination !== undefined && (!known(destination) || destination === origin))) return res.status(400).json({ ok: false, code: 'INVALID_ROUTE' });
   if ((start !== undefined && !DATE.test(start)) || (end !== undefined && !DATE.test(end))) return res.status(400).json({ ok: false, code: 'INVALID_DATE' });
   const token = process.env.TRAVELPAYOUTS_TOKEN;
   if (!token) return res.status(503).json({ ok: false, code: 'PRICES_NOT_CONNECTED' });
@@ -49,7 +48,7 @@ module.exports = async function prices(req, res) {
   try {
     if (destination === undefined) {
       const from = METRO[origin] || origin;
-      const results = await Promise.allSettled(FEATURED.filter(code => CITIES[code][0] !== CITIES[origin][0]).map(async code => {
+      const results = await Promise.allSettled(FEATURED.filter(code => (METRO[code] || code) !== from).map(async code => {
         const rows = await lookup({ origin: from, destination: METRO[code] || code, one_way: 'true', direct: 'false', limit: '30' }, token, today);
         return rows.length ? { code, ...rows.reduce((a, b) => b.price < a.price ? b : a) } : null;
       }));
