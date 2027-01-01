@@ -204,3 +204,33 @@ a:focus-visible,button:focus-visible{outline:3px solid #8fbf5a;outline-offset:3p
 .footer-bottom #year{display:inline}
 @media(max-width:700px){#travel-search .search-fields>.airport-field,#travel-search .search-fields>.traveller-field,#travel-search .search-fields>.cabin-field{grid-column:1/-1!important}#travel-search .search-fields>.date-field{grid-column:auto!important}.field input[type=date]{font-size:15px}.search-options>span{display:none}}
 .from-city select{field-sizing:content}
+
+/* One date field with a two-click calendar */
+.search-panel .search-fields>.dates-field{grid-column:span 2;position:relative}
+.dates-button{display:block;width:100%;min-height:28px;padding:0;border:0;background:none;font:inherit;font-size:16px;text-align:left;color:#183b38;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dates-button.empty{color:#5d6f68}.dates-button:focus-visible{outline:0}.dates-button:before{content:'';position:absolute;inset:0}
+.cal{position:absolute;z-index:40;top:calc(100% + 8px);right:0;width:660px;max-width:calc(100vw - 48px);padding:20px 22px 16px;border:1px solid #e1e9e2;border-radius:20px;background:#fff;box-shadow:0 24px 60px rgba(18,63,58,.2)}.cal[hidden]{display:none}
+.cal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.cal-hint{margin:0;font-size:15px;font-weight:700;color:#147d70;text-align:center}
+.cal-nav{width:44px;height:44px;border:1px solid #d5e2d3;border-radius:50%;background:#fff;color:#123f3a;font-size:22px;line-height:1;cursor:pointer}.cal-nav:hover{background:#eaf4e5}.cal-nav:disabled{opacity:.3;cursor:default}
+.cal-months{display:grid;grid-template-columns:1fr 1fr;gap:28px}.cal-month>strong{display:block;margin-bottom:8px;text-align:center;font-size:15px;color:#153e39}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);row-gap:3px}.cal-day{padding:6px 0;text-align:center;font-size:12px;color:#5d6f68}
+.cal-grid button{height:42px;padding:0;border:0;border-radius:12px;background:none;font:inherit;font-size:15px;color:#183b38;cursor:pointer}.cal-grid button:hover{background:#dcecd2}.cal-grid button:disabled{color:#b4c0ba;background:none;cursor:default}
+.cal-grid button.between{border-radius:0;background:#e6f2dd}.cal-grid button.edge{background:#123f3a;color:#fff;font-weight:700}.cal-grid button.from{border-radius:12px 0 0 12px}.cal-grid button.to{border-radius:0 12px 12px 0}
+.cal-foot{min-height:32px;margin-top:8px;text-align:right}.cal-clear{padding:8px 0;border:0;background:none;font:inherit;font-size:14px;color:#147d70;text-decoration:underline;cursor:pointer}
+@media(max-width:1000px){.search-panel .search-fields>.dates-field{grid-column:1/-1}}
+@media(max-width:700px){.cal{left:-1px;right:-1px;width:auto;max-width:none;padding:14px 12px 10px}.cal-months{grid-template-columns:1fr}.cal-month+.cal-month{display:none}.cal-grid button{height:44px}}
+
+/* Destination cards and pages */
+.destination-card{text-decoration:none}.destination-grid .destination-rome,.destination-grid .destination-sicily{grid-column:span 2}
+.place-body{max-width:1040px;margin:-44px auto 0;padding:0 24px 72px;position:relative}
+.trip-hero .place-lead{max-width:600px;margin:0;font-size:18px;line-height:1.5}
+.place-search{position:relative;z-index:5;display:grid;grid-template-columns:1.1fr 1.7fr .6fr;gap:12px;padding:22px;border-radius:20px;background:#fff;box-shadow:0 14px 40px rgba(18,63,58,.12)}
+.place-search .field{min-height:0;padding:13px 16px;min-width:0}.place-search .dates-field{position:relative}.place-search select{width:100%}
+.place-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px}.place-actions button{min-height:50px;padding:0 26px;border:2px solid #123f3a;border-radius:99px;background:#123f3a;color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer}.place-actions button+button{background:#fff;color:#123f3a}
+.place-section{margin-top:52px}.place-section h2{margin:0 0 18px;font-size:30px;letter-spacing:-1px;color:#153e39}.place-section>p{margin:0 0 16px;font-size:16px;line-height:1.6;color:#526c64}
+.place-list{display:grid;grid-template-columns:1fr 1fr;gap:22px 40px;margin:0;padding:0;list-style:none}.place-list b{display:block;margin-bottom:4px;font-size:18px;color:#153e39}.place-list span{font-size:16px;line-height:1.55;color:#526c64}
+.place-section .results-button{display:inline-block;margin:22px 0 0;padding:14px 22px;font-size:15px}.place-more{display:flex;flex-wrap:wrap;gap:10px}.place-note{font-size:14px!important}
+@media(max-width:700px){.destination-grid .destination-sicily{grid-column:auto}.place-body{padding-inline:12px}.place-search{grid-template-columns:1fr;padding:16px}.place-actions button{flex:1}.place-section{margin-top:40px;padding-inline:6px}.place-list{grid-template-columns:1fr}.trip-hero .place-lead{font-size:17px}}
+@media(max-width:1000px){.place-search{grid-template-columns:1fr 1fr}.place-search .dates-field{grid-column:1/-1;grid-row:2}}
+@media(max-width:700px){#travel-search .search-fields>.dates-field{grid-column:1/-1!important}.place-search{grid-template-columns:1fr}.place-search .dates-field{grid-row:auto}}
+.place-section>.place-note{margin:12px 0 0}

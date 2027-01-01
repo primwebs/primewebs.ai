@@ -47,7 +47,10 @@ const linkCases = [
 ];
 const trips = require('../trip-links.js');
 const codes = [...app.matchAll(/\['[^']+','([A-Z]{3})'/g)].map(m => m[1]);
+const placeSlugs = [...index.matchAll(/href="\/destinations\/([a-z]+)"/g)].map(m => m[1]);
 const checks = [
+  ['one date field drives both dates', index.includes('dates-field') && !index.includes('type="date"') && index.includes('/calendar.js') && app.includes('GoHolidayCalendar.attach')],
+  ['every destination card has its page, without invented prices', placeSlugs.length === 7 && placeSlugs.every(s => exists('destinations/' + s + '/index.html') && read('destinations/' + s + '/index.html').includes('We may earn a commission') && !/[€$£]\s?\d/.test(read('destinations/' + s + '/index.html')))],
   ['price token is only read on the server', read('api/travel/prices.js').includes('process.env.TRAVELPAYOUTS_TOKEN') && ![index, app, searchPage, searchScript].some(t => t.includes('TRAVELPAYOUTS_TOKEN'))],
   ['every airport in the list has a hotel city', codes.length > 25 && codes.every(c => trips.CITIES[c])],
   ['hotel link carries city, dates and guests', trips.hotel({ toCode: 'FCO', start: '2027-02-10', end: '2027-02-14', adults: '2', rooms: '1' }, '2026-12-31').url === 'https://www.klook.com/en-US/hotels/searchresult/?room_num=1&adult_num=2&child_num=0&age=&stype=city&svalue=92&override=Rome&title=Rome&city_id=92&check_in=2027-02-10&check_out=2027-02-14'],
