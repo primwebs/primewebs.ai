@@ -19,7 +19,7 @@
   const cabinLabels = { economy: T('Economy'), premium_economy: T('Premium economy'), business: T('Business'), first: T('First class') };
   const trips = window.GoHolidayTrips;
   const toCode = params.get('toCode');
-  const place = city(toCode, trips.CITIES[toCode]?.[1] || to);
+  const place = city(trips.key(toCode), trips.CITIES[trips.key(toCode)]?.[1] || to);
   document.title = title + ': ' + place + ' | GoHoliday';
   const nice = iso => /^\d{4}-\d{2}-\d{2}$/.test(iso) ? trips.day(iso) : '';
   document.getElementById('results-title').textContent = type === 'stays' ? T('Stay in {0}', place) : from ? T('{0} to {1}', from, place) : T('Your trip to {0}', place);
@@ -34,7 +34,7 @@
   const summary = document.getElementById('search-summary');
   facts.forEach(text => { const li = document.createElement('li'); li.textContent = text; summary.append(li); });
   const change = document.createElement('li'); const changeLink = document.createElement('a'); changeLink.href = editUrl; changeLink.textContent = T('Change search'); change.append(changeLink); summary.append(change);
-  const photo = trips.PHOTOS[toCode];
+  const photo = trips.PHOTOS[trips.key(toCode)];
   if (photo) {
     const img = new Image(); img.alt = ''; img.decoding = 'async'; img.fetchPriority = 'high';
     const src = w => 'https://images.unsplash.com/photo-' + photo + '?auto=format&fit=crop&w=' + w + '&q=70';
@@ -98,9 +98,12 @@
       const notes = [T('Opens Klook, our hotel partner, in a new tab. You book and pay there.')];
       if (children !== '0') notes.push(T('Add your children and their ages there, so the price is right.'));
       if (type === 'packages') notes.push(T('Flight and hotel are two separate bookings with separate conditions, not a package holiday.'));
-      card('⌂', T('Hotels in {0}', city(toCode, stay.city)), stay.dated ? T('See available hotels and prices for your dates.') : T('Choose your dates on the next page to see prices.'), T('See hotels and prices'), stay.url, notes);
+      card('⌂', T('Hotels in {0}', place), stay.dated ? T('See available hotels and prices for your dates.') : T('Choose your dates on the next page to see prices.'), T('See hotels and prices'), stay.url, notes);
+    } else if (/^[A-Z]{3}$/.test(toCode || '')) {
+      card('⌂', T('Hotels in {0}', place), T('Type {0} in the search field on the next page and choose your dates.', place), T('Search hotels'), trips.klookHotels(), [T('Opens Klook, our hotel partner, in a new tab. You book and pay there.')]);
     } else card('⌂', T('Choose a city for your hotel'), T('Please choose a destination from the list, so we can find the right hotels.'), T('Change your search'), editUrl);
   }
   const todo = trips.activities(toCode);
-  if (todo.ok) card('✦', T('Things to do in {0}', city(toCode, todo.city)), T('Tickets, tours and day trips you can book before you leave.'), T('See things to do'), todo.url, [T('Opens Klook in a new tab.')]);
+  if (todo.ok) card('✦', T('Things to do in {0}', place), T('Tickets, tours and day trips you can book before you leave.'), T('See things to do'), todo.url, [T('Opens Klook in a new tab.')]);
+  else if (/^[A-Z]{3}$/.test(toCode || '')) card('✦', T('Things to do in {0}', place), T('Tickets, tours and day trips you can book before you leave.'), T('See things to do'), trips.klookSearch(place), [T('Opens Klook in a new tab.')]);
 })();
