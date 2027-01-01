@@ -17,10 +17,10 @@
     const code = flight.ok && flight.dated && flight.url.match(/\/search\/([A-Za-z0-9]+)$/)?.[1];
     if (!code) return false;
     history.replaceState(null, '', location.pathname + '?flightSearch=' + code);
-    const tickets = document.createElement('div'); tickets.id = 'tpwl-tickets'; box.append(tickets);
+    const form = document.createElement('div'), tickets = document.createElement('div'); form.id = 'tpwl-search'; tickets.id = 'tpwl-tickets'; box.append(form, tickets);
     let failed = false; const fail = () => { if (!failed && !tickets.children.length) { failed = true; box.remove(); onFail(); } };
     const script = document.createElement('script'); script.type = 'module'; script.async = true; script.src = SOURCE; script.onerror = fail;
-    document.head.append(script); setTimeout(fail, 12000);
+    document.head.append(script); setTimeout(fail, 20000);
     return true;
   }
   window.GoHolidayLive = { start, restore };
