@@ -16,7 +16,7 @@
   function start(box, flight, onFail) {
     const code = flight.ok && flight.dated && flight.url.match(/\/search\/([A-Za-z0-9]+)$/)?.[1];
     if (!code) return false;
-    const url = new URL(location.href); url.searchParams.set('flightSearch', code); history.replaceState(null, '', url);
+    history.replaceState(null, '', location.pathname + '?flightSearch=' + code);
     const tickets = document.createElement('div'); tickets.id = 'tpwl-tickets'; box.append(tickets);
     let failed = false; const fail = () => { if (!failed && !tickets.children.length) { failed = true; box.remove(); onFail(); } };
     const script = document.createElement('script'); script.type = 'module'; script.async = true; script.src = SOURCE; script.onerror = fail;
