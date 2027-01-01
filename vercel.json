@@ -1,4 +1,41 @@
 {
+  "redirects": [
+    {
+      "source": "/destinations/rome",
+      "destination": "/destinos/roma",
+      "permanent": false
+    },
+    {
+      "source": "/destinations/sicily",
+      "destination": "/destinos/sicilia",
+      "permanent": false
+    },
+    {
+      "source": "/destinations/barcelona",
+      "destination": "/destinos/barcelona",
+      "permanent": false
+    },
+    {
+      "source": "/destinations/lisbon",
+      "destination": "/destinos/lisboa",
+      "permanent": false
+    },
+    {
+      "source": "/destinations/paris",
+      "destination": "/destinos/paris",
+      "permanent": false
+    },
+    {
+      "source": "/destinations/berlin",
+      "destination": "/destinos/berlin",
+      "permanent": false
+    },
+    {
+      "source": "/destinations/bucharest",
+      "destination": "/destinos/bucarest",
+      "permanent": false
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",

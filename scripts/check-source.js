@@ -47,10 +47,16 @@ const linkCases = [
 ];
 const trips = require('../trip-links.js');
 const codes = [...app.matchAll(/\['[^']+','([A-Z]{3})'/g)].map(m => m[1]);
-const placeSlugs = [...index.matchAll(/href="\/destinations\/([a-z]+)"/g)].map(m => m[1]);
+const english = read('en/index.html');
+const placePages = [...index.matchAll(/href="\/(destinos\/[a-z]+)"/g), ...english.matchAll(/href="\/(en\/destinations\/[a-z]+)"/g)].map(m => m[1] + '/index.html');
+const { ES } = require('../text.js');
+const used = ['app.js', 'search.js', 'fares.js', 'consent.js', 'calendar.js'].flatMap(f => [...read(f).matchAll(/\bT\('([^']+)'/g)].map(m => m[1])).filter(k => !k.endsWith(' '));
 const checks = [
   ['one date field drives both dates', index.includes('dates-field') && !index.includes('type="date"') && index.includes('/calendar.js') && app.includes('GoHolidayCalendar.attach')],
-  ['every destination card has its page, without invented prices', placeSlugs.length === 7 && placeSlugs.every(s => exists('destinations/' + s + '/index.html') && read('destinations/' + s + '/index.html').includes('We may earn a commission') && !/[€$£]\s?\d/.test(read('destinations/' + s + '/index.html')))],
+  ['every destination card has its page in both languages, without invented prices', placePages.length === 14 && placePages.every(f => exists(f) && /comisión|commission/.test(read(f)) && !/[€$£]\s?\d/.test(read(f)))],
+  ['every script text has a Spanish version', used.length > 60 && used.every(k => ES[k])],
+  ['every airport has a Spanish name', codes.every(c => require('../text.js').PLACES[c])],
+  ['the front page is Spanish and links to English, and back', index.includes('<html lang="es">') && index.includes('href="/en/"') && english.includes('<html lang="en">') && english.includes('hreflang="es" href="/"')],
   ['price token is only read on the server', read('api/travel/prices.js').includes('process.env.TRAVELPAYOUTS_TOKEN') && ![index, app, searchPage, searchScript].some(t => t.includes('TRAVELPAYOUTS_TOKEN'))],
   ['every airport in the list has a hotel city', codes.length > 25 && codes.every(c => trips.CITIES[c])],
   ['hotel link carries city, dates and guests', trips.hotel({ toCode: 'FCO', start: '2027-02-10', end: '2027-02-14', adults: '2', rooms: '1' }, '2026-12-31').url === 'https://www.klook.com/en-US/hotels/searchresult/?room_num=1&adult_num=2&child_num=0&age=&stype=city&svalue=92&override=Rome&title=Rome&city_id=92&check_in=2027-02-10&check_out=2027-02-14'],
@@ -60,11 +66,11 @@ const checks = [
   ['flight, stay and combined search tabs exist', ['flights', 'stays', 'packages'].every(x => index.includes('data-mode="' + x + '"'))],
   ['airport autocomplete supports major airports', app.includes('origin-options') && app.includes('Málaga') && app.includes('Madrid')],
   ['trip type, dates, travellers, children, rooms and cabin are present', ['trip-type', 'departure', 'return', 'travellers', 'children', 'rooms', 'cabin'].every(x => index.includes(x))],
-  ['search handoff preserves selected travel criteria', app.includes("'/search.html?'") && searchPage.includes('search-summary') && searchScript.includes('URLSearchParams')],
+  ['search handoff preserves selected travel criteria', app.includes("base+'/search.html?'") && searchPage.includes('search-summary') && searchScript.includes('URLSearchParams')],
   ['results page sends flight searches to the booking partner', searchPage.includes('/flight-link.js') && searchPage.includes('/trip-links.js') && searchScript.includes('GoHolidayFlights.build')],
   ['no fabricated prices are shown', !/[€$£]\s?\d/.test(searchPage + searchScript + index + app)],
   ['every page links to terms, refunds and privacy', ['index.html', 'search.html', 'privacy.html', 'terms.html', 'refunds.html'].every(f => ['/terms.html', '/refunds.html', '/privacy.html'].every(l => read(f).includes('href="' + l + '"')))],
-  ['partner commission is disclosed', searchPage.includes('We may earn a commission')],
+  ['partner commission is disclosed', searchPage.includes('recibir una comisión') && read('en/search.html').includes('We may earn a commission')],
   ...linkCases.map(([label, search, expected]) => ['flight link: ' + label, (r => r.url || r.reason)(build({ trip: 'roundtrip', fromCode: 'AGP', toCode: 'FCO', start: '2027-02-10', end: '2027-02-14', adults: '2', children: '0', cabin: 'economy', ...search }, '2026-12-31')) === expected]),
   ['responsive travel layout is present', styles.includes('.search-panel') && styles.includes('.airport-options') && styles.includes('.destination-grid')],
   ['Supabase public configuration is retained', exists('api/supabase-config.js')],

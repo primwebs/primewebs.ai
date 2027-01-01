@@ -1,5 +1,6 @@
 // Optional tools (Travelpayouts Drive and saved searches) run only after the visitor accepts.
 (() => {
+  const { t: T, base } = window.GoHolidayText;
   const KEY = 'goholiday-consent';
   let choice = null;
   try { choice = localStorage.getItem(KEY); } catch { /* storage unavailable: ask on each visit */ }
@@ -11,8 +12,8 @@
   };
   window.GoHolidayConsent = { accepted: () => choice === 'yes' };
   const banner = document.createElement('section');
-  banner.className = 'consent'; banner.setAttribute('aria-label', 'Cookie choices');
-  banner.innerHTML = '<p>We would like to use optional cookies to save your searches and measure travel offers. The site works without them. <a href="/privacy.html">Read more</a></p><div><button type="button" data-choice="no">Reject</button><button type="button" data-choice="yes">Accept</button></div>';
+  banner.className = 'consent'; banner.setAttribute('aria-label', T('Cookie choices'));
+  banner.innerHTML = '<p>' + T('We would like to use optional cookies to save your searches and measure travel offers. The site works without them.') + ' <a href="' + base + '/privacy.html">' + T('Read more') + '</a></p><div><button type="button" data-choice="no">' + T('Reject') + '</button><button type="button" data-choice="yes">' + T('Accept') + '</button></div>';
   banner.hidden = choice === 'yes' || choice === 'no';
   banner.addEventListener('click', e => {
     const next = e.target.dataset?.choice; if (!next) return;

@@ -1,10 +1,11 @@
 // One date field for the whole trip: the first click is the start, the second click is the end.
 (() => {
+  const { t: T, locale } = window.GoHolidayText;
   const DAY = 86400000, MAX_DAYS = 330;
   const iso = time => new Date(time).toISOString().slice(0, 10);
   const time = value => Date.parse(value + 'T00:00:00Z');
-  const long = value => new Date(time(value)).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-  const short = value => new Date(time(value)).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(',', '');
+  const long = value => new Date(time(value)).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const short = value => new Date(time(value)).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(',', '');
   const el = (tag, className, text) => { const n = document.createElement(tag); if (className) n.className = className; if (text) n.textContent = text; return n; };
 
   // options: range() = two dates or one, stay() = hotel wording and at least one night
@@ -15,16 +16,16 @@
     const monthOf = value => value.slice(0, 7), addMonths = (month, n) => { const [y, m] = month.split('-').map(Number); return iso(Date.UTC(y, m - 1 + n, 1)).slice(0, 7); };
     let view = monthOf(today), note = '';
 
-    const panel = el('div', 'cal'); panel.hidden = true; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Choose your dates');
+    const panel = el('div', 'cal'); panel.hidden = true; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', T('Choose your dates'));
     const head = el('div', 'cal-head'), prev = el('button', 'cal-nav', '‹'), next = el('button', 'cal-nav', '›'), hint = el('p', 'cal-hint');
-    prev.type = next.type = 'button'; prev.setAttribute('aria-label', 'Previous month'); next.setAttribute('aria-label', 'Next month'); hint.setAttribute('aria-live', 'polite');
+    prev.type = next.type = 'button'; prev.setAttribute('aria-label', T('Previous month')); next.setAttribute('aria-label', T('Next month')); hint.setAttribute('aria-live', 'polite');
     head.append(prev, hint, next);
-    const months = el('div', 'cal-months'), foot = el('div', 'cal-foot'), clear = el('button', 'cal-clear', 'Clear dates'); clear.type = 'button'; foot.append(clear);
+    const months = el('div', 'cal-months'), foot = el('div', 'cal-foot'), clear = el('button', 'cal-clear', T('Clear dates')); clear.type = 'button'; foot.append(clear);
     panel.append(head, months, foot); field.append(panel);
 
     const words = () => stay() ? ['check-in', 'check-out'] : ['departure', 'return'];
     function label() {
-      const text = !start.value ? 'Choose dates' : !range() ? short(start.value) : short(start.value) + ' → ' + (end.value ? short(end.value) : 'choose ' + words()[1]);
+      const text = !start.value ? T('Choose dates') : !range() ? short(start.value) : short(start.value) + ' → ' + (end.value ? short(end.value) : T('choose ' + words()[1]));
       button.textContent = text; button.classList.toggle('empty', !start.value);
     }
     function paint(hover) {
@@ -38,9 +39,9 @@
       });
     }
     function month(value, focusDate) {
-      const box = el('div', 'cal-month'), first = time(value + '-01'), grid = el('div', 'cal-grid');
-      box.append(el('strong', '', new Date(first).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })));
-      ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].forEach(d => { const s = el('span', 'cal-day', d); s.setAttribute('aria-hidden', 'true'); grid.append(s); });
+      const box = el('div', 'cal-month'), cap = s => s[0].toUpperCase() + s.slice(1), first = time(value + '-01'), grid = el('div', 'cal-grid');
+      box.append(el('strong', '', cap(new Date(first).toLocaleDateString(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }))));
+      T('Mo,Tu,We,Th,Fr,Sa,Su').split(',').forEach(d => { const s = el('span', 'cal-day', d); s.setAttribute('aria-hidden', 'true'); grid.append(s); });
       const offset = (new Date(first).getUTCDay() + 6) % 7;
       for (let t = first; monthOf(iso(t)) === value; t += DAY) {
         const d = iso(t), b = el('button', '', String(new Date(t).getUTCDate()));
@@ -56,7 +57,7 @@
       months.replaceChildren(month(view, target), month(second, target));
       prev.disabled = view <= monthOf(today); next.disabled = view >= monthOf(last);
       const [a, b] = words(), nights = end.value ? (time(end.value) - time(start.value)) / DAY : 0;
-      hint.textContent = note || (!start.value ? 'Choose your ' + a + ' date' : !range() ? long(start.value) : !end.value ? 'Now choose your ' + b + ' date' : nights + (nights === 1 ? ' night' : ' nights'));
+      hint.textContent = note || (!start.value ? T('Choose your ' + a + ' date') : !range() ? long(start.value) : !end.value ? T('Now choose your ' + b + ' date') : nights === 1 ? T('1 night') : T('{0} nights', nights));
       clear.hidden = !start.value; paint();
       if (focus) months.querySelector('[data-date="' + target + '"]')?.focus({ preventScroll: true });
     }
@@ -70,7 +71,7 @@
       note = '';
       if (!range()) { start.value = d; end.value = ''; label(); close(true); return; }
       if (!start.value || end.value || d < start.value) { start.value = d; end.value = ''; }
-      else if (d === start.value && stay()) { note = 'A stay needs at least one night'; }
+      else if (d === start.value && stay()) { note = T('A stay needs at least one night'); }
       else { end.value = d; label(); close(true); return; }
       label(); draw(d, true);
     }
@@ -96,7 +97,7 @@
       // Call when the trip type changes.
       refresh() { if (stay() && end.value && end.value === start.value) end.value = ''; label(); if (!panel.hidden) draw(); },
       // False (and the calendar opens) when the end date is still missing.
-      complete() { if (!range() || !start.value || end.value) return true; open('Now choose your ' + words()[1] + ' date'); return false; }
+      complete() { if (!range() || !start.value || end.value) return true; open(T('Now choose your ' + words()[1] + ' date')); return false; }
     };
   }
   window.GoHolidayCalendar = { attach };

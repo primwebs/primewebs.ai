@@ -7,7 +7,8 @@ GoHoliday helps travellers discover destinations and plan flights, accommodation
 - Accommodation search with guest and room details.
 - Combined flight + stay discovery.
 - One date field: the first click is the start, the second click is the end (`calendar.js`).
-- Destination pages under `/destinations/`, written by `node scripts/build-destinations.js`. Edit the texts there, then run it again.
+- Spanish is the main language; English lives under `/en/`. Script texts are in `text.js`.
+- Destination pages under `/destinos/` and `/en/destinations/`, written by `node scripts/build-destinations.js`. Edit the texts there, then run it again.
 - A dedicated search handoff that preserves the selected trip criteria.
 - GoHoliday branding across the homepage and search journey.
 

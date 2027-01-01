@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#123f3a">
+  <title>GoHoliday | Find flights, stays & holidays</title>
+  <meta name="description" content="Discover inspiring destinations, compare travel options and plan your next trip with GoHoliday.">
+  <link rel="preconnect" href="https://images.unsplash.com">
+  <link rel="preload" href="/fonts/dm-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="canonical" href="https://goholiday.es/en/">
+  <link rel="alternate" hreflang="es" href="https://goholiday.es/"><link rel="alternate" hreflang="en" href="https://goholiday.es/en/"><link rel="alternate" hreflang="x-default" href="https://goholiday.es/">
+  <link rel="stylesheet" href="/styles.css?v=goh-6">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/en/" aria-label="GoHoliday home"><span class="brand-symbol">G</span><span class="brand-name">GoHoliday<span class="brand-dot">.</span></span></a>
+    <nav class="main-nav" aria-label="Main navigation">
+      <a href="#search">Flights & stays</a>
+      <a href="#destinations">Destinations</a>
+      <a href="#things-to-do">Things to do</a>
+      <a href="#why-us">Why travel with us</a>
+    </nav>
+    <div class="header-actions"><a class="lang-link" lang="es" hreflang="es" href="/">Español</a><a class="help-link" href="#footer">Help</a><a class="header-button" href="#search">Start searching</a></div>
+    <button class="mobile-menu" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
+  </header>
+
+  <main>
+    <section class="hero">
+      <img src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&amp;fit=crop&amp;w=640&amp;q=70" srcset="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&amp;fit=crop&amp;w=640&amp;q=70 640w, https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&amp;fit=crop&amp;w=1080&amp;q=70 1080w, https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&amp;fit=crop&amp;w=1600&amp;q=70 1600w, https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&amp;fit=crop&amp;w=2200&amp;q=70 2200w" sizes="100vw" alt="" decoding="async" class="hero-img" fetchpriority="high"><div class="hero-bg"></div>
+      <div class="hero-inner">
+        <div class="hero-copy">
+          <div class="eyebrow"><span></span> MAKE MORE OF EVERY JOURNEY</div>
+          <h1>Where to<br><em>next?</em></h1>
+          <p>Find your flight. Choose your stay. Discover somewhere wonderful.</p>
+        </div>
+        <div class="hero-stamp"><strong>Explore</strong><span>more of the world</span><b>✳</b></div>
+      </div>
+    </section>
+
+    <section class="search-section" id="search" aria-label="Search flights and accommodation">
+      <div class="search-panel">
+        <div class="search-intro"><span class="section-kicker">PLAN YOUR NEXT TRIP</span><h2>Where would you like to go?</h2><p>Choose your destination, dates and travellers. We’ll keep it simple.</p></div>
+        <div class="search-tabs" role="tablist" aria-label="Choose what to search">
+          <button class="search-tab selected" type="button" role="tab" aria-selected="true" data-mode="flights"><span>✈</span> Flights</button>
+          <button class="search-tab" type="button" role="tab" aria-selected="false" data-mode="stays"><span>▱</span> Stays</button>
+          <button class="search-tab" type="button" role="tab" aria-selected="false" data-mode="packages"><span>✧</span> Flight + stay</button>
+        </div>
+        <form id="travel-search" class="search-form">
+<div class="trip-type-row" role="group" aria-label="Trip type"><label class="choice-pill"><input type="radio" name="tripType" value="roundtrip" checked><span>↔ Round trip</span></label><label class="choice-pill"><input type="radio" name="tripType" value="oneway"><span>→ One way</span></label><label class="choice-pill"><input type="radio" name="tripType" value="multicity"><span>⌁ More options</span></label></div>
+<div class="search-fields">
+<div class="field airport-field origin-field"><label for="origin">FROM</label><div class="airport-input-wrap"><span class="field-symbol">⌖</span><input id="origin" name="origin" placeholder="Choose departure city" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="origin-options"><div class="airport-options" id="origin-options" role="listbox"></div></div><small>Choose departure airport</small></div>
+<button class="swap-button" type="button" id="swap-route" aria-label="Swap departure and destination">⇄</button>
+<div class="field airport-field destination-field"><label for="destination">TO</label><div class="airport-input-wrap"><span class="field-symbol">✈</span><input id="destination" name="destination" placeholder="Choose your destination" autocomplete="off" required role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="destination-options"><div class="airport-options" id="destination-options" role="listbox"></div></div><small>Choose destination airport</small><div class="multi-stop" id="multi-stop" hidden><label for="next-stop">NEXT STOP</label><div class="airport-input-wrap"><span class="field-symbol">＋</span><input id="next-stop" placeholder="Add another city" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="next-stop-options"><div class="airport-options" id="next-stop-options" role="listbox"></div></div></div></div>
+<div class="field dates-field"><label for="dates">DATES</label><button class="dates-button empty" id="dates" type="button" aria-haspopup="dialog" aria-expanded="false">Choose dates</button><input type="hidden" id="departure" name="departure"><input type="hidden" id="return" name="return"></div>
+<div class="field traveller-field"><label>TRAVELLERS & ROOMS</label><div class="guest-controls"><label>Adults<select id="travellers" name="travellers"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label><label>Children<select id="children" name="children"><option selected>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label><label class="rooms-control">Rooms<select id="rooms" name="rooms"><option>1</option><option>2</option><option>3</option><option>4</option></select></label></div><small>Set your group size</small></div>
+<div class="field cabin-field"><label for="cabin">CABIN CLASS</label><select id="cabin" name="cabin"><option value="economy">Economy</option><option value="premium_economy">Premium economy</option><option value="business">Business</option><option value="first">First class</option></select><small>Choose your comfort</small></div>
+<button class="search-button" type="submit"><span>Search flights</span><b>→</b></button></div>
+<div class="search-options"><label class="checkbox-line"><input type="checkbox" id="direct-only"> Direct flights only</label><span>Explore options from trusted travel partners</span></div></form>
+        </div>
+    </section>
+
+
+    <section class="section destinations-section" id="destinations">
+      <div class="section-title-row"><div><h2>Where can you go from <label class="from-city"><span class="sr-only">Departure city</span><select id="deal-origin"></select></label></h2></div><p id="deal-note">Pick a place to see tips, flights and hotels.</p></div>
+      <div class="destination-grid">
+        <a class="destination-card destination-rome" href="/en/destinations/rome" data-place="Rome, Italy" data-code="FCO"><img src="https://images.unsplash.com/photo-1552832230-c0197dd311b5?auto=format&amp;fit=crop&amp;w=400&amp;q=70" srcset="https://images.unsplash.com/photo-1552832230-c0197dd311b5?auto=format&amp;fit=crop&amp;w=400&amp;q=70 400w, https://images.unsplash.com/photo-1552832230-c0197dd311b5?auto=format&amp;fit=crop&amp;w=700&amp;q=70 700w, https://images.unsplash.com/photo-1552832230-c0197dd311b5?auto=format&amp;fit=crop&amp;w=1000&amp;q=70 1000w" sizes="(max-width:900px) 100vw, 50vw" alt="" decoding="async" loading="lazy"><span class="destination-price" hidden></span><span class="destination-country">ITALY</span><span class="destination-name">Rome</span><span class="destination-sub">History, food &amp; la dolce vita</span></a>
+        <a class="destination-card destination-barcelona" href="/en/destinations/barcelona" data-place="Barcelona, Spain" data-code="BCN"><img src="https://images.unsplash.com/photo-1583422409516-2895a77efded?auto=format&amp;fit=crop&amp;w=320&amp;q=70" srcset="https://images.unsplash.com/photo-1583422409516-2895a77efded?auto=format&amp;fit=crop&amp;w=320&amp;q=70 320w, https://images.unsplash.com/photo-1583422409516-2895a77efded?auto=format&amp;fit=crop&amp;w=560&amp;q=70 560w" sizes="(max-width:900px) 50vw, 25vw" alt="" decoding="async" loading="lazy"><span class="destination-price" hidden></span><span class="destination-country">SPAIN</span><span class="destination-name">Barcelona</span><span class="destination-sub">Architecture by the sea</span></a>
+        <a class="destination-card destination-lisbon" href="/en/destinations/lisbon" data-place="Lisbon, Portugal" data-code="LIS"><img src="https://images.unsplash.com/photo-1754995679551-1b9ad336d0d0?auto=format&amp;fit=crop&amp;w=320&amp;q=70" srcset="https://images.unsplash.com/photo-1754995679551-1b9ad336d0d0?auto=format&amp;fit=crop&amp;w=320&amp;q=70 320w, https://images.unsplash.com/photo-1754995679551-1b9ad336d0d0?auto=format&amp;fit=crop&amp;w=560&amp;q=70 560w" sizes="(max-width:900px) 50vw, 25vw" alt="" decoding="async" loading="lazy"><span class="destination-price" hidden></span><span class="destination-country">PORTUGAL</span><span class="destination-name">Lisbon</span><span class="destination-sub">Sunlit streets &amp; ocean air</span></a>
+        <a class="destination-card destination-paris" href="/en/destinations/paris" data-place="Paris, France" data-code="CDG"><img src="https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&amp;fit=crop&amp;w=320&amp;q=70" srcset="https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&amp;fit=crop&amp;w=320&amp;q=70 320w, https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&amp;fit=crop&amp;w=560&amp;q=70 560w" sizes="(max-width:900px) 50vw, 25vw" alt="" decoding="async" loading="lazy"><span class="destination-price" hidden></span><span class="destination-country">FRANCE</span><span class="destination-name">Paris</span><span class="destination-sub">A classic, every time</span></a>
+        <a class="destination-card destination-berlin" href="/en/destinations/berlin" data-place="Berlin, Germany" data-code="BER"><img src="https://images.unsplash.com/photo-1560969184-10fe8719e047?auto=format&amp;fit=crop&amp;w=320&amp;q=70" srcset="https://images.unsplash.com/photo-1560969184-10fe8719e047?auto=format&amp;fit=crop&amp;w=320&amp;q=70 320w, https://images.unsplash.com/photo-1560969184-10fe8719e047?auto=format&amp;fit=crop&amp;w=560&amp;q=70 560w" sizes="(max-width:900px) 50vw, 25vw" alt="" decoding="async" loading="lazy"><span class="destination-price" hidden></span><span class="destination-country">GERMANY</span><span class="destination-name">Berlin</span><span class="destination-sub">Culture, creativity &amp; nightlife</span></a>
+        <a class="destination-card destination-bucharest" href="/en/destinations/bucharest" data-place="Bucharest, Romania" data-code="OTP"><img src="https://images.unsplash.com/photo-1689655451590-be38de8003e2?auto=format&amp;fit=crop&amp;w=320&amp;q=70" srcset="https://images.unsplash.com/photo-1689655451590-be38de8003e2?auto=format&amp;fit=crop&amp;w=320&amp;q=70 320w, https://images.unsplash.com/photo-1689655451590-be38de8003e2?auto=format&amp;fit=crop&amp;w=560&amp;q=70 560w" sizes="(max-width:900px) 50vw, 25vw" alt="" decoding="async" loading="lazy"><span class="destination-price" hidden></span><span class="destination-country">ROMANIA</span><span class="destination-name">Bucharest</span><span class="destination-sub">A lively city with hidden gems</span></a>
+        <a class="destination-card destination-sicily" href="/en/destinations/sicily" data-place="Sicily, Italy" data-code="CTA"><img src="https://images.unsplash.com/photo-1791945015071-c827ce22a9a5?auto=format&amp;fit=crop&amp;w=400&amp;q=70" srcset="https://images.unsplash.com/photo-1791945015071-c827ce22a9a5?auto=format&amp;fit=crop&amp;w=400&amp;q=70 400w, https://images.unsplash.com/photo-1791945015071-c827ce22a9a5?auto=format&amp;fit=crop&amp;w=700&amp;q=70 700w, https://images.unsplash.com/photo-1791945015071-c827ce22a9a5?auto=format&amp;fit=crop&amp;w=1000&amp;q=70 1000w" sizes="(max-width:900px) 100vw, 50vw" alt="" decoding="async" loading="lazy"><span class="destination-price" hidden></span><span class="destination-country">ITALY</span><span class="destination-name">Sicily</span><span class="destination-sub">Etna, beaches &amp; ancient theatres</span></a>
+      </div>
+    </section>
+    <section class="smart-planner" id="things-to-do" aria-label="Things to do"><div class="planner-orb">✦</div><div class="planner-copy"><span class="section-kicker">THINGS TO DO</span><h2>Tickets, tours and day trips</h2><p>Pick a city to see what you can book with Klook, our partner for activities. Opens in a new tab.</p></div><div class="planner-tags"><a class="todo" data-todo="FCO" href="#" target="_blank" rel="sponsored noopener">Rome</a><a class="todo" data-todo="BCN" href="#" target="_blank" rel="sponsored noopener">Barcelona</a><a class="todo" data-todo="CDG" href="#" target="_blank" rel="sponsored noopener">Paris</a><a class="todo" data-todo="AGP" href="#" target="_blank" rel="sponsored noopener">Málaga</a><a class="todo" data-todo="LIS" href="#" target="_blank" rel="sponsored noopener">Lisbon</a><a class="todo" data-todo="BER" href="#" target="_blank" rel="sponsored noopener">Berlin</a></div></section>
+
+
+    <section class="inspiration-band">
+      <img src="https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&amp;fit=crop&amp;w=640&amp;q=70" srcset="https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&amp;fit=crop&amp;w=640&amp;q=70 640w, https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&amp;fit=crop&amp;w=1080&amp;q=70 1080w" sizes="(max-width:620px) 100vw, 50vw" alt="" decoding="async" class="inspiration-photo" loading="lazy">
+      <div class="inspiration-copy"><div class="section-kicker light-kicker">YOUR NEXT CHAPTER</div><h2>Good trips start<br>with a <em>great idea.</em></h2><p>Whether it is a quick city break or a long-awaited escape, start with a place that makes you curious.</p><a class="white-link" href="#search">Find your next trip <span>→</span></a></div>
+    </section>
+
+    <section class="section why-section" id="why-us">
+      <div class="section-title-row"><div><div class="section-kicker">A BETTER WAY TO PLAN</div><h2>Your journey starts here</h2></div><p>We make it easier to discover travel options and choose the journey that works for you.</p></div>
+      <div class="benefit-grid">
+        <article class="benefit"><span class="benefit-icon">⌕</span><h3>Search with ease</h3><p>Bring your destination, dates and travel plans together in one simple search.</p></article>
+        <article class="benefit"><span class="benefit-icon">◇</span><h3>Compare your options</h3><p>See current flight prices from airlines and travel agencies through our partner.</p></article>
+        <article class="benefit"><span class="benefit-icon">↗</span><h3>Book with our partners</h3><p>Choose an offer and complete your booking directly with the travel provider.</p></article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" id="footer">
+    <div class="footer-main"><a class="brand footer-brand" href="/en/"><span class="brand-symbol">G</span><span class="brand-name">GoHoliday<span class="brand-dot">.</span></span></a><p>Discover more. Go further.</p><a href="#search">Search trips ↑</a></div>
+    <div class="footer-bottom"><span>© <span id="year"></span> GoHoliday</span><span>Travel options and bookings are provided by independent partners. Prices and availability are confirmed by the provider. We may earn a commission when you book.</span><span><a href="/en/terms.html">Terms</a> · <a href="/en/refunds.html">Refunds and changes</a> · <a href="/en/privacy.html">Privacy and cookies</a> · <a href="mailto:goholiday.support@gmail.com">Contact</a> · <button type="button" class="link-button" data-cookie-settings>Cookie settings</button></span></div>
+  </footer>
+  <script defer src="/text.js?v=travel-12"></script>
+  <script defer src="/trip-links.js?v=travel-12"></script>
+  <script defer src="/consent.js?v=travel-12"></script>
+  <script defer src="/calendar.js?v=travel-12"></script>
+  <script defer src="/app.js?v=travel-12"></script>
+</body>
+</html>
